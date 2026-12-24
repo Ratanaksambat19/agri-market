@@ -21,8 +21,16 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
-    dialog.showModal();
-    return () => dialog.close();
+    delete dialog.dataset.closing;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      dialog.dataset.closing = "";
+      // Closes after the closing animation, or at once when there is none.
+      void Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished)).then(() => {
+        // Opening again in the meantime removes the mark.
+        if ("closing" in dialog.dataset) dialog.close();
+      });
+    };
   }, [open]);
 
   return (
