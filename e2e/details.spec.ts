@@ -22,7 +22,7 @@ test("switching sale: finish the first basket, or empty it", async ({ page }) =>
   await expect(sheet).toContainText("Your basket has 5 kg from Mixed vegetables.");
   await button(page, "Finish this basket first").click();
   await expect(page).toHaveURL(/\/basket$/);
-  await expect(button(page, "Remove Morning glory from the basket")).toBeVisible();
+  await expect(button(page, "Remove 1 kg of Morning glory")).toBeVisible();
 
   // A link straight to the other sale asks too.
   await page.goto("/?startapp=SO-0025");
@@ -30,8 +30,8 @@ test("switching sale: finish the first basket, or empty it", async ({ page }) =>
   await expect(sheet).toBeHidden();
   await choose(page, "Pumpkin", 1);
   await button(page, "Add to basket, 1 kg, 2,100 ៛").click();
-  await expect(button(page, "Remove Pumpkin from the basket")).toBeVisible();
-  await expect(button(page, "Remove Morning glory from the basket")).toBeHidden();
+  await expect(button(page, "Remove 1 kg of Pumpkin")).toBeVisible();
+  await expect(button(page, "Remove 1 kg of Morning glory")).toBeHidden();
 });
 
 test("basket rows change the quantity and remove goods", async ({ page }) => {
@@ -39,11 +39,12 @@ test("basket rows change the quantity and remove goods", async ({ page }) => {
   await chooseFiveKg(page);
   await button(page, "Add 1 kg of Cucumber").click();
   await expect(button(page, "Pay 18,000 ៛")).toBeVisible();
-  await button(page, "Remove Morning glory from the basket").click();
+  await button(page, "Remove 1 kg of Morning glory").click();
+  await button(page, "Remove 1 kg of Morning glory").click();
   await expect(button(page, "Pay 12,000 ៛")).toBeVisible();
   await button(page, "Remove 1 kg of Long beans").click();
   await expect(button(page, "Pay 7,500 ៛")).toBeVisible();
-  await button(page, "Remove Cucumber from the basket").click();
+  for (let i = 0; i < 3; i++) await button(page, "Remove 1 kg of Cucumber").click();
   await expect(page.getByText("Your basket is empty")).toBeVisible();
 });
 

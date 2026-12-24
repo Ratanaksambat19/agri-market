@@ -130,7 +130,7 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 - The basket empties when the order is created, because the order now holds the goods. Back from the payment screen goes to My orders, where an unpaid order shows "Waiting for payment".
 - An order whose hold ended is not listed in My orders. Its payment screen explains what happened.
 - No drop-off point is chosen for the buyer the first time.
-- Basket rows show the photo, the − and + buttons and a trash button, by request. Tapping − at 1 kg also removes the product.
+- Basket rows show the photo, and the − and + buttons, by request. Tapping − at 1 kg removes the product.
 - Setting every product back to 0 on the sale screen also empties the basket.
 - The switch-sale choice appears when the buyer opens the other sale, before they can add goods from it.
 

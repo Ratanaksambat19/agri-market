@@ -90,7 +90,6 @@
   "basket": {
     "title": "Your basket",
     "line": "{{product}}, {{kg}}",
-    "remove": "Remove {{product}} from the basket",
     "total": "Total",
     "where": "Where will you pick up?",
     "pointDetails": "{{address}}, {{hours}}",

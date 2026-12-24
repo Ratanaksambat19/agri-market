@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
 import { Card, Row } from "@/components/Card";
-import { AlertIcon, BasketIcon, TrashIcon } from "@/components/icons";
+import { AlertIcon, BasketIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
 import { ProductPicture } from "@/components/ProductPicture";
 import { QuantityControl } from "@/components/QuantityControl";
@@ -126,29 +126,20 @@ export function BasketScreen() {
                     <li key={product.id} className="flex items-center gap-3 py-2.5 first:pt-0">
                       <ProductPicture image={product.image} size="large" />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-semibold">{product.name}</p>
-                            <p className="text-sm text-muted">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
-                          </div>
-                          <button
-                            type="button"
-                            aria-label={t("basket.remove", { product: product.name })}
-                            onClick={() => setKg(product.id, 0)}
-                            className="-mt-2 -mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-button text-danger disabled:text-neutral"
-                          >
-                            <TrashIcon className="size-5" />
-                          </button>
-                        </div>
-                        <div className="-ml-1.5 flex items-center justify-between gap-2">
+                        <p className="font-semibold">{product.name}</p>
+                        <p className="text-sm text-muted">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end">
+                        {/* The control floats over photos elsewhere. Here it lies flat, lined up with the price. */}
+                        <div className="-mr-1.5 **:shadow-none">
                           <QuantityControl
                             product={product.name}
                             kg={kg}
                             max={product.leftKg}
                             onChange={(next) => setKg(product.id, next)}
                           />
-                          <span className="font-semibold">{formatRiel(amount)}</span>
                         </div>
+                        <span className="font-semibold">{formatRiel(amount)}</span>
                       </div>
                     </li>
                   ))}
