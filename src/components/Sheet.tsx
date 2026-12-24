@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "@/lib/i18n";
 import { CloseIcon } from "./icons";
 
@@ -17,6 +17,10 @@ interface Props {
 export function Sheet({ open, title, onClose, drawer = false, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // While it slides away, keep showing what was there, even if the reason for asking is gone.
+  const [last, setLast] = useState({ title, children });
+  if (open && (last.title !== title || last.children !== children)) setLast({ title, children });
+  const shown = open ? { title, children } : last;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -39,16 +43,16 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (open) onClose();
       }}
       onClick={(event) => {
         // The dialog itself is only hit when the backdrop is tapped.
-        if (event.target === ref.current) onClose();
+        if (open && event.target === ref.current) onClose();
       }}
-      className={`overflow-y-auto overscroll-contain bg-white text-ink backdrop:bg-black/45 ${
+      className={`overflow-y-auto overscroll-contain bg-white text-ink backdrop:bg-black/45 data-closing:pointer-events-none ${
         drawer
           ? "drawer"
-          : "mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] rounded-t-[20px] open:animate-sheet"
+          : "sheet mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] rounded-t-[20px]"
       }`}
     >
       <div
@@ -58,7 +62,7 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
       >
         <div className="flex items-center justify-between">
           <h2 id={titleId} className="text-[22px] leading-7 font-bold">
-            {title}
+            {shown.title}
           </h2>
           {drawer && (
             <button
@@ -71,7 +75,7 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
             </button>
           )}
         </div>
-        {children}
+        {shown.children}
       </div>
     </dialog>
   );

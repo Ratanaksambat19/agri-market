@@ -21,7 +21,44 @@ import { PhoneField, PointField } from "./ContactFields";
 import { QuantityChip } from "./QuantityChip";
 import { basketLines, useBasket } from "./store";
 
+interface Product {
+  id: string;
+  name: string;
+}
+
+function setKg(productId: string, kg: number) {
+  const { basket, setBasket } = useBasket.getState();
+  if (basket) setBasket(basket.saleNumber, { ...basket.quantities, [productId]: kg });
+}
+
 export function BasketScreen() {
+  /** The product the buyer is asked about before it is removed. */
+  const [removing, setRemoving] = useState<Product | null>(null);
+  return (
+    <>
+      <Basket onRemove={setRemoving} />
+      {/* Outside the basket, so it can still slide away when the last product is removed. */}
+      <Sheet
+        open={removing !== null}
+        title={t("basket.removeTitle", { product: removing?.name ?? "" })}
+        onClose={() => setRemoving(null)}
+      >
+        <p>{t("basket.removeText")}</p>
+        <Button
+          onClick={() => {
+            if (removing) setKg(removing.id, 0);
+            setRemoving(null);
+          }}
+        >
+          {t("basket.removeConfirm")}
+        </Button>
+        <Button variant="secondary" onClick={() => setRemoving(null)}>{t("basket.removeCancel")}</Button>
+      </Sheet>
+    </>
+  );
+}
+
+function Basket({ onRemove }: { onRemove: (product: Product) => void }) {
   const router = useRouter();
   const { basket, dropoffPointId, phone, setBasket, empty } = useBasket();
   const saleQuery = useSale(basket?.saleNumber);
@@ -29,8 +66,6 @@ export function BasketScreen() {
   const canMessage = useBuyer().data?.canMessage ?? true;
   const now = useNow();
   const [changes, setChanges] = useState<QuantityChange[]>([]);
-  /** The product the buyer is asked about before it is removed. */
-  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const pointsRef = useRef<HTMLFieldSetElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
@@ -54,9 +89,6 @@ export function BasketScreen() {
   const isClosed = sale !== undefined && (!sale.isOpen || now >= sale.closesAt);
   const pointError = showErrors && !dropoffPointId;
   const phoneError = showErrors && !isValidPhone(phone);
-
-  const setKg = (productId: string, kg: number) =>
-    setBasket(basket.saleNumber, { ...basket.quantities, [productId]: kg });
 
   async function pay() {
     if (!basket || !dropoffPointId || !isValidPhone(phone)) {
@@ -138,7 +170,7 @@ export function BasketScreen() {
                             product={product.name}
                             kg={kg}
                             max={product.leftKg}
-                            onChange={(next) => (next === 0 ? setRemoving(product) : setKg(product.id, next))}
+                            onChange={(next) => (next === 0 ? onRemove(product) : setKg(product.id, next))}
                           />
                         </div>
                         <span className="font-semibold">{formatRiel(amount)}</span>
@@ -162,22 +194,6 @@ export function BasketScreen() {
           </>
         )}
       </QueryState>
-      <Sheet
-        open={removing !== null}
-        title={t("basket.removeTitle", { product: removing?.name ?? "" })}
-        onClose={() => setRemoving(null)}
-      >
-        <p>{t("basket.removeText")}</p>
-        <Button
-          onClick={() => {
-            if (removing) setKg(removing.id, 0);
-            setRemoving(null);
-          }}
-        >
-          {t("basket.removeConfirm")}
-        </Button>
-        <Button variant="secondary" onClick={() => setRemoving(null)}>{t("basket.removeCancel")}</Button>
-      </Sheet>
     </Screen>
   );
 }
