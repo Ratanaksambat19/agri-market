@@ -91,6 +91,17 @@ Screens only use the hooks in `src/lib/api/hooks.ts`, so they do not need to cha
 
 All interface text is in `src/lib/copy.ts`, ready for Khmer. Colours and shapes are at the top of `src/app/globals.css`.
 
+## Product photos
+
+| Product | Source | Licence |
+|---|---|---|
+| Morning glory, long beans | Supplied by the project owner | **To confirm** before public use |
+| Cucumber | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cucumber_from_Denmark.jpg) | CC0 |
+| Eggplant | [rawpixel](https://www.rawpixel.com/image/5965683/photo-image-background-public-domain-plant) | CC0 |
+| Pumpkin | [rawpixel](https://www.rawpixel.com/image/5910661/image-background-public-domain-plant) | CC0 |
+
+To change a photo, replace the file in `public/products/`. Use a square picture on a white background.
+
 ## Assumptions
 
 **Orders and basket**
@@ -104,6 +115,7 @@ All interface text is in `src/lib/copy.ts`, ready for Khmer. Colours and shapes 
 - The list icon is left out on the welcome and My orders screens, where it would lead nowhere useful.
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
 - Order details also list the items. The design shows only the progress.
+- Screens slide when the buyer taps a button or link. The browser's own back button and swipe have no slide, because React skips them.
 - The channel includes yesterday's closed sale, marked closed, and opens at the newest post like Telegram does.
 - Inside Telegram, "Save KHQR image" asks the buyer to take a screenshot, because Telegram cannot save an image made on the page.
 

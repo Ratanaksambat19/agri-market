@@ -54,7 +54,7 @@ export function WelcomeScreen() {
     >
       <div className="mt-11 flex justify-center gap-2.5">
         {["morning-glory", "long-beans", "cucumber"].map((id) => (
-          <ProductPicture key={id} image={`/products/${id}.svg`} size="large" />
+          <ProductPicture key={id} image={`/products/${id}.webp`} size="large" />
         ))}
       </div>
       <h2 className="mt-4 text-center text-[26px] leading-9 font-bold">{copy.welcome.title}</h2>

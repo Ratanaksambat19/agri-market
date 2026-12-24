@@ -54,7 +54,7 @@ type ProductId = keyof typeof names;
 const product = (id: ProductId, pricePerKg: number, offeredKg: number, leftKg: number): StoredProduct => ({
   id,
   name: names[id],
-  image: `/products/${id}.svg`,
+  image: `/products/${id}.webp`,
   pricePerKg,
   offeredKg,
   soldKg: offeredKg - leftKg,
