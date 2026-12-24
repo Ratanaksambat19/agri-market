@@ -6,7 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { DEMO } from "@/features/demo/config";
 import { useLongPress } from "@/features/demo/useLongPress";
 import { t } from "@/lib/i18n";
-import { isTelegram, showBackButton } from "@/lib/telegram";
+import { hasTelegramMenu, isTelegram, showBackButton } from "@/lib/telegram";
 import { AppMenu } from "./AppMenu";
 import { BackIcon, BoxIcon, CloseIcon } from "./icons";
 import { GO_BACK, ScreenTransition } from "./ScreenTransition";
@@ -51,12 +51,31 @@ export function Screen({
   const router = useRouter();
   const longPress = useLongPress();
   const inTelegram = isTelegram();
+  const telegramHeader = hasTelegramMenu();
   const chat = variant === "chat";
 
   useEffect(() => {
     if (first || !back) return;
     return showBackButton(() => router.push(back, GO_BACK));
   }, [first, back, router]);
+
+  const centered = telegramHeader || !chat;
+  const heading = (
+    <div
+      {...longPress}
+      className={`min-w-0 flex-1 touch-manipulation select-none [-webkit-touch-callout:none] ${centered ? "text-center" : ""}`}
+    >
+      <h1 className="min-h-6 truncate text-[17px] leading-6 font-semibold">{title}</h1>
+      <p className={`flex items-center gap-1.5 text-[13px] leading-5 text-muted ${centered ? "justify-center" : ""}`}>
+        <span className="truncate">{subtitle}</span>
+        {DEMO && (
+          <span className="rounded-full bg-neutral-bg px-1.5 text-[11px] leading-4 font-semibold text-neutral">
+            {t("demoLabel")}
+          </span>
+        )}
+      </p>
+    </div>
+  );
 
   return (
     <ScreenTransition>
@@ -65,47 +84,42 @@ export function Screen({
         // Outside Telegram its script sets the variable to 100vh, which is too tall on phones.
         style={{ height: inTelegram ? "var(--tg-viewport-stable-height, 100dvh)" : "100dvh" }}
       >
-        <header className="border-b border-line bg-white pt-(--safe-top)">
-          <div className="flex h-15 items-center gap-2 px-2">
-            {(!inTelegram || !chat) && (
-              <div className="w-11 shrink-0">
-                {back && !inTelegram && !(tab && backIcon === "back") && (
-                  <Link
-                    href={back}
-                    {...GO_BACK}
-                    aria-label={backIcon === "back" ? t("back") : t("close")}
-                    className={iconButton}
-                  >
-                    {backIcon === "back" ? <BackIcon /> : <CloseIcon />}
-                  </Link>
-                )}
-              </div>
-            )}
-            {chat && (
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-                <BoxIcon className="size-5" />
-              </span>
-            )}
-            <div
-              {...longPress}
-              className={`min-w-0 flex-1 touch-manipulation select-none [-webkit-touch-callout:none] ${chat ? "" : "text-center"}`}
-            >
-              <h1 className="min-h-6 truncate text-[17px] leading-6 font-semibold">{title}</h1>
-              <p className={`flex items-center gap-1.5 text-[13px] leading-5 text-muted ${chat ? "" : "justify-center"}`}>
-                <span className="truncate">{subtitle}</span>
-                {DEMO && (
-                  <span className="rounded-full bg-neutral-bg px-1.5 text-[11px] leading-4 font-semibold text-neutral">
-                    {t("demoLabel")}
-                  </span>
-                )}
-              </p>
+        <header className="box-content h-(--header) shrink-0 border-b border-line bg-white">
+          {telegramHeader ? (
+            // The side space is for Telegram's own buttons.
+            <div className="flex h-full items-center justify-center px-24 pt-(--header-top)">
+              {heading}
+              {!chat && <AppMenu signedIn={signedIn} />}
             </div>
-            {!chat && (
-              <div className="w-11 shrink-0">
-                <AppMenu className={iconButton} signedIn={signedIn} />
-              </div>
-            )}
-          </div>
+          ) : (
+            <div className="flex h-full items-center gap-2 px-2 pt-(--safe-top)">
+              {(!inTelegram || !chat) && (
+                <div className="w-11 shrink-0">
+                  {back && !inTelegram && !(tab && backIcon === "back") && (
+                    <Link
+                      href={back}
+                      {...GO_BACK}
+                      aria-label={backIcon === "back" ? t("back") : t("close")}
+                      className={iconButton}
+                    >
+                      {backIcon === "back" ? <BackIcon /> : <CloseIcon />}
+                    </Link>
+                  )}
+                </div>
+              )}
+              {chat && (
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+                  <BoxIcon className="size-5" />
+                </span>
+              )}
+              {heading}
+              {!chat && (
+                <div className="w-11 shrink-0">
+                  <AppMenu buttonClassName={iconButton} signedIn={signedIn} />
+                </div>
+              )}
+            </div>
+          )}
         </header>
         <main className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${floating ? "pb-22" : bottom || tab ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
           {children}
@@ -127,7 +141,7 @@ export function ScreenSkeleton() {
   return (
     <ScreenTransition>
       <div className="mx-auto flex h-dvh max-w-[430px] flex-col bg-page">
-        <div className="h-[61px] border-b border-line bg-white" />
+        <div className="box-content h-(--header) shrink-0 border-b border-line bg-white" />
         <div className="p-4">
           <Skeleton />
         </div>

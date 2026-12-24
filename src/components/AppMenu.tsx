@@ -2,27 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useBuyer } from "@/lib/api/hooks";
 import { t, languages, setLocale, useLocale } from "@/lib/i18n";
+import { showTelegramMenu } from "@/lib/telegram";
 import { Avatar } from "./Avatar";
 import { ChoiceCard } from "./ChoiceCard";
 import { MenuIcon } from "./icons";
 import { Sheet } from "./Sheet";
 
-/** The burger menu at the top right. */
-export function AppMenu({ className, signedIn }: { className: string; signedIn: boolean }) {
+/** Opens from a burger button, or without one from "Settings" in Telegram's own menu. */
+export function AppMenu({ buttonClassName, signedIn }: { buttonClassName?: string; signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   // Next.js keeps earlier screens mounted, so a shared name would join their menus into one radio group.
   const group = useId();
   const pathname = usePathname();
   const buyer = useBuyer().data;
   const locale = useLocale((state) => state.locale);
+
+  useEffect(() => {
+    if (!buttonClassName) return showTelegramMenu(() => setOpen(true));
+  }, [buttonClassName]);
+
   return (
     <>
-      <button type="button" aria-label={t("menu.open")} aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
-        <MenuIcon />
-      </button>
+      {buttonClassName && (
+        <button type="button" aria-label={t("menu.open")} aria-haspopup="dialog" onClick={() => setOpen(true)} className={buttonClassName}>
+          <MenuIcon />
+        </button>
+      )}
       <Sheet drawer open={open} title={t("menu.title")} onClose={() => setOpen(false)}>
         {signedIn && buyer && pathname !== "/profile" && (
           <Link

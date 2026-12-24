@@ -31,6 +31,12 @@ interface WebApp {
     onClick(handler: () => void): void;
     offClick(handler: () => void): void;
   };
+  SettingsButton?: {
+    show(): void;
+    hide(): void;
+    onClick(handler: () => void): void;
+    offClick(handler: () => void): void;
+  };
   HapticFeedback?: {
     impactOccurred(style: "light"): void;
     notificationOccurred(type: "success"): void;
@@ -72,6 +78,8 @@ export function startTelegram(): void {
   run("8.0", (app) => {
     if (["ios", "android", "android_x"].includes(app.platform)) app.requestFullscreen?.();
   });
+  // Our title moves into Telegram's header. The height is in globals.css.
+  if (hasTelegramMenu()) document.documentElement.dataset.telegram = "";
   run("6.9", (app) => app.setHeaderColor?.("#ffffff"));
   run("6.1", (app) => app.setBackgroundColor?.("#f4f5f7"));
   // Scrolling down must not collapse the app.
@@ -118,6 +126,25 @@ export function showBackButton(onBack: () => void): () => void {
     run("6.1", (app) => {
       app.BackButton?.offClick(onBack);
       app.BackButton?.hide();
+    });
+}
+
+/** True when our menu can open from "Settings" in Telegram's own menu. */
+export function hasTelegramMenu(): boolean {
+  const app = webApp();
+  return app?.SettingsButton !== undefined && app.isVersionAtLeast("7.0");
+}
+
+/** Adds "Settings" to Telegram's own menu. Returns a function that removes it again. */
+export function showTelegramMenu(onOpen: () => void): () => void {
+  run("7.0", (app) => {
+    app.SettingsButton?.onClick(onOpen);
+    app.SettingsButton?.show();
+  });
+  return () =>
+    run("7.0", (app) => {
+      app.SettingsButton?.offClick(onOpen);
+      app.SettingsButton?.hide();
     });
 }
 

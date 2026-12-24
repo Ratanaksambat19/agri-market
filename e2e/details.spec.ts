@@ -271,6 +271,8 @@ const telegramApp = (platform: string) => `
         requestWriteAccess: (done) => done(false),
         BackButton: { show: log("back show"), hide: log("back hide"),
           onClick: (f) => { window.goBack = f; }, offClick: () => {} },
+        SettingsButton: { show: log("menu show"), hide: log("menu hide"),
+          onClick: (f) => { window.openMenu = f; }, offClick: () => {} },
         HapticFeedback: { impactOccurred: log("tap"), notificationOccurred: log("notify") },
       } };`;
 
@@ -281,7 +283,9 @@ test.describe("inside Telegram", () => {
     await page.goto("/");
     await button(page, "Continue with Telegram").click();
     await expect(page).toHaveURL(/\/sales\/SO-0025$/);
-    await button(page, "Menu").click();
+    // Our menu opens from Telegram's own menu, so there is no burger button.
+    await expect(button(page, "Menu")).toHaveCount(0);
+    await page.evaluate(() => (window as unknown as { openMenu: () => void }).openMenu());
     await page.getByRole("link", { name: "Profile Sokha Chan" }).click();
     await expect(page.getByRole("heading", { name: "Sokha Chan" })).toBeVisible();
     await expect(page.getByText("@sokha_c")).toBeVisible();
@@ -294,7 +298,7 @@ test.describe("inside Telegram", () => {
     await button(page, "Continue with Telegram").click();
     await expect(page.getByText("Ready messages will not arrive.")).toBeVisible();
     await expect(page).toHaveURL(/\/sales\/SO-0025$/);
-    expect(await calls()).toEqual(expect.arrayContaining(["ready", "expand", "fullscreen", "header #ffffff", "no swipes", "back show"]));
+    expect(await calls()).toEqual(expect.arrayContaining(["ready", "expand", "fullscreen", "header #ffffff", "no swipes", "back show", "menu show"]));
     await expect(page.getByRole("link", { name: "Back" })).toHaveCount(0);
 
     await choose(page, "Pumpkin", 1);
@@ -310,10 +314,12 @@ test.describe("inside Telegram", () => {
 
     await page.evaluate(() => (window as unknown as { goBack: () => void }).goBack());
     await expect(page).toHaveURL(/\/sales$/);
-    expect((await calls()).at(-1)).toBe("back hide");
+    expect((await calls()).filter((call) => call.startsWith("back")).at(-1)).toBe("back hide");
+    // The menu stays available after moving between screens.
+    expect((await calls()).filter((call) => call.startsWith("menu")).at(-1)).toBe("menu show");
   });
 
-  test("keeps the title below Telegram's buttons in fullscreen", async ({ page }) => {
+  test("puts the title in Telegram's header, between its buttons, in fullscreen", async ({ page }) => {
     await page.goto("/");
     const title = page.getByRole("heading", { level: 1 });
     await expect(button(page, "Continue with Telegram")).toBeVisible();
@@ -322,7 +328,13 @@ test.describe("inside Telegram", () => {
       document.documentElement.style.setProperty("--tg-safe-area-inset-top", "59px");
       document.documentElement.style.setProperty("--tg-content-safe-area-inset-top", "46px");
     });
-    await expect.poll(async () => (await title.boundingBox())?.y).toBeGreaterThanOrEqual(105);
+    await expect.poll(async () => (await title.boundingBox())?.y).toBeGreaterThanOrEqual(59);
+    const box = (await title.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(105);
+    expect(box.x).toBeGreaterThanOrEqual(90);
+    expect(box.x + box.width).toBeLessThanOrEqual(300);
+    // The page starts below the header.
+    expect((await page.getByRole("main").boundingBox())!.y).toBeGreaterThanOrEqual(105);
   });
 });
 

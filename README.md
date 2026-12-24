@@ -28,7 +28,7 @@ Before the first `pnpm test:e2e`, run `pnpm exec playwright install chromium`.
 
 ## Language
 
-The app starts in Khmer. Buyers switch to English in the menu at the top right, and the app remembers the choice.
+The app starts in Khmer. Buyers switch to English in the menu at the top right (in Telegram: **⋯**, then **Settings**), and the app remembers the choice.
 
 | What | Where |
 |---|---|
@@ -142,6 +142,8 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 - The menu at the top right opens a drawer that slides in from the right and has the profile and the language choice.
 - The profile shows the Telegram name, username and photo from sign-in. Telegram does not share the phone number by itself, so the buyer types it.
 - The default pickup location and phone number are the ones the basket remembers. Changing them in either place changes both.
+- Inside Telegram there is no header or burger button of our own, by request. The title sits in Telegram's header, between its buttons, and the menu opens from **⋯**, then **Settings**. Telegram does not let an app rename that item, add others, or change the text of its header.
+- Where Telegram is not in fullscreen, such as on a computer, its header shows the bot name and our title is right below it. Telegram versions older than 7.0 keep our own header and burger button.
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
 - Zoom is off and the page itself never scrolls, by request, so it feels like a phone app. Buyers who need larger text must use their phone's text or zoom settings.
 - Order details also list the items. The design shows only the progress.
