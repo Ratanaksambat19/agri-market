@@ -1,34 +1,116 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Community goods: buyer demo
 
-## Getting Started
+The first clickable demo of the buyer side of an agri marketplace. Buyers open it inside Telegram, order vegetables from a province, pay by KHQR and collect the next day in Phnom Penh.
 
-First, run the development server:
+**All data is mocked.** There is no backend, no real bot and no real payment. The payment QR code contains only the text `DEMO ONLY - NOT A PAYMENT`.
+
+- Product rules: [docs/PRD.md](docs/PRD.md)
+- Build brief: [docs/PROMPT.md](docs/PROMPT.md)
+- Screen designs: [docs/screens](docs/screens)
+
+## Run it
+
+You need Node.js 20.9 or newer, and pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | Does |
+|---|---|
+| `pnpm build` then `pnpm start` | Runs the production version |
+| `pnpm lint` | Checks the code style |
+| `pnpm test` | Tests the mock server rules, dates and phone numbers |
+| `pnpm test:e2e` | Builds the app and tests it in a phone-size browser, on port 3100 |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Before the first `pnpm test:e2e`, run `pnpm exec playwright install chromium`.
 
-## Learn More
+## Demo controls
 
-To learn more about Next.js, take a look at the following resources:
+**Press and hold the screen title for 1 second**, or add `?demo=1` to the address.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Control | Effect |
+|---|---|
+| Next status | Moves the newest active order one step forward |
+| Mark ready for pickup | Jumps the newest paid order to ready, and adds the bot message |
+| Payment arrives | Confirms the pending order now |
+| Hold ends | Expires the pending order now |
+| Close this sale | Closes the sale shown on the button |
+| Sell out a product | Sets the first product with kg left to 0 |
+| Open channel, Open bot | Opens the simulated Telegram screens |
+| Reset demo | Restores all data, the clock and the basket, and signs the buyer out |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**The demo clock** starts at 11:40 today after each reset, then runs normally. If the app is opened more than 3 hours after the last reset, it resets by itself.
 
-## Deploy on Vercel
+**To turn the demo parts off,** set `NEXT_PUBLIC_DEMO` to anything except `true` in `.env`, then build again. This removes the panel, the "Demo" label and the `/demo/*` pages.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Presenter script (3 minutes)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Before you start, open the demo controls and tap **Reset demo**. Then open `/demo/channel`.
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Show the channel | Each sale from a province gets its own post, with prices and a closing time |
+| 0:20 | Tap **Order from this sale** on Mixed vegetables, then **Continue with Telegram** | No password. The buyer lands on the sale they tapped |
+| 0:40 | Choose morning glory 2 kg, long beans 1 kg, cucumber 2 kg | Buyers tap + and −. They cannot choose more than is left |
+| 1:00 | Tap **Add to basket**. Choose drop-off point 1 and type any phone number, such as 012 345 678 | Pickup is the next day. The point and phone are remembered for next time |
+| 1:20 | Tap **Pay 15,500 ៛** | The goods are held for 10 minutes, so nobody else can buy them |
+| 1:35 | Tap **Open banking app** and wait 3 seconds | The page moves on by itself when the payment arrives |
+| 1:55 | Hold the title, tap **Mark ready for pickup** | We now play the staff at the drop-off point |
+| 2:10 | Hold the title, tap **Open bot** | Each buyer gets a personal message |
+| 2:25 | Tap **Show pickup code** | Staff scan this code and hand over the package |
+| 2:40 | Tap the list icon at the top right | Current and past orders are in one place |
+
+**If there is time:** open the other sale while goods are in the basket to show "Start a new basket?". Or use **Sell out a product** on the basket screen, then tap Pay.
+
+## Open it inside Telegram
+
+1. Deploy the app to an HTTPS address. Any host that runs Next.js works.
+2. **Manual step:** in Telegram, open [@BotFather](https://t.me/BotFather) and create a bot with `/newbot`.
+3. **Manual step:** in @BotFather, create a mini app for that bot with `/newapp`. Set its URL to your HTTPS address, and choose a short name.
+4. Open `https://t.me/<bot>/<app>?startapp=SO-0024`, using your bot's username and the short name.
+
+**Never put the bot token in this code.** The demo does not need it.
+
+**Real channel posts** must use a normal URL button with the `t.me` link above. `web_app` buttons only work in private chats with the bot, not in channels.
+
+## Connect the real backend
+
+Screens only use the hooks in `src/lib/api/hooks.ts`, so they do not need to change.
+
+| File | What to do |
+|---|---|
+| `src/lib/api/types.ts` | Keep. `BuyerApi` is the contract the backend must meet |
+| `src/lib/api/hooks.ts` | Change `const api = mock.buyerApi` to the real client |
+| `src/lib/api/mock.ts`, `src/lib/api/seed.ts` | Replace with a client that calls the backend. Throw `ApiError` with the same codes |
+| `src/lib/clock.ts` | Make `now()` return the real time |
+| `src/lib/telegram/index.ts` | Send the signed `initData` to the backend. The backend must validate it before trusting who the buyer is |
+| `src/features/payment/PayScreen.tsx` | Show the KHQR code from the payment provider, and open the real banking app link |
+| `src/features/demo/`, `src/app/demo/` | Delete, along with their uses in `AppGate.tsx`, `Providers.tsx` and `Screen.tsx` |
+
+All interface text is in `src/lib/copy.ts`, ready for Khmer. Colours and shapes are at the top of `src/app/globals.css`.
+
+## Assumptions
+
+**Orders and basket**
+- The basket empties when the order is created, because the order now holds the goods. Back from the payment screen goes to My orders, where an unpaid order shows "Waiting for payment".
+- An order whose hold ended is not listed in My orders. Its payment screen explains what happened.
+- No drop-off point is chosen for the buyer the first time.
+- Setting every product back to 0 on the sale screen also empties the basket.
+- The switch-sale choice appears when the buyer opens the other sale, before they can add goods from it.
+
+**Screens**
+- The list icon is left out on the welcome and My orders screens, where it would lead nowhere useful.
+- In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
+- Order details also list the items. The design shows only the progress.
+- The channel includes yesterday's closed sale, marked closed, and opens at the newest post like Telegram does.
+- Inside Telegram, "Save KHQR image" asks the buyer to take a screenshot, because Telegram cannot save an image made on the page.
+
+**Demo**
+- SO-0023 has sample quantities, because the brief gives none.
+- "Next status" also moves an unpaid order to paid.
+- "Close this sale" and "Sell out a product" use the sale on screen, then the basket's sale, then the first open sale. The button shows which one.
+- "Reset demo" also signs the buyer out and forgets the phone number, so each show starts the same.
+- If a buyer refuses bot messages in Telegram, `/demo/bot` stays empty for them.
+- Instant-navigation checks in `next dev` are off, because all data is in the browser and no page can render on the server.

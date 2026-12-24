@@ -42,3 +42,7 @@ next-env.d.ts
 
 # .env holds no secrets, only the public demo switch
 !.env
+
+# playwright
+/test-results/
+/playwright-report/

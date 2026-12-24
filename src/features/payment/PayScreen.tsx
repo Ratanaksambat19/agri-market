@@ -95,7 +95,7 @@ export function PayScreen() {
                 <p className="mt-2 font-semibold text-danger">{copy.pay.doNotPay}</p>
                 <p className="text-[15px] font-semibold">{copy.pay.order(data.number)}</p>
               </Card>
-              <div className="mt-3 flex items-center gap-2.5 rounded-button bg-waiting-bg px-3.5 py-2.5 text-[15px] font-medium text-waiting">
+              <div className="mt-3 flex items-center gap-2 rounded-button bg-waiting-bg px-3 py-2.5 text-sm font-medium text-waiting">
                 <ClockIcon className="size-5" />
                 <span className="flex-1">{copy.pay.hold}</span>
                 <span role="timer" aria-label={copy.pay.holdLeft} className="text-base font-bold tabular-nums">

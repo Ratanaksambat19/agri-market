@@ -24,7 +24,7 @@
   --radius-card: 14px;
   --radius-button: 12px;
 
-  --font-sans: var(--font-inter), var(--font-khmer), system-ui, sans-serif;
+  --font-sans: var(--font-riel), var(--font-inter), var(--font-khmer), system-ui, sans-serif;
 
   --animate-open: open 160ms ease-out;
   --animate-sheet: sheet 200ms ease-out;

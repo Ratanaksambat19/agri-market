@@ -28,9 +28,9 @@ export function QuantityControl({ product, kg, max, onChange }: Props) {
   }
 
   return (
-    <div className="flex items-center rounded-full">
+    <div className={`flex items-center rounded-full ${kg > 0 ? "bg-white shadow-md" : ""}`}>
       {kg > 0 && (
-        <div className="flex animate-open items-center rounded-l-full bg-white shadow-md">
+        <div className="flex animate-open items-center">
           <button type="button" aria-label={copy.sale.removeOne(product)} onClick={() => change(kg - 1)} className={round}>
             <MinusIcon className="size-5" />
           </button>

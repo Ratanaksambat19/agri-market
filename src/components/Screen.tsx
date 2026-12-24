@@ -99,7 +99,7 @@ export function Screen({
           )}
         </div>
       </header>
-      <main className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-4 ${bottom ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
+      <main className={`min-h-0 flex-1 overflow-y-auto px-4 ${bottom ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
         {children}
       </main>
       {bottom && (

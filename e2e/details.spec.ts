@@ -1,0 +1,155 @@
+import { button, choose, chooseFiveKg, control, expect, openPanel, openSale, pay, test } from "./fixtures";
+
+test("quantity control opens, closes and stops at the kg left", async ({ page }) => {
+  await openSale(page);
+  const remove = button(page, "Remove 1 kg of Long beans");
+  await expect(remove).toHaveCount(0);
+  await choose(page, "Long beans", 1);
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  await expect(button(page, "Add 1 kg of Long beans")).toBeFocused();
+  await choose(page, "Long beans", 18);
+  await expect(button(page, "Add 1 kg of Long beans")).toBeDisabled();
+  await expect(button(page, "Add to basket, 18 kg, 81,000 ៛")).toBeEnabled();
+});
+
+test("switching sale: finish the first basket, or empty it", async ({ page }) => {
+  await openSale(page);
+  await chooseFiveKg(page);
+  await page.goto("/sales");
+  await button(page, "View goods").nth(1).click();
+  const sheet = page.getByRole("dialog", { name: "Start a new basket?" });
+  await expect(sheet).toContainText("Your basket has 5 kg from Mixed vegetables.");
+  await button(page, "Finish this basket first").click();
+  await expect(page).toHaveURL(/\/basket$/);
+  await expect(page.getByText("Morning glory, 2 kg")).toBeVisible();
+
+  // A link straight to the other sale asks too.
+  await page.goto("/?startapp=SO-0025");
+  await button(page, "Empty it and open the other sale").click();
+  await expect(sheet).toBeHidden();
+  await choose(page, "Pumpkin", 1);
+  await button(page, "Add to basket, 1 kg, 2,100 ៛").click();
+  await expect(page.getByText("Pumpkin, 1 kg")).toBeVisible();
+  await expect(page.getByText("Morning glory, 2 kg")).toBeHidden();
+});
+
+test("basket needs a point and phone, keeps them, and shows what ran out", async ({ page }) => {
+  await openSale(page);
+  await chooseFiveKg(page);
+  await button(page, "Pay 15,500 ៛").click();
+  await expect(page.getByText("Choose a drop-off point.")).toBeVisible();
+  await expect(page.getByText("Enter a phone number with 8 to 15 digits.")).toBeVisible();
+  await page.getByLabel("Drop-off point 2").check();
+  await page.getByLabel("Phone number").fill("+855 12 345 678");
+
+  await page.reload();
+  await expect(page.getByLabel("Drop-off point 2")).toBeChecked();
+  await expect(page.getByLabel("Phone number")).toHaveValue("+855 12 345 678");
+
+  await control(page, /^Sell out a product/);
+  await expect(page.getByText("Morning glory is sold out.")).toBeVisible();
+  await button(page, "Pay 15,500 ៛").click();
+  await expect(page.getByText("Morning glory is sold out, so we removed it.")).toBeVisible();
+  await button(page, "Pay 9,500 ៛").click();
+  await expect(page).toHaveURL(/\/orders\/0147\/pay$/);
+});
+
+test("the hold ends, and the goods go back on sale", async ({ page }) => {
+  await openSale(page);
+  await chooseFiveKg(page);
+  await pay(page);
+  await page.reload();
+  await expect(page.getByText("Order 0147")).toBeVisible();
+  await control(page, "Hold ends");
+  await expect(page.getByRole("heading", { name: "Time to pay has ended" })).toBeVisible();
+  await page.getByRole("link", { name: "Choose goods again" }).click();
+  await expect(page.getByText("22 kg left")).toBeVisible();
+  await expect(button(page, "Choose goods")).toBeDisabled();
+});
+
+test("closing the sale on screen, then resetting", async ({ page }) => {
+  await openSale(page);
+  await control(page, "Close this sale (SO-0024)");
+  await expect(page.getByRole("heading", { name: "This sale is closed" })).toBeVisible();
+  await expect(page.getByText("Cucumber and pumpkin")).toBeVisible();
+  await openPanel(page);
+  const start = Date.now();
+  await button(page, "Reset demo").click();
+  await button(page, "Continue with Telegram").click();
+  await expect(button(page, "View goods")).toHaveCount(2);
+  expect(Date.now() - start).toBeLessThan(5_000);
+});
+
+test("yesterday's sale is closed, and unknown links are explained", async ({ page }) => {
+  await openSale(page, "SO-0023");
+  await expect(page.getByText(/Orders closed on .* at 15:00\. Other sales are still open\./)).toBeVisible();
+  await page.goto("/sales/SO-9999");
+  await expect(page.getByRole("heading", { name: "We cannot find this sale" })).toBeVisible();
+});
+
+test("old demo data resets by itself", async ({ page }) => {
+  await openSale(page);
+  await page.evaluate(() => {
+    const clock = JSON.parse(localStorage.getItem("agri-demo-clock")!);
+    clock.resetAt -= 3 * 3600_000 + 60_000;
+    localStorage.setItem("agri-demo-clock", JSON.stringify(clock));
+  });
+  await page.goto("/sales");
+  await button(page, "Continue with Telegram").click();
+  await expect(page.getByText("Closes 15:00")).toBeVisible();
+});
+
+test("works when storage is blocked", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }),
+  );
+  await openSale(page);
+  await chooseFiveKg(page);
+});
+
+test.describe("inside Telegram", () => {
+  // A small stand-in that records every call. The buyer refuses bot messages.
+  test.use({
+    telegram: `
+      const calls = (window.calls = []);
+      const log = (name) => (...args) => void calls.push([name, ...args.filter((a) => typeof a !== "function")].join(" "));
+      window.Telegram = { WebApp: {
+        platform: "ios",
+        initDataUnsafe: { user: { id: 1, first_name: "Sokha" }, start_param: "SO-0025" },
+        isVersionAtLeast: () => true,
+        ready: log("ready"), expand: log("expand"),
+        setHeaderColor: log("header"), setBackgroundColor: log("background"), setBottomBarColor: log("bottom"),
+        enableClosingConfirmation: log("confirm on"), disableClosingConfirmation: log("confirm off"),
+        requestWriteAccess: (done) => done(false),
+        BackButton: { show: log("back show"), hide: log("back hide"),
+          onClick: (f) => { window.goBack = f; }, offClick: () => {} },
+        HapticFeedback: { impactOccurred: log("tap"), notificationOccurred: log("notify") },
+      } };`,
+  });
+
+  test("uses the link, back button, haptics and closing confirmation", async ({ page }) => {
+    const calls = () => page.evaluate(() => (window as unknown as { calls: string[] }).calls);
+    await page.goto("/");
+    await button(page, "Continue with Telegram").click();
+    await expect(page.getByText("Ready messages will not arrive.")).toBeVisible();
+    await expect(page).toHaveURL(/\/sales\/SO-0025$/);
+    expect(await calls()).toEqual(expect.arrayContaining(["ready", "expand", "header #ffffff", "back show"]));
+    await expect(page.getByRole("link", { name: "Back" })).toHaveCount(0);
+
+    await choose(page, "Pumpkin", 1);
+    expect(await calls()).toContain("tap light");
+    await button(page, /^Add to basket/).click();
+    await expect(page).toHaveURL(/\/basket$/);
+    expect(await calls()).not.toContain("confirm on");
+    await pay(page);
+    await expect.poll(calls).toContain("confirm on");
+    await button(page, "Open banking app").click();
+    await expect(page).toHaveURL(/\/orders\/0147$/, { timeout: 15_000 });
+    expect(await calls()).toEqual(expect.arrayContaining(["notify success", "confirm off"]));
+
+    await page.evaluate(() => (window as unknown as { goBack: () => void }).goBack());
+    await expect(page).toHaveURL(/\/sales$/);
+    expect((await calls()).at(-1)).toBe("back hide");
+  });
+});

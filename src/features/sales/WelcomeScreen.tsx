@@ -57,7 +57,7 @@ export function WelcomeScreen() {
           <ProductPicture key={id} image={`/products/${id}.svg`} size="large" />
         ))}
       </div>
-      <h2 className="mt-4 text-center text-[26px] leading-9 font-bold text-balance">{copy.welcome.title}</h2>
+      <h2 className="mt-4 text-center text-[26px] leading-9 font-bold">{copy.welcome.title}</h2>
       <p className="mx-6 mt-5 text-center text-muted">{copy.welcome.text}</p>
       <Card className="mt-10 flex flex-col gap-4 p-3.5">
         <h3 className="text-[15px] font-semibold">{copy.welcome.whenYouContinue}</h3>
