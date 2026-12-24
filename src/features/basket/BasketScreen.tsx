@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
 import { Card, Row } from "@/components/Card";
-import { AlertIcon, BasketIcon } from "@/components/icons";
+import { AlertIcon, BasketIcon, TrashIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
+import { ProductPicture } from "@/components/ProductPicture";
+import { QuantityControl } from "@/components/QuantityControl";
 import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
 import { showToast } from "@/components/Toast";
@@ -49,6 +51,9 @@ export function BasketScreen() {
   const isClosed = sale !== undefined && (!sale.isOpen || now >= sale.closesAt);
   const pointError = showErrors && !dropoffPointId;
   const phoneError = showErrors && !isValidPhone(phone);
+
+  const setKg = (productId: string, kg: number) =>
+    setBasket(basket.saleNumber, { ...basket.quantities, [productId]: kg });
 
   async function pay() {
     if (!basket || !dropoffPointId || !isValidPhone(phone)) {
@@ -108,16 +113,48 @@ export function BasketScreen() {
         )
       }
     >
-      <QueryState query={saleQuery} notFoundTitle={t("error.saleNotFound")} skeleton={["h-38", "h-16", "h-16", "h-12"]}>
+      <QueryState query={saleQuery} notFoundTitle={t("error.saleNotFound")} skeleton={["h-80", "h-16", "h-16", "h-12"]}>
         {(data) => (
           <>
             {isClosed && <Notice><p>{t("basket.closed")}</p></Notice>}
             <Changes changes={changes} />
-            <Card className="flex flex-col gap-1.5 p-3.5">
-              {lines.map(({ product, kg, amount }) => (
-                <Row key={product.id} label={t("basket.line", { product: product.name, kg: formatKg(kg) })} value={formatRiel(amount)} />
-              ))}
-              <div className="mt-1 border-t border-line pt-2 text-lg font-bold">
+            <Card className="p-3.5">
+              {/* Locked while the order is being created, so it always matches what is shown. */}
+              <fieldset disabled={isClosed || createOrder.isPending}>
+                <ul className="flex flex-col divide-y divide-line">
+                  {lines.map(({ product, kg, amount }) => (
+                    <li key={product.id} className="flex items-center gap-3 py-2.5 first:pt-0">
+                      <ProductPicture image={product.image} size="large" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold">{product.name}</p>
+                            <p className="text-sm text-muted">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={t("basket.remove", { product: product.name })}
+                            onClick={() => setKg(product.id, 0)}
+                            className="-mt-2 -mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-button text-danger disabled:text-neutral"
+                          >
+                            <TrashIcon className="size-5" />
+                          </button>
+                        </div>
+                        <div className="-ml-1.5 flex items-center justify-between gap-2">
+                          <QuantityControl
+                            product={product.name}
+                            kg={kg}
+                            max={product.leftKg}
+                            onChange={(next) => setKg(product.id, next)}
+                          />
+                          <span className="font-semibold">{formatRiel(amount)}</span>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+              <div className="border-t border-line pt-2.5 text-lg font-bold">
                 <Row label={t("basket.total")} value={formatRiel(total)} />
               </div>
             </Card>

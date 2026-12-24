@@ -90,6 +90,7 @@
   "basket": {
     "title": "កន្ត្រករបស់អ្នក",
     "line": "{{product}} {{kg}}",
+    "remove": "ដក{{product}}ចេញពីកន្ត្រក",
     "total": "សរុប",
     "where": "តើអ្នកនឹងមកយកនៅឯណា?",
     "pointDetails": "{{address}}, {{hours}}",
