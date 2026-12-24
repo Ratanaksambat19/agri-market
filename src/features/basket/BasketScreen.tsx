@@ -10,6 +10,7 @@ import { Message } from "@/components/Message";
 import { ProductPicture } from "@/components/ProductPicture";
 import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
+import { Sheet } from "@/components/Sheet";
 import { showToast } from "@/components/Toast";
 import { useBuyer, useCreateOrder, useSale } from "@/lib/api/hooks";
 import { ApiError, type QuantityChange } from "@/lib/api/types";
@@ -28,6 +29,8 @@ export function BasketScreen() {
   const canMessage = useBuyer().data?.canMessage ?? true;
   const now = useNow();
   const [changes, setChanges] = useState<QuantityChange[]>([]);
+  /** The product the buyer is asked about before it is removed. */
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const pointsRef = useRef<HTMLFieldSetElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
@@ -135,7 +138,7 @@ export function BasketScreen() {
                             product={product.name}
                             kg={kg}
                             max={product.leftKg}
-                            onChange={(next) => setKg(product.id, next)}
+                            onChange={(next) => (next === 0 ? setRemoving(product) : setKg(product.id, next))}
                           />
                         </div>
                         <span className="font-semibold">{formatRiel(amount)}</span>
@@ -159,6 +162,22 @@ export function BasketScreen() {
           </>
         )}
       </QueryState>
+      <Sheet
+        open={removing !== null}
+        title={t("basket.removeTitle", { product: removing?.name ?? "" })}
+        onClose={() => setRemoving(null)}
+      >
+        <p>{t("basket.removeText")}</p>
+        <Button
+          onClick={() => {
+            if (removing) setKg(removing.id, 0);
+            setRemoving(null);
+          }}
+        >
+          {t("basket.removeConfirm")}
+        </Button>
+        <Button variant="secondary" onClick={() => setRemoving(null)}>{t("basket.removeCancel")}</Button>
+      </Sheet>
     </Screen>
   );
 }
