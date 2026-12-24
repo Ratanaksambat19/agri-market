@@ -1,6 +1,9 @@
-import { expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import { atTime } from "./clock";
-import { formatCountdown, formatLongDay, formatRiel, formatShortDay, formatTime, formatTimeLeft, isValidPhone } from "./format";
+import { setLocale } from "./copy";
+import { formatCountdown, formatKg, formatLongDay, formatRiel, formatShortDay, formatTime, formatTimeLeft, isValidPhone } from "./format";
+
+beforeEach(() => setLocale("en"));
 
 it("uses Phnom Penh days and times", () => {
   // 18:30 UTC on 23 December is already 24 December in Phnom Penh.
@@ -20,4 +23,12 @@ it("formats money and time left", () => {
 it("checks phone numbers", () => {
   for (const good of ["012 345 678", "+855 12 345 678", "12345678"]) expect(isValidPhone(good)).toBe(true);
   for (const bad of ["", "1234567", "1234567890123456", "01234567a", "012+345678"]) expect(isValidPhone(bad)).toBe(false);
+});
+
+it("writes dates and quantities in Khmer", () => {
+  setLocale("km");
+  const day = atTime(Date.UTC(2026, 11, 24), 0);
+  expect(formatLongDay(day)).toBe("ថ្ងៃព្រហស្បតិ៍ ទី24 ខែធ្នូ");
+  expect(formatTimeLeft(200 * 60_000)).toBe("នៅសល់ 3 ម៉ោង 20 នាទី");
+  expect(formatKg(5)).toBe("5 គីឡូ");
 });

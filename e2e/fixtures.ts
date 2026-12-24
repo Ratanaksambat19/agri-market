@@ -1,11 +1,13 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
 /** Every test fails on a console error, a hydration warning or a page error. */
-export const test = base.extend<{ problems: string[]; telegram: string }>({
+export const test = base.extend<{ problems: string[]; telegram: string; language: "km" | "en" }>({
   // What telegram-web-app.js defines. Empty means a normal browser.
   telegram: ["", { option: true }],
+  // The app starts in Khmer. Most tests read more easily in English.
+  language: ["en", { option: true }],
   problems: [
-    async ({ page, telegram }, use) => {
+    async ({ page, telegram, language }, use) => {
       const problems: string[] = [];
       page.on("console", (message) => {
         if (message.type() === "error" || /hydrat/i.test(message.text())) problems.push(message.text());
@@ -14,6 +16,11 @@ export const test = base.extend<{ problems: string[]; telegram: string }>({
       await page.route("https://telegram.org/**", (route) =>
         route.fulfill({ contentType: "text/javascript", body: telegram }),
       );
+      if (language === "en") {
+        await page.addInitScript(() => {
+          if (!localStorage.getItem("agri-locale")) localStorage.setItem("agri-locale", "en");
+        });
+      }
       // Under `next dev`, a badge covers the bottom buttons. Errors still reach the console check.
       await page.addInitScript(() =>
         document.addEventListener("DOMContentLoaded", () => {

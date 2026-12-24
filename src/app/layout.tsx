@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // Telegram's script writes styles on <html> before React starts.
-    <html lang="en" className={`${riel.variable} ${inter.variable} ${khmer.variable}`} suppressHydrationWarning>
+    <html lang="km" className={`${riel.variable} ${inter.variable} ${khmer.variable}`} suppressHydrationWarning>
       <body>
         <AppGate>{children}</AppGate>
         <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />

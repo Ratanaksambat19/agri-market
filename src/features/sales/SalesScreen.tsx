@@ -18,6 +18,7 @@ export function SalesScreen() {
       first
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"
+      tab="sales"
     >
       <QueryState query={sales} skeleton={["h-63", "h-63"]}>
         {(data) =>

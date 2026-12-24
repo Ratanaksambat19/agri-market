@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
 import { Card, Row } from "@/components/Card";
+import { ChoiceCard } from "@/components/ChoiceCard";
 import { AlertIcon, BasketIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
 import { QueryState } from "@/components/QueryState";
@@ -128,24 +129,19 @@ export function BasketScreen() {
                 {(all) => (
                   <div className="flex flex-col gap-3">
                     {all.map((point) => (
-                      <label
+                      <ChoiceCard
                         key={point.id}
-                        className="flex min-h-15 cursor-pointer items-center gap-3 rounded-button border border-control bg-white px-3 py-2 has-checked:border-primary has-checked:bg-primary-tint has-focus-visible:outline-3 has-focus-visible:outline-primary"
+                        name="dropoff-point"
+                        checked={dropoffPointId === point.id}
+                        onChange={() => setContact({ dropoffPointId: point.id })}
                       >
-                        <input
-                          type="radio"
-                          name="dropoff-point"
-                          checked={dropoffPointId === point.id}
-                          onChange={() => setContact({ dropoffPointId: point.id })}
-                          className="size-[22px] shrink-0 accent-primary focus-visible:outline-none"
-                        />
                         <span>
                           <span className="block font-semibold">{point.name}</span>
                           <span className="block text-sm text-muted">
                             {copy.basket.pointDetails(point.address, point.hours)}
                           </span>
                         </span>
-                      </label>
+                      </ChoiceCard>
                     ))}
                   </div>
                 )}

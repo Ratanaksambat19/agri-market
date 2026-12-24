@@ -7,6 +7,7 @@ const MINUTE = 60_000;
 let time: number;
 let mock: ReturnType<typeof createMock>;
 let data: Map<string, string>;
+let locale: "km" | "en";
 
 const input = (over: Partial<CreateOrderInput> = {}): CreateOrderInput => ({
   saleNumber: "SO-0024",
@@ -26,6 +27,7 @@ const left = async (id = "morning-glory", sale = "SO-0024") =>
 beforeEach(async () => {
   time = atTime(Date.UTC(2026, 11, 24), 0, 11, 40);
   data = new Map();
+  locale = "en";
   mock = createMock({
     storage: {
       getItem: (key) => data.get(key) ?? null,
@@ -33,6 +35,7 @@ beforeEach(async () => {
     },
     now: () => time,
     delay: async () => {},
+    locale: () => locale,
   });
   await mock.buyerApi.signIn({ name: "Dara", username: null, canMessage: true });
 });
@@ -183,4 +186,13 @@ it("replaces data saved by an older version of the demo", async () => {
   data.set(key, saved.replace(/"version":\d+/, '"version":1').replaceAll(".webp", ".svg"));
   const sale = await mock.buyerApi.getSale("SO-0024");
   expect(sale.products[0].image).toBe("/products/morning-glory.webp");
+});
+
+it("replies in the buyer's language, even for orders made in the other one", async () => {
+  await mock.buyerApi.createOrder(glory(2));
+  locale = "km";
+  const order = await mock.buyerApi.getOrder("0147");
+  expect(order).toMatchObject({ saleName: "បន្លែចម្រុះ", items: [{ name: "ត្រកួន" }] });
+  expect(order.dropoffPoint.name).toBe("ចំណុចទទួលទំនិញ 1");
+  await expect(mock.buyerApi.createOrder(glory(50))).rejects.toMatchObject({ changes: [{ name: "ត្រកួន" }] });
 });

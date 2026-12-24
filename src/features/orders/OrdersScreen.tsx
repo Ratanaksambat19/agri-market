@@ -8,7 +8,6 @@ import { Message } from "@/components/Message";
 import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
-import { DEMO } from "@/features/demo/config";
 import { useOrders } from "@/lib/api/hooks";
 import type { Order } from "@/lib/api/types";
 import { copy } from "@/lib/copy";
@@ -23,18 +22,14 @@ export function OrdersScreen() {
       title={copy.orders.title}
       subtitle={copy.miniService}
       back="/sales"
-      ordersLink={false}
-      bottom={
-        <>
-          <ButtonLink href="/sales" {...GO_BACK}>{copy.orders.seeSales}</ButtonLink>
-          {DEMO && <ButtonLink href="/demo/bot" variant="secondary">{copy.orders.openBot}</ButtonLink>}
-        </>
-      }
+      tab="orders"
     >
       <QueryState query={orders} skeleton={["h-26", "h-26", "h-26"]}>
         {(data) =>
           data.length === 0 ? (
-            <Message icon={<ListIcon className="size-14" />} title={copy.orders.emptyTitle} text={copy.orders.emptyText} />
+            <Message icon={<ListIcon className="size-14" />} title={copy.orders.emptyTitle} text={copy.orders.emptyText}>
+              <ButtonLink href="/sales" {...GO_BACK}>{copy.orders.seeSales}</ButtonLink>
+            </Message>
           ) : (
             <div className="flex flex-col gap-4">
               <OrderList title={copy.orders.current} orders={data.filter((order) => !isPast(order))} />

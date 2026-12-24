@@ -4,31 +4,29 @@ import { copy } from "./copy";
 const timeZone = "Asia/Phnom_Penh";
 
 export const formatRiel = (riel: number) => `${riel.toLocaleString("en-US")} ៛`;
-export const formatKg = (kg: number) => `${kg} kg`;
+export const formatKg = (kg: number) => copy.kg(kg);
 
 export const formatTime = (ms: number) =>
   new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(ms);
 
-// Built from parts because browsers disagree on the comma after the weekday.
-function dateParts(ms: number, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone, ...options })
-    .formatToParts(ms)
-    .filter((part) => part.type !== "literal")
-    .map((part) => part.value)
-    .join(" ");
+// Cambodia is UTC+7 all year. Weekday and month names come from the copy files,
+// because not every phone has Khmer date names.
+function dateParts(ms: number): [weekday: number, day: number, month: number] {
+  const local = new Date(ms + 7 * 60 * 60_000);
+  return [local.getUTCDay(), local.getUTCDate(), local.getUTCMonth()];
 }
 
 /** 24 December */
-export const formatDate = (ms: number) => dateParts(ms, { day: "numeric", month: "long" });
+export function formatDate(ms: number): string {
+  const [, day, month] = dateParts(ms);
+  return copy.date.dayMonth(day, month);
+}
 /** Thu 24 December */
-export const formatShortDay = (ms: number) =>
-  dateParts(ms, { weekday: "short", day: "numeric", month: "long" });
+export const formatShortDay = (ms: number) => copy.date.short(...dateParts(ms));
 /** Thursday 24 December */
-export const formatLongDay = (ms: number) =>
-  dateParts(ms, { weekday: "long", day: "numeric", month: "long" });
+export const formatLongDay = (ms: number) => copy.date.long(...dateParts(ms));
 /** Thu 14:00 */
-export const formatWeekdayTime = (ms: number) =>
-  `${dateParts(ms, { weekday: "short" })} ${formatTime(ms)}`;
+export const formatWeekdayTime = (ms: number) => copy.date.weekdayTime(dateParts(ms)[0], formatTime(ms));
 
 /** Today, Tomorrow, Yesterday or a date. */
 export function formatRelativeDay(ms: number, now: number): string {

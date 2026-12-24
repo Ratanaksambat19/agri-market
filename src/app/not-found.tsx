@@ -1,3 +1,5 @@
+"use client";
+
 import { GO_BACK } from "@/components/ScreenTransition";
 import { ButtonLink } from "@/components/Button";
 import { AlertIcon } from "@/components/icons";

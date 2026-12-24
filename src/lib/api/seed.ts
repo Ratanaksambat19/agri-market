@@ -1,9 +1,32 @@
 import { atTime } from "../clock";
-import type { Buyer, DropoffPoint, Order } from "./types";
+import type { Buyer, OrderStatus } from "./types";
+
+/** Text the server keeps in both languages. */
+export interface Text {
+  km: string;
+  en: string;
+}
+
+/** The same data with each Text replaced by one language. */
+export type Localized<T> = T extends Text
+  ? string
+  : T extends object
+    ? { [K in keyof T]: Localized<T[K]> }
+    : T;
+
+export function localize<T>(value: T, locale: keyof Text): Localized<T> {
+  const pick = (input: unknown): unknown => {
+    if (Array.isArray(input)) return input.map(pick);
+    if (typeof input !== "object" || input === null) return input;
+    if ("km" in input && "en" in input) return (input as Text)[locale];
+    return Object.fromEntries(Object.entries(input).map(([key, entry]) => [key, pick(entry)]));
+  };
+  return pick(value) as Localized<T>;
+}
 
 export interface StoredProduct {
   id: string;
-  name: string;
+  name: Text;
   image: string;
   pricePerKg: number;
   offeredKg: number;
@@ -12,22 +35,42 @@ export interface StoredProduct {
 
 export interface StoredSale {
   number: string;
-  name: string;
-  province: string;
+  name: Text;
+  province: Text;
   openedAt: number;
   closesAt: number;
   pickupDate: number;
   products: StoredProduct[];
 }
 
-export interface StoredOrder extends Omit<Order, "pickupToken"> {
+export interface StoredPoint {
+  id: string;
+  number: number;
+  name: Text;
+  address: Text;
+  hours: Text;
+}
+
+export interface StoredOrder {
+  number: string;
+  saleNumber: string;
+  saleName: Text;
+  items: { productId: string; name: Text; kg: number; pricePerKg: number }[];
+  totalKg: number;
+  total: number;
+  dropoffPoint: StoredPoint;
+  phone: string;
+  pickupDate: number;
+  status: OrderStatus;
+  holdExpiresAt: number;
+  paidAt: number | null;
   pickupToken: string;
   /** When the simulated bank payment will arrive. */
   paymentDueAt: number | null;
 }
 
 /** Raise this whenever the mock data changes, so browsers drop the old copy they saved. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export interface Db {
   version: number;
@@ -37,20 +80,31 @@ export interface Db {
   nextOrderNumber: number;
 }
 
-export const dropoffPoints: DropoffPoint[] = [1, 2].map((number) => ({
+export const dropoffPoints: StoredPoint[] = [1, 2].map((number) => ({
   id: `dp_${number}`,
   number,
-  name: `Drop-off point ${number}`,
-  address: "Sample address, Phnom Penh",
-  hours: "08:00 to 18:00 (sample)",
+  name: { km: `ចំណុចទទួលទំនិញ ${number}`, en: `Drop-off point ${number}` },
+  address: { km: "អាសយដ្ឋានគំរូ ភ្នំពេញ", en: "Sample address, Phnom Penh" },
+  hours: { km: "08:00 ដល់ 18:00 (គំរូ)", en: "08:00 to 18:00 (sample)" },
 }));
 
 const names = {
-  "morning-glory": "Morning glory",
-  "long-beans": "Long beans",
-  cucumber: "Cucumber",
-  eggplant: "Eggplant",
-  pumpkin: "Pumpkin",
+  "morning-glory": { km: "ត្រកួន", en: "Morning glory" },
+  "long-beans": { km: "សណ្ដែកកួរ", en: "Long beans" },
+  cucumber: { km: "ត្រសក់", en: "Cucumber" },
+  eggplant: { km: "ត្រប់", en: "Eggplant" },
+  pumpkin: { km: "ល្ពៅ", en: "Pumpkin" },
+};
+
+const saleNames = {
+  mixed: { km: "បន្លែចម្រុះ", en: "Mixed vegetables" },
+  cucumberPumpkin: { km: "ត្រសក់ និងល្ពៅ", en: "Cucumber and pumpkin" },
+  gloryBeans: { km: "ត្រកួន និងសណ្ដែកកួរ", en: "Morning glory and beans" },
+};
+
+const provinces = {
+  kampongThom: { km: "កំពង់ធំ", en: "Kampong Thom" },
+  battambang: { km: "បាត់ដំបង", en: "Battambang" },
 };
 type ProductId = keyof typeof names;
 
@@ -79,8 +133,8 @@ export function createSeed(now: number, token: () => string): Db {
     sales: [
       {
         number: "SO-0024",
-        name: "Mixed vegetables",
-        province: "Kampong Thom",
+        name: saleNames.mixed,
+        province: provinces.kampongThom,
         openedAt: atTime(now, 0, 8, 10),
         closesAt: atTime(now, 0, 15),
         pickupDate: atTime(now, 1),
@@ -94,8 +148,8 @@ export function createSeed(now: number, token: () => string): Db {
       },
       {
         number: "SO-0025",
-        name: "Cucumber and pumpkin",
-        province: "Battambang",
+        name: saleNames.cucumberPumpkin,
+        province: provinces.battambang,
         openedAt: atTime(now, 0, 8, 5),
         closesAt: atTime(now, 0, 16),
         pickupDate: atTime(now, 1),
@@ -103,8 +157,8 @@ export function createSeed(now: number, token: () => string): Db {
       },
       {
         number: "SO-0023",
-        name: "Morning glory and beans",
-        province: "Kampong Thom",
+        name: saleNames.gloryBeans,
+        province: provinces.kampongThom,
         openedAt: atTime(now, -1, 8, 10),
         closesAt: atTime(now, -1, 15),
         pickupDate: atTime(now, 0),
@@ -116,7 +170,7 @@ export function createSeed(now: number, token: () => string): Db {
       {
         number: "0131",
         saleNumber: "SO-0023",
-        saleName: "Morning glory and beans",
+        saleName: saleNames.gloryBeans,
         items: [item("morning-glory", 1, 3000), item("long-beans", 1, 4500)],
         totalKg: 2,
         total: 7500,
@@ -132,7 +186,7 @@ export function createSeed(now: number, token: () => string): Db {
       {
         number: "0098",
         saleNumber: "SO-0019",
-        saleName: "Mixed vegetables",
+        saleName: saleNames.mixed,
         items: [item("morning-glory", 3, 3000)],
         totalKg: 3,
         total: 9000,

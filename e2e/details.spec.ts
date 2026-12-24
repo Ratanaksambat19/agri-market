@@ -100,12 +100,53 @@ test("old demo data resets by itself", async ({ page }) => {
   await expect(page.getByText("Closes 15:00")).toBeVisible();
 });
 
-test("works when storage is blocked", async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }),
-  );
-  await openSale(page);
-  await chooseFiveKg(page);
+test.describe("in Khmer", () => {
+  test.use({ language: "km" });
+
+  test("starts in Khmer, switches under the menu, and remembers the choice", async ({ page }) => {
+    await page.goto("/?startapp=SO-0024");
+    await button(page, "បន្តជាមួយ Telegram").click();
+    await expect(page.getByRole("heading", { name: "ត្រកួន" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "km");
+    await button(page, "បន្ថែមត្រកួន 1 គីឡូ").click();
+
+    await button(page, "ម៉ឺនុយ").click();
+    await expect(page.getByRole("radio", { name: "ភាសាខ្មែរ" })).toBeChecked();
+    await page.getByRole("radio", { name: "English" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    // The choice made in Khmer is still there.
+    await expect(button(page, "Add to basket, 1 kg, 3,000 ៛")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Morning glory" })).toBeVisible();
+  });
+
+  test("works when storage is blocked", async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }),
+    );
+    await page.goto("/?startapp=SO-0024");
+    await button(page, "ម៉ឺនុយ").click();
+    await page.getByRole("radio", { name: "English" }).click();
+    await button(page, "Continue with Telegram").click();
+    await chooseFiveKg(page);
+  });
+});
+
+test("tabs switch between sales and orders", async ({ page }) => {
+  await page.goto("/sales");
+  await button(page, "Continue with Telegram").click();
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  await tabs.getByRole("link", { name: "My orders" }).click();
+  await expect(page).toHaveURL(/\/orders$/);
+  await expect(page.getByText("Order 0131")).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "My orders" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Open sales" }).click();
+  await expect(button(page, "View goods")).toHaveCount(2);
+  // Screens with their own bottom button have no tabs.
+  await button(page, "View goods").first().click();
+  await expect(tabs).toHaveCount(0);
 });
 
 test.describe("inside Telegram", () => {

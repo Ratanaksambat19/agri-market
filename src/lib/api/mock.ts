@@ -1,7 +1,8 @@
 import { atTime, now as demoNow } from "../clock";
+import { getLocale, type Locale } from "../copy";
 import { isValidPhone } from "../format";
 import { safeStorage } from "../storage";
-import { createSeed, DB_VERSION, dropoffPoints, type Db, type StoredOrder, type StoredSale } from "./seed";
+import { createSeed, DB_VERSION, dropoffPoints, localize, type Db, type Localized, type StoredOrder, type StoredSale } from "./seed";
 import {
   ApiError,
   type BuyerApi,
@@ -61,6 +62,8 @@ interface MockOptions {
   storage: Pick<typeof safeStorage, "getItem" | "setItem">;
   now: () => number;
   delay: () => Promise<void>;
+  /** The language to reply in. A real backend would read a request header. */
+  locale: () => Locale;
 }
 
 /** Works without HTTPS, unlike crypto.randomUUID, so phones on a local network can use it. */
@@ -70,7 +73,7 @@ function randomToken(): string {
   ).join("");
 }
 
-export function createMock({ storage, now, delay }: MockOptions) {
+export function createMock({ storage, now, delay, locale }: MockOptions) {
   function load(): Db {
     try {
       const db = JSON.parse(storage.getItem(KEY) ?? "null") as Db | null;
@@ -125,7 +128,7 @@ export function createMock({ storage, now, delay }: MockOptions) {
     }
   }
 
-  function toSale(db: Db, sale: StoredSale): Sale {
+  function toSale(db: Db, sale: StoredSale) {
     return {
       ...sale,
       isOpen: isOpen(sale),
@@ -136,19 +139,19 @@ export function createMock({ storage, now, delay }: MockOptions) {
     };
   }
 
-  function toOrder(stored: StoredOrder): Order {
+  function toOrder(stored: StoredOrder) {
     const { paymentDueAt, pickupToken, ...order } = stored;
     void paymentDueAt; // Only the server knows this.
     return { ...order, pickupToken: order.status === "ready_for_pickup" ? pickupToken : null };
   }
 
   /** One request: wait, load, run due jobs, act, save. Nothing can interrupt the last four. */
-  async function request<T>(action: (db: Db) => T): Promise<T> {
+  async function request<T>(action: (db: Db) => T): Promise<Localized<T>> {
     await delay();
     const db = load();
     runJobs(db);
     try {
-      return structuredClone(action(db));
+      return localize(action(db), locale());
     } finally {
       storage.setItem(KEY, JSON.stringify(db));
     }
@@ -202,7 +205,7 @@ export function createMock({ storage, now, delay }: MockOptions) {
           const product = products.find((entry) => entry.id === productId);
           if (!product || !Number.isInteger(kg) || kg <= 0) throw new ApiError("INVALID_ORDER");
           if (kg > product.leftKg) {
-            changes.push({ productId, name: product.name, wantedKg: kg, leftKg: product.leftKg });
+            changes.push({ productId, name: product.name[locale()], wantedKg: kg, leftKg: product.leftKg });
           }
           return { productId, name: product.name, kg, pricePerKg: product.pricePerKg };
         });
@@ -257,18 +260,18 @@ export function createMock({ storage, now, delay }: MockOptions) {
         const buyer = db.buyer;
         if (!buyer?.canMessage) return [];
         return db.orders
-          .flatMap((stored): BotMessage[] => {
+          .flatMap((stored) => {
             const order = toOrder(stored);
             if (order.paidAt === null) return [];
             const base = { buyerName: buyer.name, order };
-            const paid: BotMessage = {
-              ...base, id: `${order.number}-paid`, type: "paid", sentAt: order.paidAt,
+            const paid = {
+              ...base, id: `${order.number}-paid`, type: "paid" as const, sentAt: order.paidAt,
             };
             const wasReady = ["ready_for_pickup", "collected", "not_collected"].includes(order.status);
             if (!wasReady) return [paid];
             return [
               paid,
-              { ...base, id: `${order.number}-ready`, type: "ready", sentAt: atTime(order.pickupDate, 0, 14) },
+              { ...base, id: `${order.number}-ready`, type: "ready" as const, sentAt: atTime(order.pickupDate, 0, 14) },
             ];
           })
           .sort((a, b) => a.sentAt - b.sentAt);
@@ -337,5 +340,6 @@ export function createMock({ storage, now, delay }: MockOptions) {
 export const mock = createMock({
   storage: safeStorage,
   now: demoNow,
+  locale: getLocale,
   delay: () => new Promise((resolve) => setTimeout(resolve, 300 + Math.random() * 300)),
 });

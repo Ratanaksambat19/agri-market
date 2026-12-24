@@ -7,9 +7,11 @@ import { DEMO } from "@/features/demo/config";
 import { useLongPress } from "@/features/demo/useLongPress";
 import { copy } from "@/lib/copy";
 import { isTelegram, showBackButton } from "@/lib/telegram";
-import { BackIcon, BoxIcon, CloseIcon, ListIcon } from "./icons";
+import { AppMenu } from "./AppMenu";
+import { BackIcon, BoxIcon, CloseIcon } from "./icons";
 import { GO_BACK, ScreenTransition } from "./ScreenTransition";
 import { Skeleton } from "./Skeleton";
+import { TabBar, type Tab } from "./TabBar";
 
 const iconButton = "flex size-11 items-center justify-center rounded-button text-muted";
 
@@ -21,9 +23,12 @@ interface ScreenProps {
   backIcon?: "back" | "close";
   /** The first screen has no Telegram back button, because Telegram shows its own close button. */
   first?: boolean;
-  /** Chat screens look like Telegram and have no My orders link. */
+  /** Chat screens look like Telegram and have no menu. */
   variant?: "app" | "chat";
-  ordersLink?: boolean;
+  /** Set on the main screens, which show the bottom tabs. */
+  tab?: Tab;
+  /** False before sign-in, when the buyer has no messages yet. */
+  signedIn?: boolean;
   bottom?: ReactNode;
   children: ReactNode;
 }
@@ -35,7 +40,8 @@ export function Screen({
   backIcon = "back",
   first = false,
   variant = "app",
-  ordersLink = variant === "app",
+  tab,
+  signedIn = true,
   bottom,
   children,
 }: ScreenProps) {
@@ -60,7 +66,7 @@ export function Screen({
           <div className="flex h-15 items-center gap-2 px-2">
             {(!inTelegram || !chat) && (
               <div className="w-11 shrink-0">
-                {back && !inTelegram && (
+                {back && !inTelegram && !(tab && backIcon === "back") && (
                   <Link
                     href={back}
                     {...GO_BACK}
@@ -93,16 +99,12 @@ export function Screen({
             </div>
             {!chat && (
               <div className="w-11 shrink-0">
-                {ordersLink && (
-                  <Link href="/orders" aria-label={copy.myOrdersLink} className={iconButton}>
-                    <ListIcon />
-                  </Link>
-                )}
+                <AppMenu className={iconButton} showBot={signedIn} />
               </div>
             )}
           </div>
         </header>
-        <main className={`min-h-0 flex-1 overflow-y-auto px-4 ${bottom ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
+        <main className={`min-h-0 flex-1 overflow-y-auto px-4 ${bottom || tab ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
           {children}
         </main>
         {bottom && (
@@ -110,6 +112,7 @@ export function Screen({
             {bottom}
           </div>
         )}
+        {tab && <TabBar current={tab} />}
       </div>
     </ScreenTransition>
   );

@@ -26,6 +26,18 @@ pnpm dev                 # http://localhost:3000
 
 Before the first `pnpm test:e2e`, run `pnpm exec playwright install chromium`.
 
+## Language
+
+The app starts in Khmer. Buyers switch to English in the menu at the top right, and the app remembers the choice.
+
+| What | Where |
+|---|---|
+| Khmer text | `src/lib/copy.km.ts` |
+| English text | `src/lib/copy.en.ts` |
+| Names of goods, provinces and drop-off points, in both languages | `src/lib/api/seed.ts` |
+
+**The Khmer text needs a review by a native speaker** before real buyers see it.
+
 ## Demo controls
 
 **Press and hold the screen title for 1 second**, or add `?demo=1` to the address.
@@ -47,6 +59,8 @@ Before the first `pnpm test:e2e`, run `pnpm exec playwright install chromium`.
 
 ## Presenter script (3 minutes)
 
+The script uses the English button names. The app starts in Khmer with the same buttons in the same places. To present in English, switch the language in the menu first.
+
 Before you start, open the demo controls and tap **Reset demo**. Then open `/demo/channel`.
 
 | Time | Do | Say |
@@ -60,7 +74,7 @@ Before you start, open the demo controls and tap **Reset demo**. Then open `/dem
 | 1:55 | Hold the title, tap **Mark ready for pickup** | We now play the staff at the drop-off point |
 | 2:10 | Hold the title, tap **Open bot** | Each buyer gets a personal message |
 | 2:25 | Tap **Show pickup code** | Staff scan this code and hand over the package |
-| 2:40 | Tap the list icon at the top right | Current and past orders are in one place |
+| 2:40 | Tap the back arrow twice to reach the **My orders** tab | Current and past orders are in one place |
 
 **If there is time:** open the other sale while goods are in the basket to show "Start a new basket?". Or use **Sell out a product** on the basket screen, then tap Pay.
 
@@ -89,7 +103,9 @@ Screens only use the hooks in `src/lib/api/hooks.ts`, so they do not need to cha
 | `src/features/payment/PayScreen.tsx` | Show the KHQR code from the payment provider, and open the real banking app link |
 | `src/features/demo/`, `src/app/demo/` | Delete, along with their uses in `AppGate.tsx`, `Providers.tsx` and `Screen.tsx` |
 
-All interface text is in `src/lib/copy.ts`, ready for Khmer. Colours and shapes are at the top of `src/app/globals.css`.
+The mock returns names in the chosen language. The real client should send the language with each request, for example in an `Accept-Language` header.
+
+Colours and shapes are at the top of `src/app/globals.css`.
 
 ## Product photos
 
@@ -113,7 +129,8 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 
 **Screens**
 - The main colour is green, by request, instead of the blue in the brief and the designs. "Paid" and "Being packed" labels stay blue, so they are not mistaken for the green "Ready for pickup".
-- The list icon is left out on the welcome and My orders screens, where it would lead nowhere useful.
+- "Open sales" and "My orders" are tabs at the bottom, by request, instead of the list icon in the designs. Screens with their own bottom button, such as a sale or the basket, have no tabs.
+- The menu at the top right has the language choice and, in the demo, a link to the bot messages.
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
 - Order details also list the items. The design shows only the progress.
 - Screens slide when the buyer taps a button or link. The browser's own back button and swipe have no slide, because React skips them.
@@ -124,6 +141,6 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 - SO-0023 has sample quantities, because the brief gives none.
 - "Next status" also moves an unpaid order to paid.
 - "Close this sale" and "Sell out a product" use the sale on screen, then the basket's sale, then the first open sale. The button shows which one.
-- "Reset demo" also signs the buyer out and forgets the phone number, so each show starts the same.
+- "Reset demo" also signs the buyer out and forgets the phone number, so each show starts the same. The language stays as chosen.
 - If a buyer refuses bot messages in Telegram, `/demo/bot` stays empty for them.
 - Instant-navigation checks in `next dev` are off, because all data is in the browser and no page can render on the server.

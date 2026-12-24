@@ -45,7 +45,7 @@ export function WelcomeScreen() {
       first
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"
-      ordersLink={false}
+      signedIn={false}
       bottom={
         <Button onClick={start} disabled={asking}>
           {copy.welcome.button}
