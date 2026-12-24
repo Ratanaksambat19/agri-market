@@ -134,6 +134,25 @@ test.describe("in Khmer", () => {
   });
 });
 
+test("the page cannot zoom or move, but the content scrolls", async ({ page }) => {
+  await openSale(page);
+  await expect(button(page, "Add 1 kg of Pumpkin")).toBeAttached();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.synthesizePinchGesture", { x: 190, y: 400, scaleFactor: 2, gestureSourceType: "touch" });
+  const swipe = (y: number) =>
+    cdp.send("Input.synthesizeScrollGesture", { x: 190, y, yDistance: -300, gestureSourceType: "touch" });
+  await swipe(30); // On the header.
+  const state = () =>
+    page.evaluate(() => ({
+      zoom: window.visualViewport?.scale,
+      page: window.scrollY + (window.visualViewport?.offsetTop ?? 0),
+      content: [...document.querySelectorAll("main")].some((main) => main.scrollTop > 0),
+    }));
+  expect(await state()).toEqual({ zoom: 1, page: 0, content: false });
+  await swipe(400);
+  expect(await state()).toEqual({ zoom: 1, page: 0, content: true });
+});
+
 test("tabs switch between sales and orders", async ({ page }) => {
   await page.goto("/sales");
   await button(page, "Continue with Telegram").click();
@@ -180,7 +199,7 @@ test.describe("inside Telegram", () => {
         initDataUnsafe: { user: { id: 1, first_name: "Sokha", last_name: "Chan", username: "sokha_c", photo_url: "/products/pumpkin.webp" }, start_param: "SO-0025" },
         isVersionAtLeast: () => true,
         ready: log("ready"), expand: log("expand"),
-        setHeaderColor: log("header"), setBackgroundColor: log("background"), setBottomBarColor: log("bottom"),
+        setHeaderColor: log("header"), setBackgroundColor: log("background"), setBottomBarColor: log("bottom"), disableVerticalSwipes: log("no swipes"),
         enableClosingConfirmation: log("confirm on"), disableClosingConfirmation: log("confirm off"),
         requestWriteAccess: (done) => done(false),
         BackButton: { show: log("back show"), hide: log("back hide"),
@@ -206,7 +225,7 @@ test.describe("inside Telegram", () => {
     await button(page, "Continue with Telegram").click();
     await expect(page.getByText("Ready messages will not arrive.")).toBeVisible();
     await expect(page).toHaveURL(/\/sales\/SO-0025$/);
-    expect(await calls()).toEqual(expect.arrayContaining(["ready", "expand", "header #ffffff", "back show"]));
+    expect(await calls()).toEqual(expect.arrayContaining(["ready", "expand", "header #ffffff", "no swipes", "back show"]));
     await expect(page.getByRole("link", { name: "Back" })).toHaveCount(0);
 
     await choose(page, "Pumpkin", 1);

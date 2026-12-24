@@ -37,7 +37,7 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
         // The dialog itself is only hit when the backdrop is tapped.
         if (event.target === ref.current) onClose();
       }}
-      className={`overflow-y-auto bg-white text-ink backdrop:bg-black/45 ${
+      className={`overflow-y-auto overscroll-contain bg-white text-ink backdrop:bg-black/45 ${
         drawer
           ? "drawer"
           : "mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] rounded-t-[20px] open:animate-sheet"

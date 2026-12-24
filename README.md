@@ -134,6 +134,7 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 - The profile shows the Telegram name, username and photo from sign-in. Telegram does not share the phone number by itself, so the buyer types it.
 - The default pickup location and phone number are the ones the basket remembers. Changing them in either place changes both.
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
+- Zoom is off and the page itself never scrolls, by request, so it feels like a phone app. Buyers who need larger text must use their phone's text or zoom settings.
 - Order details also list the items. The design shows only the progress.
 - Screens slide when the buyer taps a button or link. The browser's own back button and swipe have no slide, because React skips them.
 - The channel includes yesterday's closed sale, marked closed, and opens at the newest post like Telegram does.

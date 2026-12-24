@@ -21,6 +21,7 @@ interface WebApp {
   setBottomBarColor?(color: string): void;
   enableClosingConfirmation?(): void;
   disableClosingConfirmation?(): void;
+  disableVerticalSwipes?(): void;
   requestWriteAccess?(callback: (allowed: boolean) => void): void;
   BackButton?: {
     show(): void;
@@ -67,6 +68,8 @@ export function startTelegram(): void {
   });
   run("6.9", (app) => app.setHeaderColor?.("#ffffff"));
   run("6.1", (app) => app.setBackgroundColor?.("#f4f5f7"));
+  // Scrolling down must not collapse the app.
+  run("7.7", (app) => app.disableVerticalSwipes?.());
   run("7.10", (app) => app.setBottomBarColor?.("#ffffff"));
 }
 

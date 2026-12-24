@@ -46,9 +46,21 @@
 }
 
 @layer base {
-  body {
-    @apply bg-line font-sans text-base text-ink antialiased;
+  html {
+    overflow: hidden;
     overscroll-behavior: none;
+    /* No pinch or double-tap zoom. iPhones ignore the viewport setting, but follow this. */
+    touch-action: pan-y;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The page never moves. Only the content area of a screen scrolls. */
+  body {
+    @apply fixed inset-0 overflow-hidden bg-line font-sans text-base text-ink antialiased select-none;
+    -webkit-touch-callout: none;
+  }
+  input {
+    @apply select-text;
   }
   button:not(:disabled) {
     cursor: pointer;
