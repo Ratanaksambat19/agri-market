@@ -30,7 +30,7 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
     return () => {
       dialog.dataset.closing = "";
       // Closes after the closing animation, or at once when there is none.
-      void Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished)).then(() => {
+      void Promise.allSettled(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => {
         // Opening again in the meantime removes the mark.
         if ("closing" in dialog.dataset) dialog.close();
       });
@@ -49,15 +49,17 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
         // The dialog itself is only hit when the backdrop is tapped.
         if (open && event.target === ref.current) onClose();
       }}
-      className={`overflow-y-auto overscroll-contain bg-white text-ink backdrop:bg-black/45 data-closing:pointer-events-none ${
+      className={`text-ink backdrop:bg-black/45 data-closing:pointer-events-none ${
         drawer
           ? "drawer"
-          : "sheet mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] rounded-t-[20px]"
+          : "sheet mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-[20px] bg-white"
       }`}
     >
       <div
         className={`flex flex-col gap-3 px-4 pb-[calc(1.5rem+var(--safe-bottom))] ${
-          drawer ? "pt-[calc(0.5rem+var(--safe-top))]" : "pt-6"
+          drawer
+            ? "ml-auto h-full w-[min(80%,320px)] overflow-y-auto overscroll-contain bg-white pt-[calc(0.5rem+var(--safe-top))]"
+            : "pt-6"
         }`}
       >
         <div className="flex items-center justify-between">

@@ -204,6 +204,24 @@ test("the page cannot zoom or move, but the content scrolls", async ({ page }) =
   expect(await state()).toEqual({ zoom: 1, page: 0, content: true });
 });
 
+test("the menu slides in from the right edge", async ({ page }) => {
+  await openSale(page);
+  const width = page.viewportSize()!.width;
+  const positions = await button(page, "Menu").evaluate(async (menu: HTMLElement) => {
+    menu.click();
+    const seen: number[] = [];
+    for (const start = performance.now(); performance.now() - start < 500; ) {
+      await new Promise(requestAnimationFrame);
+      const panel = document.querySelector("dialog.drawer[open] > *");
+      if (panel) seen.push(panel.getBoundingClientRect().x);
+    }
+    return seen;
+  });
+  expect(positions[0]).toBeGreaterThan(width * 0.8);
+  expect(positions).toEqual([...positions].sort((a, b) => b - a)); // Only ever moves left.
+  expect(positions.at(-1)).toBeCloseTo(width * 0.2, 0);
+});
+
 test("tabs switch between sales and orders", async ({ page }) => {
   await page.goto("/sales");
   await button(page, "Continue with Telegram").click();

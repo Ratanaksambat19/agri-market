@@ -88,25 +88,33 @@
   to { transform: translateY(100%); }
 }
 
-/* The side menu slides in from the right to open, and back out to close. */
+/* The side menu. The dialog is a clear box over the phone-width column, which also hides the
+   panel outside it on wide screens. Only the panel moves, so the slide stays smooth. */
 .drawer {
-  margin: 0 max(0px, calc(50vw - 215px)) 0 auto;
-  width: min(80vw, 320px);
+  margin: 0 auto;
+  width: min(100%, 430px);
+  max-width: none;
   height: 100dvh;
   max-height: none;
-  animation: drawer 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Not "hidden": the browser would scroll the box to the focused button and cancel the slide. */
+  overflow: clip;
+  background: transparent;
 }
-.drawer[data-closing] {
-  animation: drawer-close 250ms cubic-bezier(0.4, 0, 1, 1) forwards;
+.drawer > * {
+  animation: drawer 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
 }
-/* The clip hides the part outside the phone-width column on wide screens. */
+.drawer::backdrop {
+  animation-duration: 300ms;
+}
+.drawer[data-closing] > * {
+  animation: drawer-close 250ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
 @keyframes drawer {
-  from { transform: translateX(100%); clip-path: inset(0 100% 0 0); }
-  to { transform: none; clip-path: inset(0); }
+  from { transform: translateX(100%); }
 }
 @keyframes drawer-close {
-  from { transform: none; clip-path: inset(0); }
-  to { transform: translateX(100%); clip-path: inset(0 100% 0 0); }
+  to { transform: translateX(100%); }
 }
 @keyframes fade {
   from { opacity: 0; }
