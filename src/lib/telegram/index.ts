@@ -22,6 +22,7 @@ interface WebApp {
   enableClosingConfirmation?(): void;
   disableClosingConfirmation?(): void;
   disableVerticalSwipes?(): void;
+  openLink?(url: string): void;
   requestWriteAccess?(callback: (allowed: boolean) => void): void;
   BackButton?: {
     show(): void;
@@ -113,6 +114,13 @@ export function showBackButton(onBack: () => void): () => void {
       app.BackButton?.offClick(onBack);
       app.BackButton?.hide();
     });
+}
+
+/** Opens another website, outside the mini app. */
+export function openLink(url: string): void {
+  const app = webApp();
+  if (app?.openLink) app.openLink(url);
+  else window.open(url, "_blank", "noopener");
 }
 
 /** Asks before closing. Returns a function that turns it off again. */

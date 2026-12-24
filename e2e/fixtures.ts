@@ -58,7 +58,7 @@ export async function chooseFiveKg(page: Page) {
 }
 
 export async function pay(page: Page) {
-  await page.getByLabel("Drop-off point 1").check();
+  await page.getByLabel("National Bank of Cambodia, Sen Sok").check();
   await page.getByLabel("Phone number").fill("012 345 678");
   await button(page, /^Pay /).click();
   await expect(page).toHaveURL(/\/orders\/0147\/pay$/);

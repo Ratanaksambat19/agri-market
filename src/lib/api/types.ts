@@ -42,10 +42,10 @@ export interface Sale {
 
 export interface DropoffPoint {
   id: string;
-  number: number;
   name: string;
   address: string;
   hours: string;
+  mapUrl: string;
 }
 
 export interface OrderItem {

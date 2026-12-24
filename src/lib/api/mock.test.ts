@@ -193,6 +193,6 @@ it("replies in the buyer's language, even for orders made in the other one", asy
   locale = "km";
   const order = await mock.buyerApi.getOrder("0147");
   expect(order).toMatchObject({ saleName: "បន្លែចម្រុះ", items: [{ name: "ត្រកួន" }] });
-  expect(order.dropoffPoint.name).toBe("ចំណុចទទួលទំនិញ 1");
+  expect(order.dropoffPoint.name).toBe("ធនាគារជាតិនៃកម្ពុជា សែនសុខ");
   await expect(mock.buyerApi.createOrder(glory(50))).rejects.toMatchObject({ changes: [{ name: "ត្រកួន" }] });
 });

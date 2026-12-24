@@ -10,10 +10,10 @@ import { Message } from "@/components/Message";
 import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
-import { showToast } from "@/components/Toast";
 import { useOrder } from "@/lib/api/hooks";
 import { t } from "@/lib/i18n";
 import { formatKg } from "@/lib/format";
+import { openLink } from "@/lib/telegram";
 
 export function PickupScreen() {
   const { number } = useParams<{ number: string }>();
@@ -27,7 +27,7 @@ export function PickupScreen() {
       back={`/orders/${number}`}
       bottom={
         order?.pickupToken && (
-          <Button variant="secondary" onClick={() => showToast(t("mapsLater"))}>
+          <Button variant="secondary" onClick={() => openLink(order.dropoffPoint.mapUrl)}>
             {t("openInMaps")}
           </Button>
         )

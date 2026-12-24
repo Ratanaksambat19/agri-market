@@ -45,10 +45,10 @@ export interface StoredSale {
 
 export interface StoredPoint {
   id: string;
-  number: number;
   name: Text;
   address: Text;
   hours: Text;
+  mapUrl: string;
 }
 
 export interface StoredOrder {
@@ -70,7 +70,7 @@ export interface StoredOrder {
 }
 
 /** Raise this whenever the mock data changes, so browsers drop the old copy they saved. */
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export interface Db {
   version: number;
@@ -80,13 +80,26 @@ export interface Db {
   nextOrderNumber: number;
 }
 
-export const dropoffPoints: StoredPoint[] = [1, 2].map((number) => ({
-  id: `dp_${number}`,
-  number,
-  name: { km: `ចំណុចទទួលទំនិញ ${number}`, en: `Drop-off point ${number}` },
-  address: { km: "អាសយដ្ឋានគំរូ ភ្នំពេញ", en: "Sample address, Phnom Penh" },
-  hours: { km: "08:00 ដល់ 18:00 (គំរូ)", en: "08:00 to 18:00 (sample)" },
-}));
+// The places are real. The opening hours are samples.
+const hours = { km: "08:00 ដល់ 18:00 (គំរូ)", en: "08:00 to 18:00 (sample)" };
+const phnomPenh = { km: "ភ្នំពេញ", en: "Phnom Penh" };
+
+export const dropoffPoints: StoredPoint[] = [
+  {
+    id: "dp_1",
+    name: { km: "ធនាគារជាតិនៃកម្ពុជា សែនសុខ", en: "National Bank of Cambodia, Sen Sok" },
+    address: phnomPenh,
+    hours,
+    mapUrl: "https://maps.app.goo.gl/joWVpuWPZk8eP8n68",
+  },
+  {
+    id: "dp_2",
+    name: { km: "ធនាគារជាតិនៃកម្ពុជា (សាខាភ្នំពេញ)", en: "National Bank of Cambodia (Phnom Penh branch)" },
+    address: phnomPenh,
+    hours,
+    mapUrl: "https://maps.app.goo.gl/kknZKZadZzeoBaW3A",
+  },
+];
 
 const names = {
   "morning-glory": { km: "ត្រកួន", en: "Morning glory" },

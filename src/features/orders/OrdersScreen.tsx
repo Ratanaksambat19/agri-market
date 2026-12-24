@@ -59,7 +59,7 @@ function OrderList({ title, orders }: { title: string; orders: Order[] }) {
                 <StatusChip status={order.status} />
               </span>
               <span className="mt-1 block text-[15px] text-muted">
-                {t("orders.line", { number: order.number, point: order.dropoffPoint.number, date: formatDate(order.pickupDate) })}
+                {t("orders.line", { number: order.number, point: order.dropoffPoint.name, date: formatDate(order.pickupDate) })}
               </span>
               <span className="mt-0.5 block text-[15px] font-semibold">
                 {t("order.amounts", { kg: formatKg(order.totalKg), total: formatRiel(order.total) })}

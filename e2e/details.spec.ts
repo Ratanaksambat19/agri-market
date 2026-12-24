@@ -70,11 +70,11 @@ test("basket needs a point and phone, keeps them, and shows what ran out", async
   await button(page, "Pay 15,500 ៛").click();
   await expect(page.getByText("Choose a drop-off point.")).toBeVisible();
   await expect(page.getByText("Enter a phone number with 8 to 15 digits.")).toBeVisible();
-  await page.getByLabel("Drop-off point 2").check();
+  await page.getByLabel("National Bank of Cambodia (Phnom Penh branch)").check();
   await page.getByLabel("Phone number").fill("+855 12 345 678");
 
   await page.reload();
-  await expect(page.getByLabel("Drop-off point 2")).toBeChecked();
+  await expect(page.getByLabel("National Bank of Cambodia (Phnom Penh branch)")).toBeChecked();
   await expect(page.getByLabel("Phone number")).toHaveValue("+855 12 345 678");
 
   await control(page, /^Sell out a product/);
@@ -206,14 +206,14 @@ test("profile fills in the basket, and back returns to it", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Dara" })).toBeVisible();
   const phone = page.getByRole("textbox", { name: "Phone number" });
   await phone.fill("12");
-  await page.getByRole("radio", { name: "Drop-off point 2" }).check();
+  await page.getByRole("radio", { name: "National Bank of Cambodia (Phnom Penh branch)" }).check();
   await expect(page.getByText("Enter a phone number with 8 to 15 digits.")).toBeVisible();
   await phone.fill("012 345 678");
   await page.reload();
   await expect(phone).toHaveValue("012 345 678");
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(/\/basket$/);
-  await expect(page.getByRole("radio", { name: "Drop-off point 2" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "National Bank of Cambodia (Phnom Penh branch)" })).toBeChecked();
   await button(page, "Pay 15,500 ៛").click();
   await expect(page).toHaveURL(/\/pay$/);
 });

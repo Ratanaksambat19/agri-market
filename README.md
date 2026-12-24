@@ -74,7 +74,7 @@ Before you start, open the demo controls and tap **Reset demo**. Then open `/dem
 | 0:00 | Show the channel | Each sale from a province gets its own post, with prices and a closing time |
 | 0:20 | Tap **Order from this sale** on Mixed vegetables, then **Continue with Telegram** | No password. The buyer lands on the sale they tapped |
 | 0:40 | Choose morning glory 2 kg, long beans 1 kg, cucumber 2 kg | Buyers tap + and −. They cannot choose more than is left |
-| 1:00 | Tap **Add to basket**. Choose drop-off point 1 and type any phone number, such as 012 345 678 | Pickup is the next day. The point and phone are remembered for next time |
+| 1:00 | Tap **Add to basket**. Choose **National Bank of Cambodia, Sen Sok** and type any phone number, such as 012 345 678 | Pickup is the next day. The point and phone are remembered for next time |
 | 1:20 | Tap **Pay 15,500 ៛** | The goods are held for 10 minutes, so nobody else can buy them |
 | 1:35 | Tap **Open banking app** and wait 3 seconds | The page moves on by itself when the payment arrives |
 | 1:55 | Hold the title, tap **Mark ready for pickup** | We now play the staff at the drop-off point |
@@ -129,6 +129,7 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 **Orders and basket**
 - The basket empties when the order is created, because the order now holds the goods. Back from the payment screen goes to My orders, where an unpaid order shows "Waiting for payment".
 - An order whose hold ended is not listed in My orders. Its payment screen explains what happened.
+- The two drop-off points are real National Bank of Cambodia locations with real map links. Their opening hours are still samples.
 - No drop-off point is chosen for the buyer the first time.
 - Basket rows show the photo and an outlined quantity button, by request. A tap opens it to − and +. Tapping − at 1 kg asks first, then removes the product.
 - Setting every product back to 0 on the sale screen also empties the basket.

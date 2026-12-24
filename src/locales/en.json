@@ -25,7 +25,6 @@
   "fromProvince": "From {{province}}",
   "pricePerKg": "{{price}}/kg",
   "openInMaps": "Open in maps",
-  "mapsLater": "The map link comes later.",
   "kg": "{{kg}} kg",
   "time": {
     "today": "Today",
@@ -166,7 +165,7 @@
     "title": "My orders",
     "current": "Current",
     "past": "Past",
-    "line": "Order {{number}}, point {{point}}, {{date}}",
+    "line": "Order {{number}}, {{point}}, {{date}}",
     "emptyTitle": "No orders yet",
     "emptyText": "Your orders appear here after you order from a sale.",
     "seeSales": "See open sales"
@@ -194,7 +193,7 @@
     "subtitle": "Telegram bot",
     "paid": "Order {{number}} is paid. We will message you when it is ready for pickup.",
     "readyTitle": "Ready for pickup",
-    "ready": "{{name}}, order {{number}} from **{{sale}}** is ready at **drop-off point {{point}}**.",
+    "ready": "{{name}}, order {{number}} from **{{sale}}** is ready at **{{point}}**.",
     "item": "{{product}} {{kg}}",
     "showCodeToStaff": "Show your pickup code to the staff.",
     "showCode": "Show pickup code",

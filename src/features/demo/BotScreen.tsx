@@ -6,10 +6,10 @@ import { Message } from "@/components/Message";
 import { QueryState } from "@/components/QueryState";
 import { RichText } from "@/components/RichText";
 import { Screen } from "@/components/Screen";
-import { showToast } from "@/components/Toast";
 import type { BotMessage } from "@/lib/api/mock";
 import { t } from "@/lib/i18n";
 import { formatKg, formatWeekdayTime } from "@/lib/format";
+import { openLink } from "@/lib/telegram";
 import { useBotMessages } from "./hooks";
 import { ScrollToEnd } from "./ScrollToEnd";
 
@@ -57,7 +57,7 @@ function Ready({ message }: { message: BotMessage }) {
       <Bubble message={message}>
         <h2 className="mb-2 text-lg leading-6 font-bold">{t("bot.readyTitle")}</h2>
         <p>
-          <RichText text={t("bot.ready", { name: buyerName, number: order.number, sale: order.saleName, point: order.dropoffPoint.number })} />
+          <RichText text={t("bot.ready", { name: buyerName, number: order.number, sale: order.saleName, point: order.dropoffPoint.name })} />
         </p>
         <p className="mt-2.5 text-[15px] leading-[21px] text-muted">
           {order.dropoffPoint.address}
@@ -74,7 +74,7 @@ function Ready({ message }: { message: BotMessage }) {
       {order.status === "ready_for_pickup" && (
         <>
           <ButtonLink href={`/orders/${order.number}/pickup`}>{t("bot.showCode")}</ButtonLink>
-          <Button variant="secondary" onClick={() => showToast(t("mapsLater"))}>{t("openInMaps")}</Button>
+          <Button variant="secondary" onClick={() => openLink(order.dropoffPoint.mapUrl)}>{t("openInMaps")}</Button>
         </>
       )}
     </>
