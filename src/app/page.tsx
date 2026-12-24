@@ -1,7 +1,5 @@
-export default function Home() {
-  return (
-    <main>
-      <div>Hello world!</div>
-    </main>
-  );
+import { EntryRedirect } from "@/features/sales/EntryRedirect";
+
+export default function Page() {
+  return <EntryRedirect />;
 }

@@ -1,0 +1,146 @@
+"use client";
+
+import Image from "next/image";
+import { useParams, useRouter } from "next/navigation";
+import { Button, ButtonLink } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { ClockIcon } from "@/components/icons";
+import { Message } from "@/components/Message";
+import { QuantityControl } from "@/components/QuantityControl";
+import { QueryState } from "@/components/QueryState";
+import { RichText } from "@/components/RichText";
+import { Screen } from "@/components/Screen";
+import { Chip } from "@/components/StatusChip";
+import { basketLines, useBasket, useQuantities, type Quantities } from "@/features/basket/store";
+import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
+import { useOpenSales, useSale } from "@/lib/api/hooks";
+import type { Sale, SaleProduct } from "@/lib/api/types";
+import { daysBetween, useNow } from "@/lib/clock";
+import { copy } from "@/lib/copy";
+import { formatKg, formatRiel, formatShortDay, formatTime, formatTimeLeft } from "@/lib/format";
+import { SaleCards } from "./SaleCard";
+
+export function SaleScreen() {
+  const { number } = useParams<{ number: string }>();
+  const router = useRouter();
+  const now = useNow();
+  const query = useSale(number);
+  const chosen = useQuantities(number);
+  const { choose, setBasket } = useBasket.getState();
+  const basketSale = useBasket((state) => state.basket?.saleNumber);
+
+  const sale = query.data;
+  const isOpen = sale !== undefined && sale.isOpen && now < sale.closesAt;
+
+  // Never offer more than is left, even if another buyer was faster.
+  const quantities: Quantities = {};
+  for (const product of sale?.products ?? []) {
+    quantities[product.id] = Math.min(chosen[product.id] ?? 0, product.leftKg);
+  }
+  const { totalKg, total } = sale ? basketLines(sale, quantities) : { totalKg: 0, total: 0 };
+
+  let bottom;
+  if (isOpen) {
+    bottom = (
+      <Button
+        disabled={totalKg === 0}
+        onClick={() => {
+          setBasket(number, quantities);
+          router.push("/basket");
+        }}
+      >
+        {totalKg === 0 ? copy.sale.choose : copy.sale.add(formatKg(totalKg), formatRiel(total))}
+      </Button>
+    );
+  } else if (sale) {
+    bottom = (
+      <>
+        <ButtonLink href="/sales" variant="secondary">{copy.sale.seeAll}</ButtonLink>
+        <ButtonLink href="/orders" variant="secondary">{copy.sale.viewOrders}</ButtonLink>
+      </>
+    );
+  }
+
+  return (
+    <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? copy.miniService} back="/sales" bottom={bottom}>
+      <QueryState query={query} notFoundTitle={copy.error.saleNotFound} skeleton={["h-8", "h-51", "h-51"]}>
+        {(data) =>
+          isOpen ? (
+            <>
+              <div className="mb-3 flex items-center gap-2.5">
+                <ClockIcon className="size-5 text-primary" />
+                <p className="flex-1"><RichText text={copy.sale.closesAt(formatTime(data.closesAt))} /></p>
+                <p className="font-semibold text-primary">{formatTimeLeft(data.closesAt - now)}</p>
+              </div>
+              <ul className="grid grid-cols-2 gap-2.5">
+                {data.products.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    kg={quantities[product.id]}
+                    onChange={(kg) => choose(number, { ...quantities, [product.id]: kg })}
+                  />
+                ))}
+              </ul>
+              <SwitchSaleSheet
+                open={basketSale !== undefined && basketSale !== number}
+                onClose={() => router.replace("/sales")}
+                onEmptied={() => {}}
+              />
+            </>
+          ) : (
+            <ClosedSale sale={data} now={now} />
+          )
+        }
+      </QueryState>
+    </Screen>
+  );
+}
+
+function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: number; onChange: (kg: number) => void }) {
+  const soldOut = product.leftKg === 0;
+  return (
+    <li>
+      <Card className="h-full p-2 pb-2.5">
+        <div className="relative flex h-[118px] items-end justify-center rounded-[10px] bg-produce pb-1">
+          <Image src={product.image} alt="" width={64} height={64} className={soldOut ? "opacity-40" : ""} />
+          <div className="absolute top-1.5 right-1.5">
+            {soldOut ? (
+              <Chip tone="neutral">{copy.sale.soldOut}</Chip>
+            ) : (
+              <QuantityControl product={product.name} kg={kg} max={product.leftKg} onChange={onChange} />
+            )}
+          </div>
+        </div>
+        <h2 className="mt-1.5 leading-[22px] font-semibold">{product.name}</h2>
+        <p className="text-[15px] leading-[22px] font-medium">{copy.pricePerKg(formatRiel(product.pricePerKg))}</p>
+        <p className="text-sm text-muted">{copy.sale.left(formatKg(product.leftKg))}</p>
+      </Card>
+    </li>
+  );
+}
+
+function ClosedSale({ sale, now }: { sale: Sale; now: number }) {
+  const others = useOpenSales();
+  const time = formatTime(sale.closesAt);
+  const today = daysBetween(sale.closesAt, now) === 0;
+  const day = formatShortDay(sale.closesAt);
+
+  return (
+    <QueryState query={others} skeleton={["h-40", "h-63"]}>
+      {(data) => {
+        const sales = data.filter((other) => other.number !== sale.number);
+        const text =
+          sales.length > 0
+            ? today ? copy.sale.closedToday(time) : copy.sale.closedEarlier(day, time)
+            : today ? copy.sale.closedTodayNoOthers(time) : copy.sale.closedEarlierNoOthers(day, time);
+        return (
+          <>
+            <Message icon={<ClockIcon className="size-14" />} title={copy.sale.closedTitle} text={text} />
+            <SaleCards sales={sales} />
+          </>
+        );
+      }}
+    </QueryState>
+  );
+}
