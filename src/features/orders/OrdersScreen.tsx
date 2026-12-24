@@ -10,7 +10,7 @@ import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { useOrders } from "@/lib/api/hooks";
 import type { Order } from "@/lib/api/types";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatDate, formatKg, formatRiel } from "@/lib/format";
 
 const isPast = (order: Order) => order.status === "collected" || order.status === "not_collected";
@@ -19,21 +19,21 @@ export function OrdersScreen() {
   const orders = useOrders();
   return (
     <Screen
-      title={copy.orders.title}
-      subtitle={copy.miniService}
+      title={t("orders.title")}
+      subtitle={t("miniService")}
       back="/sales"
       tab="orders"
     >
       <QueryState query={orders} skeleton={["h-26", "h-26", "h-26"]}>
         {(data) =>
           data.length === 0 ? (
-            <Message icon={<ListIcon className="size-14" />} title={copy.orders.emptyTitle} text={copy.orders.emptyText}>
-              <ButtonLink href="/sales" {...GO_BACK}>{copy.orders.seeSales}</ButtonLink>
+            <Message icon={<ListIcon className="size-14" />} title={t("orders.emptyTitle")} text={t("orders.emptyText")}>
+              <ButtonLink href="/sales" {...GO_BACK}>{t("orders.seeSales")}</ButtonLink>
             </Message>
           ) : (
             <div className="flex flex-col gap-4">
-              <OrderList title={copy.orders.current} orders={data.filter((order) => !isPast(order))} />
-              <OrderList title={copy.orders.past} orders={data.filter(isPast)} />
+              <OrderList title={t("orders.current")} orders={data.filter((order) => !isPast(order))} />
+              <OrderList title={t("orders.past")} orders={data.filter(isPast)} />
             </div>
           )
         }
@@ -59,10 +59,10 @@ function OrderList({ title, orders }: { title: string; orders: Order[] }) {
                 <StatusChip status={order.status} />
               </span>
               <span className="mt-1 block text-[15px] text-muted">
-                {copy.orders.line(order.number, order.dropoffPoint.number, formatDate(order.pickupDate))}
+                {t("orders.line", { number: order.number, point: order.dropoffPoint.number, date: formatDate(order.pickupDate) })}
               </span>
               <span className="mt-0.5 block text-[15px] font-semibold">
-                {copy.order.amounts(formatKg(order.totalKg), formatRiel(order.total))}
+                {t("order.amounts", { kg: formatKg(order.totalKg), total: formatRiel(order.total) })}
               </span>
             </Link>
           </li>

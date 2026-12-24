@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import { startDemo } from "@/features/demo/reset";
-import { startLocale, useLocale } from "@/lib/copy";
+import { startLocale, useLocale } from "@/lib/i18n";
 import { startTelegram } from "@/lib/telegram";
 import { Providers } from "./Providers";
 import { ScreenSkeleton } from "./Screen";

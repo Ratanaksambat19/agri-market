@@ -12,7 +12,7 @@ import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { showToast } from "@/components/Toast";
 import { useOrder } from "@/lib/api/hooks";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg } from "@/lib/format";
 
 export function PickupScreen() {
@@ -22,28 +22,28 @@ export function PickupScreen() {
 
   return (
     <Screen
-      title={copy.pickup.title}
-      subtitle={order?.saleName ?? copy.miniService}
+      title={t("pickup.title")}
+      subtitle={order?.saleName ?? t("miniService")}
       back={`/orders/${number}`}
       bottom={
         order?.pickupToken && (
-          <Button variant="secondary" onClick={() => showToast(copy.mapsLater)}>
-            {copy.openInMaps}
+          <Button variant="secondary" onClick={() => showToast(t("mapsLater"))}>
+            {t("openInMaps")}
           </Button>
         )
       }
     >
-      <QueryState query={query} notFoundTitle={copy.error.orderNotFound} skeleton={["h-96", "h-40"]}>
+      <QueryState query={query} notFoundTitle={t("error.orderNotFound")} skeleton={["h-96", "h-40"]}>
         {(data) => {
           if (!data.pickupToken) {
             const finished = data.status === "collected" || data.status === "not_collected";
             return (
               <Message
                 icon={<ClockIcon className="size-14" />}
-                title={finished ? copy.pickup.finishedTitle : copy.pickup.notReadyTitle}
-                text={finished ? copy.pickup.finishedText : copy.pickup.notReadyText}
+                title={finished ? t("pickup.finishedTitle") : t("pickup.notReadyTitle")}
+                text={finished ? t("pickup.finishedText") : t("pickup.notReadyText")}
               >
-                <ButtonLink href={`/orders/${number}`} {...GO_BACK}>{copy.pickup.viewOrder}</ButtonLink>
+                <ButtonLink href={`/orders/${number}`} {...GO_BACK}>{t("pickup.viewOrder")}</ButtonLink>
               </Message>
             );
           }
@@ -52,8 +52,8 @@ export function PickupScreen() {
               <Card className="flex flex-col items-center p-3.5">
                 <StatusChip status={data.status} />
                 <h2 className="my-3 text-5xl leading-14 font-bold tracking-wide">{data.number}</h2>
-                <QRCodeSVG value={data.pickupToken} size={208} marginSize={1} role="img" title={copy.pickup.qrLabel} />
-                <p className="mt-2 font-medium">{copy.pickup.show}</p>
+                <QRCodeSVG value={data.pickupToken} size={208} marginSize={1} role="img" title={t("pickup.qrLabel")} />
+                <p className="mt-2 font-medium">{t("pickup.show")}</p>
               </Card>
               <Card className="mt-3 p-3.5">
                 <div className="flex items-center gap-3.5 border-b border-line pb-3">
@@ -61,7 +61,7 @@ export function PickupScreen() {
                   <div>
                     <p className="font-semibold">{data.dropoffPoint.name}</p>
                     <p className="text-sm text-muted">
-                      {copy.basket.pointDetails(data.dropoffPoint.address, data.dropoffPoint.hours)}
+                      {t("basket.pointDetails", { address: data.dropoffPoint.address, hours: data.dropoffPoint.hours })}
                     </p>
                   </div>
                 </div>

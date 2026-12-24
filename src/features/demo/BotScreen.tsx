@@ -8,7 +8,7 @@ import { RichText } from "@/components/RichText";
 import { Screen } from "@/components/Screen";
 import { showToast } from "@/components/Toast";
 import type { BotMessage } from "@/lib/api/mock";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg, formatWeekdayTime } from "@/lib/format";
 import { useBotMessages } from "./hooks";
 import { ScrollToEnd } from "./ScrollToEnd";
@@ -16,17 +16,17 @@ import { ScrollToEnd } from "./ScrollToEnd";
 export function BotScreen() {
   const messages = useBotMessages();
   return (
-    <Screen title={copy.bot.name} subtitle={copy.bot.subtitle} variant="chat" back="/orders">
+    <Screen title={t("bot.name")} subtitle={t("bot.subtitle")} variant="chat" back="/orders">
       <QueryState query={messages} skeleton={["h-24", "h-78"]}>
         {(data) =>
           data.length === 0 ? (
-            <Message icon={<ChatIcon className="size-14" />} title={copy.bot.emptyTitle} text={copy.bot.emptyText} />
+            <Message icon={<ChatIcon className="size-14" />} title={t("bot.emptyTitle")} text={t("bot.emptyText")} />
           ) : (
             <div role="log" className="mr-9 flex flex-col gap-2.5">
               {data.map((message) =>
                 message.type === "paid" ? (
                   <Bubble key={message.id} message={message}>
-                    <p>{copy.bot.paid(message.order.number)}</p>
+                    <p>{t("bot.paid", { number: message.order.number })}</p>
                   </Bubble>
                 ) : (
                   <Ready key={message.id} message={message} />
@@ -55,9 +55,9 @@ function Ready({ message }: { message: BotMessage }) {
   return (
     <>
       <Bubble message={message}>
-        <h2 className="mb-2 text-lg leading-6 font-bold">{copy.bot.readyTitle}</h2>
+        <h2 className="mb-2 text-lg leading-6 font-bold">{t("bot.readyTitle")}</h2>
         <p>
-          <RichText text={copy.bot.ready(buyerName, order.number, order.saleName, order.dropoffPoint.number)} />
+          <RichText text={t("bot.ready", { name: buyerName, number: order.number, sale: order.saleName, point: order.dropoffPoint.number })} />
         </p>
         <p className="mt-2.5 text-[15px] leading-[21px] text-muted">
           {order.dropoffPoint.address}
@@ -66,15 +66,15 @@ function Ready({ message }: { message: BotMessage }) {
         </p>
         <ul className="my-2.5 text-[15px] leading-[21px]">
           {order.items.map((item) => (
-            <li key={item.productId}>{copy.bot.item(item.name, formatKg(item.kg))}</li>
+            <li key={item.productId}>{t("bot.item", { product: item.name, kg: formatKg(item.kg) })}</li>
           ))}
         </ul>
-        <p>{copy.bot.showCodeToStaff}</p>
+        <p>{t("bot.showCodeToStaff")}</p>
       </Bubble>
       {order.status === "ready_for_pickup" && (
         <>
-          <ButtonLink href={`/orders/${order.number}/pickup`}>{copy.bot.showCode}</ButtonLink>
-          <Button variant="secondary" onClick={() => showToast(copy.mapsLater)}>{copy.openInMaps}</Button>
+          <ButtonLink href={`/orders/${order.number}/pickup`}>{t("bot.showCode")}</ButtonLink>
+          <Button variant="secondary" onClick={() => showToast(t("mapsLater"))}>{t("openInMaps")}</Button>
         </>
       )}
     </>

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
 import { atTime } from "./clock";
-import { setLocale } from "./copy";
+import { setLocale } from "./i18n";
 import { formatCountdown, formatKg, formatLongDay, formatRiel, formatShortDay, formatTime, formatTimeLeft, isValidPhone } from "./format";
 
 beforeEach(() => setLocale("en"));

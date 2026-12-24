@@ -17,7 +17,7 @@ import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
 import { useOpenSales, useSale } from "@/lib/api/hooks";
 import type { Sale, SaleProduct } from "@/lib/api/types";
 import { daysBetween, useNow } from "@/lib/clock";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg, formatRiel, formatShortDay, formatTime, formatTimeLeft } from "@/lib/format";
 import { SaleCards } from "./SaleCard";
 
@@ -50,27 +50,27 @@ export function SaleScreen() {
           router.push("/basket");
         }}
       >
-        {totalKg === 0 ? copy.sale.choose : copy.sale.add(formatKg(totalKg), formatRiel(total))}
+        {totalKg === 0 ? t("sale.choose") : t("sale.add", { kg: formatKg(totalKg), total: formatRiel(total) })}
       </Button>
     );
   } else if (sale) {
     bottom = (
       <>
-        <ButtonLink href="/sales" {...GO_BACK} variant="secondary">{copy.sale.seeAll}</ButtonLink>
-        <ButtonLink href="/orders" variant="secondary">{copy.sale.viewOrders}</ButtonLink>
+        <ButtonLink href="/sales" {...GO_BACK} variant="secondary">{t("sale.seeAll")}</ButtonLink>
+        <ButtonLink href="/orders" variant="secondary">{t("sale.viewOrders")}</ButtonLink>
       </>
     );
   }
 
   return (
-    <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? copy.miniService} back="/sales" bottom={bottom}>
-      <QueryState query={query} notFoundTitle={copy.error.saleNotFound} skeleton={["h-8", "h-51", "h-51"]}>
+    <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? t("miniService")} back="/sales" bottom={bottom}>
+      <QueryState query={query} notFoundTitle={t("error.saleNotFound")} skeleton={["h-8", "h-51", "h-51"]}>
         {(data) =>
           isOpen ? (
             <>
               <div className="mb-3 flex items-center gap-2.5">
                 <ClockIcon className="size-5 text-primary" />
-                <p className="flex-1"><RichText text={copy.sale.closesAt(formatTime(data.closesAt))} /></p>
+                <p className="flex-1"><RichText text={t("sale.closesAt", { time: formatTime(data.closesAt) })} /></p>
                 <p className="font-semibold text-primary">{formatTimeLeft(data.closesAt - now)}</p>
               </div>
               <ul className="grid grid-cols-2 gap-2.5">
@@ -107,15 +107,15 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
           <Image src={product.image} alt="" width={112} height={112} className={`mix-blend-multiply ${soldOut ? "opacity-40" : ""}`} />
           <div className="absolute top-0 right-0">
             {soldOut ? (
-              <span className="block p-1.5"><Chip tone="neutral">{copy.sale.soldOut}</Chip></span>
+              <span className="block p-1.5"><Chip tone="neutral">{t("sale.soldOut")}</Chip></span>
             ) : (
               <QuantityControl product={product.name} kg={kg} max={product.leftKg} onChange={onChange} />
             )}
           </div>
         </div>
         <h2 className="mt-1.5 leading-[22px] font-semibold">{product.name}</h2>
-        <p className="text-[15px] leading-[22px] font-medium">{copy.pricePerKg(formatRiel(product.pricePerKg))}</p>
-        <p className="text-sm text-muted">{copy.sale.left(formatKg(product.leftKg))}</p>
+        <p className="text-[15px] leading-[22px] font-medium">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
+        <p className="text-sm text-muted">{t("sale.left", { kg: formatKg(product.leftKg) })}</p>
       </Card>
     </li>
   );
@@ -133,11 +133,11 @@ function ClosedSale({ sale, now }: { sale: Sale; now: number }) {
         const sales = data.filter((other) => other.number !== sale.number);
         const text =
           sales.length > 0
-            ? today ? copy.sale.closedToday(time) : copy.sale.closedEarlier(day, time)
-            : today ? copy.sale.closedTodayNoOthers(time) : copy.sale.closedEarlierNoOthers(day, time);
+            ? today ? t("sale.closedToday", { time }) : t("sale.closedEarlier", { day, time })
+            : today ? t("sale.closedTodayNoOthers", { time }) : t("sale.closedEarlierNoOthers", { day, time });
         return (
           <>
-            <Message icon={<ClockIcon className="size-14" />} title={copy.sale.closedTitle} text={text} />
+            <Message icon={<ClockIcon className="size-14" />} title={t("sale.closedTitle")} text={text} />
             <SaleCards sales={sales} />
           </>
         );

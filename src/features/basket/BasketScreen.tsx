@@ -13,7 +13,7 @@ import { showToast } from "@/components/Toast";
 import { useBuyer, useCreateOrder, useSale } from "@/lib/api/hooks";
 import { ApiError, type QuantityChange } from "@/lib/api/types";
 import { useNow } from "@/lib/clock";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg, formatLongDay, formatRiel, isValidPhone } from "@/lib/format";
 import { PhoneField, PointField } from "./ContactFields";
 import { basketLines, useBasket } from "./store";
@@ -33,13 +33,13 @@ export function BasketScreen() {
   if (!basket) {
     return (
       <Screen
-        title={copy.basket.title}
-        subtitle={copy.miniService}
+        title={t("basket.title")}
+        subtitle={t("miniService")}
         back="/sales"
-        bottom={<ButtonLink href="/sales" {...GO_BACK}>{copy.basket.seeSales}</ButtonLink>}
+        bottom={<ButtonLink href="/sales" {...GO_BACK}>{t("basket.seeSales")}</ButtonLink>}
       >
         <Changes changes={changes} />
-        <Message icon={<BasketIcon className="size-14" />} title={copy.basket.emptyTitle} text={copy.basket.emptyText} />
+        <Message icon={<BasketIcon className="size-14" />} title={t("basket.emptyTitle")} text={t("basket.emptyText")} />
       </Screen>
     );
   }
@@ -76,15 +76,15 @@ export function BasketScreen() {
         setBasket(basket.saleNumber, { ...basket.quantities, ...left });
       } else if (!(error instanceof ApiError && error.code === "SALE_CLOSED")) {
         // A closed sale is shown by the refreshed sale data.
-        showToast(copy.error.text);
+        showToast(t("error.text"));
       }
     }
   }
 
   return (
     <Screen
-      title={copy.basket.title}
-      subtitle={sale?.name ?? copy.miniService}
+      title={t("basket.title")}
+      subtitle={sale?.name ?? t("miniService")}
       back={`/sales/${basket.saleNumber}`}
       bottom={
         isClosed ? (
@@ -94,38 +94,38 @@ export function BasketScreen() {
               empty();
             }}
           >
-            {copy.basket.closedAction}
+            {t("basket.closedAction")}
           </Button>
         ) : (
           <>
             <Button onClick={pay} disabled={!sale || createOrder.isPending}>
-              {createOrder.isPending ? copy.basket.paying : copy.basket.pay(formatRiel(total))}
+              {createOrder.isPending ? t("basket.paying") : t("basket.pay", { total: formatRiel(total) })}
             </Button>
             <ButtonLink variant="secondary" href={`/sales/${basket.saleNumber}`} {...GO_BACK}>
-              {copy.basket.addMore}
+              {t("basket.addMore")}
             </ButtonLink>
           </>
         )
       }
     >
-      <QueryState query={saleQuery} notFoundTitle={copy.error.saleNotFound} skeleton={["h-38", "h-16", "h-16", "h-12"]}>
+      <QueryState query={saleQuery} notFoundTitle={t("error.saleNotFound")} skeleton={["h-38", "h-16", "h-16", "h-12"]}>
         {(data) => (
           <>
-            {isClosed && <Notice><p>{copy.basket.closed}</p></Notice>}
+            {isClosed && <Notice><p>{t("basket.closed")}</p></Notice>}
             <Changes changes={changes} />
             <Card className="flex flex-col gap-1.5 p-3.5">
               {lines.map(({ product, kg, amount }) => (
-                <Row key={product.id} label={copy.basket.line(product.name, formatKg(kg))} value={formatRiel(amount)} />
+                <Row key={product.id} label={t("basket.line", { product: product.name, kg: formatKg(kg) })} value={formatRiel(amount)} />
               ))}
               <div className="mt-1 border-t border-line pt-2 text-lg font-bold">
-                <Row label={copy.basket.total} value={formatRiel(total)} />
+                <Row label={t("basket.total")} value={formatRiel(total)} />
               </div>
             </Card>
 
-            <PointField ref={pointsRef} label={copy.basket.where} error={pointError} />
+            <PointField ref={pointsRef} label={t("basket.where")} error={pointError} />
 
             <p className="mt-3 text-sm leading-5 text-muted">
-              {(canMessage ? copy.basket.pickupDay : copy.basket.pickupDayNoMessages)(formatLongDay(data.pickupDate))}
+              {t(canMessage ? "basket.pickupDay" : "basket.pickupDayNoMessages", { day: formatLongDay(data.pickupDate) })}
             </p>
 
             <PhoneField ref={phoneRef} error={phoneError} />
@@ -150,15 +150,15 @@ function Changes({ changes }: { changes: QuantityChange[] }) {
   if (changes.length === 0) return null;
   return (
     <Notice>
-      <p className="font-semibold">{copy.basket.changedTitle}</p>
+      <p className="font-semibold">{t("basket.changedTitle")}</p>
       {changes.map((change) => (
         <p key={change.productId}>
           {change.leftKg === 0
-            ? copy.basket.changedSoldOut(change.name)
-            : copy.basket.changedLess(change.name, formatKg(change.leftKg), formatKg(change.wantedKg))}
+            ? t("basket.changedSoldOut", { product: change.name })
+            : t("basket.changedLess", { product: change.name, left: formatKg(change.leftKg), wanted: formatKg(change.wantedKg) })}
         </p>
       ))}
-      <p>{copy.basket.changedAction}</p>
+      <p>{t("basket.changedAction")}</p>
     </Notice>
   );
 }

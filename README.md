@@ -32,9 +32,15 @@ The app starts in Khmer. Buyers switch to English in the menu at the top right, 
 
 | What | Where |
 |---|---|
-| Khmer text | `src/lib/copy.km.ts` |
-| English text | `src/lib/copy.en.ts` |
+| Khmer text | `src/locales/km.json` |
+| English text | `src/locales/en.json` |
 | Names of goods, provinces and drop-off points, in both languages | `src/lib/api/seed.ts` |
+
+The text uses [i18next](https://www.i18next.com). To change it, edit the JSON files:
+
+- Keep the names in double braces, such as `{{kg}}`. The app fills them in.
+- Text between `**` is shown in bold.
+- Both files need the same keys. `pnpm test` reports any that are missing.
 
 **The Khmer text needs a review by a native speaker** before real buyers see it.
 
@@ -130,7 +136,7 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 **Screens**
 - The main colour is green, by request, instead of the blue in the brief and the designs. "Paid" and "Being packed" labels stay blue, so they are not mistaken for the green "Ready for pickup".
 - "Open sales" and "My orders" are tabs at the bottom, by request, instead of the list icon in the designs. Screens with their own bottom button, such as a sale or the basket, have no tabs.
-- The menu at the top right opens a drawer that slides in from the right and has the profile, the language choice and, in the demo, a link to the bot messages.
+- The menu at the top right opens a drawer that slides in from the right and has the profile and the language choice.
 - The profile shows the Telegram name, username and photo from sign-in. Telegram does not share the phone number by itself, so the buyer types it.
 - The default pickup location and phone number are the ones the basket remembers. Changing them in either place changes both.
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.

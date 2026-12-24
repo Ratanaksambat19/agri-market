@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg } from "@/lib/format";
 import { hapticTap } from "@/lib/telegram";
 import { MinusIcon, PlusIcon } from "./icons";
@@ -44,7 +44,7 @@ export function QuantityControl({ product, kg, max, onChange }: Props) {
         <div
           className={`flex items-center transition-[translate,opacity,visibility] ${slide} ${open ? "" : "invisible translate-x-[68px] opacity-0"}`}
         >
-          <button type="button" aria-label={copy.sale.removeOne(product)} onClick={() => open && change(kg - 1)} className={tapArea}>
+          <button type="button" aria-label={t("sale.removeOne", { product })} onClick={() => open && change(kg - 1)} className={tapArea}>
             <span className={circle}><MinusIcon className="size-4" /></span>
           </button>
           <span className="w-6 text-center text-base font-semibold tabular-nums" aria-hidden="true">
@@ -56,7 +56,7 @@ export function QuantityControl({ product, kg, max, onChange }: Props) {
       <button
         ref={plus}
         type="button"
-        aria-label={copy.sale.addOne(product)}
+        aria-label={t("sale.addOne", { product })}
         disabled={kg >= max}
         onClick={() => change(kg + 1)}
         className={`relative ${tapArea}`}
@@ -64,7 +64,7 @@ export function QuantityControl({ product, kg, max, onChange }: Props) {
         <span className={circle}><PlusIcon className="size-4" /></span>
       </button>
       <span className="sr-only" aria-live="polite">
-        {kg > 0 ? copy.sale.chosen(product, formatKg(kg)) : ""}
+        {kg > 0 ? t("sale.chosen", { product, kg: formatKg(kg) }) : ""}
       </span>
     </div>
   );

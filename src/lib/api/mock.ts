@@ -1,5 +1,5 @@
 import { atTime, now as demoNow } from "../clock";
-import { getLocale, type Locale } from "../copy";
+import { getLocale, type Locale } from "../i18n";
 import { isValidPhone } from "../format";
 import { safeStorage } from "../storage";
 import { createSeed, DB_VERSION, dropoffPoints, localize, type Db, type Localized, type StoredOrder, type StoredSale } from "./seed";

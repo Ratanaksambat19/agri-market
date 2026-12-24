@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { RichText } from "@/components/RichText";
 import { Sheet } from "@/components/Sheet";
 import { useSale } from "@/lib/api/hooks";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg } from "@/lib/format";
 import { sumKg, useBasket } from "./store";
 
@@ -22,13 +22,10 @@ export function SwitchSaleSheet({ open, onClose, onEmptied }: Props) {
   const sale = useSale(basket?.saleNumber);
 
   return (
-    <Sheet open={open} title={copy.switchSale.title} onClose={onClose}>
+    <Sheet open={open} title={t("switchSale.title")} onClose={onClose}>
       <p>
         <RichText
-          text={copy.switchSale.text(
-            formatKg(sumKg(basket?.quantities ?? {})),
-            sale.data?.name ?? basket?.saleNumber ?? "",
-          )}
+          text={t("switchSale.text", { kg: formatKg(sumKg(basket?.quantities ?? {})), sale: sale.data?.name ?? basket?.saleNumber ?? "" })}
         />
       </p>
       <Button
@@ -37,7 +34,7 @@ export function SwitchSaleSheet({ open, onClose, onEmptied }: Props) {
           router.push("/basket");
         }}
       >
-        {copy.switchSale.finish}
+        {t("switchSale.finish")}
       </Button>
       <Button
         variant="secondary"
@@ -46,7 +43,7 @@ export function SwitchSaleSheet({ open, onClose, onEmptied }: Props) {
           onEmptied();
         }}
       >
-        {copy.switchSale.empty}
+        {t("switchSale.empty")}
       </Button>
     </Sheet>
   );

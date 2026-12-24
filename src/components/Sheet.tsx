@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { CloseIcon } from "./icons";
 
 interface Props {
@@ -63,7 +63,7 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
           {drawer && (
             <button
               type="button"
-              aria-label={copy.close}
+              aria-label={t("close")}
               onClick={onClose}
               className="-mr-2 flex size-11 items-center justify-center rounded-button text-muted"
             >

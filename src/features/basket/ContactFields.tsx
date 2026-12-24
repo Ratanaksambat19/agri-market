@@ -5,7 +5,7 @@ import { ChoiceCard } from "@/components/ChoiceCard";
 import { AlertIcon } from "@/components/icons";
 import { QueryState } from "@/components/QueryState";
 import { useDropoffPoints } from "@/lib/api/hooks";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { useBasket } from "./store";
 
 // Used by the basket and the profile. Both edit the same saved values.
@@ -31,7 +31,7 @@ export function PointField({ label, error, ref }: { label: string; error?: boole
                 <span>
                   <span className="block font-semibold">{point.name}</span>
                   <span className="block text-sm text-muted">
-                    {copy.basket.pointDetails(point.address, point.hours)}
+                    {t("basket.pointDetails", { address: point.address, hours: point.hours })}
                   </span>
                 </span>
               </ChoiceCard>
@@ -39,7 +39,7 @@ export function PointField({ label, error, ref }: { label: string; error?: boole
           </div>
         )}
       </QueryState>
-      {error && <FieldError id={`${id}-error`}>{copy.basket.pointError}</FieldError>}
+      {error && <FieldError id={`${id}-error`}>{t("basket.pointError")}</FieldError>}
     </fieldset>
   );
 }
@@ -50,7 +50,7 @@ export function PhoneField({ error, onBlur, ref }: { error: boolean; onBlur?: ()
   return (
     <>
       <label htmlFor={id} className="mt-3 mb-1.5 block text-[15px] font-semibold">
-        {copy.basket.phone}
+        {t("basket.phone")}
       </label>
       <input
         ref={ref}
@@ -65,8 +65,8 @@ export function PhoneField({ error, onBlur, ref }: { error: boolean; onBlur?: ()
         aria-describedby={error ? `${id}-error ${id}-help` : `${id}-help`}
         className="h-12 w-full rounded-button border border-control bg-white px-3 aria-invalid:border-danger"
       />
-      {error && <FieldError id={`${id}-error`}>{copy.basket.phoneError}</FieldError>}
-      <p id={`${id}-help`} className="mt-2.5 text-sm leading-5 text-muted">{copy.basket.phoneHelp}</p>
+      {error && <FieldError id={`${id}-error`}>{t("basket.phoneError")}</FieldError>}
+      <p id={`${id}-help`} className="mt-2.5 text-sm leading-5 text-muted">{t("basket.phoneHelp")}</p>
     </>
   );
 }

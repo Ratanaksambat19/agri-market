@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { BasketIcon, ListIcon } from "./icons";
 import { NO_SLIDE } from "./ScreenTransition";
 
@@ -8,11 +8,11 @@ export type Tab = "sales" | "orders";
 /** The bottom tabs. They sit side by side, so switching does not slide. */
 export function TabBar({ current }: { current: Tab }) {
   const tabs = [
-    { tab: "sales", href: "/sales", label: copy.tabs.sales, Icon: BasketIcon },
-    { tab: "orders", href: "/orders", label: copy.tabs.orders, Icon: ListIcon },
+    { tab: "sales", href: "/sales", label: t("tabs.sales"), Icon: BasketIcon },
+    { tab: "orders", href: "/orders", label: t("tabs.orders"), Icon: ListIcon },
   ];
   return (
-    <nav aria-label={copy.tabs.label} className="flex border-t border-line bg-white pb-(--safe-bottom)">
+    <nav aria-label={t("tabs.label")} className="flex border-t border-line bg-white pb-(--safe-bottom)">
       {tabs.map(({ tab, href, label, Icon }) => (
         <Link
           key={tab}

@@ -12,7 +12,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { useBuyer, useOrder } from "@/lib/api/hooks";
 import type { Order, OrderStatus } from "@/lib/api/types";
 import { atTime, useNow } from "@/lib/clock";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg, formatLongDay, formatRelativeDay, formatRiel, formatTime } from "@/lib/format";
 
 export function OrderScreen() {
@@ -29,24 +29,24 @@ export function OrderScreen() {
 
   return (
     <Screen
-      title={justPaid ? copy.order.confirmed : copy.order.details}
-      subtitle={order?.saleName ?? copy.miniService}
+      title={justPaid ? t("order.confirmed") : t("order.details")}
+      subtitle={order?.saleName ?? t("miniService")}
       back={justPaid ? "/sales" : "/orders"}
       backIcon={justPaid ? "close" : "back"}
       bottom={
         order && !unpaid && (
           <>
             {order.status === "ready_for_pickup" && (
-              <ButtonLink href={`/orders/${number}/pickup`}>{copy.order.showCode}</ButtonLink>
+              <ButtonLink href={`/orders/${number}/pickup`}>{t("order.showCode")}</ButtonLink>
             )}
             <ButtonLink href="/orders" variant={order.status === "ready_for_pickup" ? "secondary" : "primary"}>
-              {copy.order.viewOrders}
+              {t("order.viewOrders")}
             </ButtonLink>
           </>
         )
       }
     >
-      <QueryState query={query} notFoundTitle={copy.error.orderNotFound} skeleton={["h-40", "h-18", "h-60"]}>
+      <QueryState query={query} notFoundTitle={t("error.orderNotFound")} skeleton={["h-40", "h-18", "h-60"]}>
         {(data) => (
           <>
             {justPaid ? (
@@ -54,17 +54,17 @@ export function OrderScreen() {
                 <span className="flex size-16 items-center justify-center rounded-full bg-ready text-white">
                   <CheckIcon className="size-8" />
                 </span>
-                <h2 className="mt-2.5 text-2xl leading-8 font-bold">{copy.order.received}</h2>
+                <h2 className="mt-2.5 text-2xl leading-8 font-bold">{t("order.received")}</h2>
                 <p className="mt-2 text-muted">
-                  {copy.order.summary(data.number, formatKg(data.totalKg), formatRiel(data.total))}
+                  {t("order.summary", { number: data.number, kg: formatKg(data.totalKg), total: formatRiel(data.total) })}
                 </p>
               </div>
             ) : (
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-2xl leading-8 font-bold">{copy.order.heading(data.number)}</h2>
+                  <h2 className="text-2xl leading-8 font-bold">{t("order.heading", { number: data.number })}</h2>
                   <p className="text-muted">
-                    {copy.order.amounts(formatKg(data.totalKg), formatRiel(data.total))}
+                    {t("order.amounts", { kg: formatKg(data.totalKg), total: formatRiel(data.total) })}
                   </p>
                 </div>
                 <span className="mt-1"><StatusChip status={data.status} /></span>
@@ -78,12 +78,12 @@ export function OrderScreen() {
               </div>
             </Card>
             <Progress order={data} />
-            <h2 className="mt-4 mb-2 text-[17px] font-semibold">{copy.order.items}</h2>
+            <h2 className="mt-4 mb-2 text-[17px] font-semibold">{t("order.items")}</h2>
             <Card className="flex flex-col gap-1.5 p-3.5">
               {data.items.map((item) => (
                 <Row
                   key={item.productId}
-                  label={copy.basket.line(item.name, formatKg(item.kg))}
+                  label={t("basket.line", { product: item.name, kg: formatKg(item.kg) })}
                   value={formatRiel(item.kg * item.pricePerKg)}
                 />
               ))}
@@ -111,18 +111,18 @@ function Progress({ order }: { order: Order }) {
     paid:
       order.paidAt === null
         ? ""
-        : copy.time.dayAndTime(formatRelativeDay(order.paidAt, now), formatTime(order.paidAt)),
-    packing: (reached >= 1 ? copy.time.dayAndTime : copy.time.dayFromTime)(pickupDay, at(10)),
-    on_the_way: copy.time.dayAndTime(pickupDay, at(11)),
+        : t("time.dayAndTime", { day: formatRelativeDay(order.paidAt, now), time: formatTime(order.paidAt) }),
+    packing: t(reached >= 1 ? "time.dayAndTime" : "time.dayFromTime", { day: pickupDay, time: at(10) }),
+    on_the_way: t("time.dayAndTime", { day: pickupDay, time: at(11) }),
     ready_for_pickup:
       reached >= 3
-        ? copy.time.dayAndTime(pickupDay, at(14))
-        : canMessage ? copy.order.botMessages : copy.order.checkHere,
+        ? t("time.dayAndTime", { day: pickupDay, time: at(14) })
+        : canMessage ? t("order.botMessages") : t("order.checkHere"),
   };
 
   return (
     <Card className="mt-3 p-3.5">
-      <ol aria-label={copy.order.progress} aria-live="polite" className="flex flex-col gap-3">
+      <ol aria-label={t("order.progress")} aria-live="polite" className="flex flex-col gap-3">
         {steps.map((step, position) => {
           const done = position <= reached;
           return (
@@ -134,8 +134,8 @@ function Progress({ order }: { order: Order }) {
               </span>
               <div>
                 <p className={done ? "leading-6 font-semibold" : "leading-6 font-medium text-muted"}>
-                  {copy.status[step]}
-                  <span className="sr-only"> ({done ? copy.order.done : copy.order.notDone})</span>
+                  {t(`status.${step}`)}
+                  <span className="sr-only"> ({done ? t("order.done") : t("order.notDone")})</span>
                 </p>
                 <p className="text-sm leading-[19px] text-muted">{times[step]}</p>
               </div>

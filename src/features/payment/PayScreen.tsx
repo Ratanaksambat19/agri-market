@@ -13,7 +13,7 @@ import { Screen } from "@/components/Screen";
 import { showToast } from "@/components/Toast";
 import { useOrder, useStartPayment } from "@/lib/api/hooks";
 import { useNow } from "@/lib/clock";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatCountdown, formatRiel } from "@/lib/format";
 import { confirmClosing, hapticSuccess, isTelegram } from "@/lib/telegram";
 
@@ -43,45 +43,45 @@ export function PayScreen() {
 
   function save() {
     // Telegram's browser cannot download an image made on the page.
-    if (isTelegram()) return showToast(copy.pay.saveInTelegram);
+    if (isTelegram()) return showToast(t("pay.saveInTelegram"));
     if (qr.current) saveQr(qr.current, number);
-    showToast(copy.pay.saved);
+    showToast(t("pay.saved"));
   }
 
   const paymentStarted = startPayment.isPending || startPayment.isSuccess;
 
   return (
     <Screen
-      title={copy.pay.title}
-      subtitle={order?.saleName ?? copy.miniService}
+      title={t("pay.title")}
+      subtitle={order?.saleName ?? t("miniService")}
       back="/orders"
       bottom={
         isPending ? (
           <>
             <Button
               disabled={paymentStarted}
-              onClick={() => startPayment.mutate(number, { onError: () => showToast(copy.error.text) })}
+              onClick={() => startPayment.mutate(number, { onError: () => showToast(t("error.text")) })}
             >
-              {paymentStarted ? copy.pay.bankOpened : copy.pay.openBank}
+              {paymentStarted ? t("pay.bankOpened") : t("pay.openBank")}
             </Button>
-            <Button variant="secondary" onClick={save}>{copy.pay.save}</Button>
+            <Button variant="secondary" onClick={save}>{t("pay.save")}</Button>
           </>
         ) : status === "expired" ? (
           <>
-            <ButtonLink href={`/sales/${order?.saleNumber}`} {...GO_BACK}>{copy.pay.chooseAgain}</ButtonLink>
-            <ButtonLink href="/sales" {...GO_BACK} variant="secondary">{copy.sale.seeAll}</ButtonLink>
+            <ButtonLink href={`/sales/${order?.saleNumber}`} {...GO_BACK}>{t("pay.chooseAgain")}</ButtonLink>
+            <ButtonLink href="/sales" {...GO_BACK} variant="secondary">{t("sale.seeAll")}</ButtonLink>
           </>
         ) : undefined
       }
     >
-      <QueryState query={query} notFoundTitle={copy.error.orderNotFound} skeleton={["h-94", "h-11"]}>
+      <QueryState query={query} notFoundTitle={t("error.orderNotFound")} skeleton={["h-94", "h-11"]}>
         {(data) =>
           data.status === "expired" ? (
-            <Message icon={<ClockIcon className="size-14" />} title={copy.pay.expiredTitle} text={copy.pay.expiredText} />
+            <Message icon={<ClockIcon className="size-14" />} title={t("pay.expiredTitle")} text={t("pay.expiredText")} />
           ) : (
             <>
               <Card className="flex flex-col items-center p-3.5">
-                <p className="text-[15px] text-muted">{copy.pay.total}</p>
+                <p className="text-[15px] text-muted">{t("pay.total")}</p>
                 <p className="mt-1 text-[32px] leading-11 font-bold">{formatRiel(data.total)}</p>
                 <div className="mt-2 rounded-button border-2 border-dashed border-control bg-white p-3">
                   <QRCodeCanvas
@@ -90,20 +90,20 @@ export function PayScreen() {
                     size={416}
                     style={{ width: 208, height: 208 }}
                     role="img"
-                    aria-label={copy.pay.qrLabel}
+                    aria-label={t("pay.qrLabel")}
                   />
                 </div>
-                <p className="mt-2 font-semibold text-danger">{copy.pay.doNotPay}</p>
-                <p className="text-[15px] font-semibold">{copy.pay.order(data.number)}</p>
+                <p className="mt-2 font-semibold text-danger">{t("pay.doNotPay")}</p>
+                <p className="text-[15px] font-semibold">{t("pay.order", { number: data.number })}</p>
               </Card>
               <div className="mt-3 flex items-center gap-2 rounded-button bg-waiting-bg px-3 py-2.5 text-sm font-medium text-waiting">
                 <ClockIcon className="size-5" />
-                <span className="flex-1">{copy.pay.hold}</span>
-                <span role="timer" aria-label={copy.pay.holdLeft} className="text-base font-bold tabular-nums">
+                <span className="flex-1">{t("pay.hold")}</span>
+                <span role="timer" aria-label={t("pay.holdLeft")} className="text-base font-bold tabular-nums">
                   {formatCountdown(data.holdExpiresAt - now)}
                 </span>
               </div>
-              <p role="status" className="mt-3 text-center text-[15px] leading-[21px] text-muted">{copy.pay.waiting}</p>
+              <p role="status" className="mt-3 text-center text-[15px] leading-[21px] text-muted">{t("pay.waiting")}</p>
             </>
           )
         }
@@ -126,7 +126,7 @@ function saveQr(source: HTMLCanvasElement, orderNumber: string) {
   context.fillStyle = "#a3261b";
   context.font = "bold 32px sans-serif";
   context.textAlign = "center";
-  context.fillText(copy.pay.doNotPay, canvas.width / 2, canvas.height - margin);
+  context.fillText(t("pay.doNotPay"), canvas.width / 2, canvas.height - margin);
 
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");

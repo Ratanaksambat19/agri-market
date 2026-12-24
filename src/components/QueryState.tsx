@@ -4,7 +4,7 @@ import { GO_BACK } from "@/components/ScreenTransition";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api/types";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { Button, ButtonLink } from "./Button";
 import { AlertIcon } from "./icons";
 import { Message } from "./Message";
@@ -23,15 +23,15 @@ export function QueryState<T>({ query, notFoundTitle, skeleton, children }: Prop
   if (query.isPending) return <Skeleton blocks={skeleton} />;
   if (notFoundTitle && query.error instanceof ApiError && query.error.code === "NOT_FOUND") {
     return (
-      <Message icon={<AlertIcon className="size-12" />} title={notFoundTitle} text={copy.error.notFoundText}>
-        <ButtonLink href="/sales" {...GO_BACK}>{copy.sale.seeAll}</ButtonLink>
+      <Message icon={<AlertIcon className="size-12" />} title={notFoundTitle} text={t("error.notFoundText")}>
+        <ButtonLink href="/sales" {...GO_BACK}>{t("sale.seeAll")}</ButtonLink>
       </Message>
     );
   }
   return (
     <div role="alert">
-      <Message icon={<AlertIcon className="size-12" />} title={copy.error.title} text={copy.error.text}>
-        <Button onClick={() => query.refetch()}>{copy.error.retry}</Button>
+      <Message icon={<AlertIcon className="size-12" />} title={t("error.title")} text={t("error.text")}>
+        <Button onClick={() => query.refetch()}>{t("error.retry")}</Button>
       </Message>
     </div>
   );

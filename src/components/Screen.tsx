@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { DEMO } from "@/features/demo/config";
 import { useLongPress } from "@/features/demo/useLongPress";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { isTelegram, showBackButton } from "@/lib/telegram";
 import { AppMenu } from "./AppMenu";
 import { BackIcon, BoxIcon, CloseIcon } from "./icons";
@@ -70,7 +70,7 @@ export function Screen({
                   <Link
                     href={back}
                     {...GO_BACK}
-                    aria-label={backIcon === "back" ? copy.back : copy.close}
+                    aria-label={backIcon === "back" ? t("back") : t("close")}
                     className={iconButton}
                   >
                     {backIcon === "back" ? <BackIcon /> : <CloseIcon />}
@@ -92,7 +92,7 @@ export function Screen({
                 <span className="truncate">{subtitle}</span>
                 {DEMO && (
                   <span className="rounded-full bg-neutral-bg px-1.5 text-[11px] leading-4 font-semibold text-neutral">
-                    {copy.demoLabel}
+                    {t("demoLabel")}
                   </span>
                 )}
               </p>

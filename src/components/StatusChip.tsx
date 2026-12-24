@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { OrderStatus } from "@/lib/api/types";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 
 const tones = {
   info: "bg-info-bg text-info",
@@ -29,5 +29,5 @@ export function Chip({ tone, children }: { tone: keyof typeof tones; children: R
 }
 
 export const StatusChip = ({ status }: { status: OrderStatus }) => (
-  <Chip tone={statusTone[status]}>{copy.status[status]}</Chip>
+  <Chip tone={statusTone[status]}>{t(`status.${status}`)}</Chip>
 );

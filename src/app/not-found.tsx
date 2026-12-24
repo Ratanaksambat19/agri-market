@@ -5,13 +5,13 @@ import { ButtonLink } from "@/components/Button";
 import { AlertIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
 import { Screen } from "@/components/Screen";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 
 export default function NotFound() {
   return (
-    <Screen title={copy.appName} subtitle={copy.miniService} back="/sales">
-      <Message icon={<AlertIcon className="size-12" />} title={copy.error.pageNotFound} text={copy.error.notFoundText}>
-        <ButtonLink href="/sales" {...GO_BACK}>{copy.sale.seeAll}</ButtonLink>
+    <Screen title={t("appName")} subtitle={t("miniService")} back="/sales">
+      <Message icon={<AlertIcon className="size-12" />} title={t("error.pageNotFound")} text={t("error.notFoundText")}>
+        <ButtonLink href="/sales" {...GO_BACK}>{t("sale.seeAll")}</ButtonLink>
       </Message>
     </Screen>
   );

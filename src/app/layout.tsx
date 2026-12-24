@@ -3,7 +3,7 @@ import { Inter, Noto_Sans_Khmer } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
 import { AppGate } from "@/components/AppGate";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -22,7 +22,7 @@ const riel = localFont({
   ],
 });
 
-export const metadata: Metadata = { title: copy.appName, description: copy.description };
+export const metadata: Metadata = { title: t("appName"), description: t("description") };
 
 export const viewport: Viewport = {
   width: "device-width",

@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
-import { DEMO } from "@/features/demo/config";
 import { useBuyer } from "@/lib/api/hooks";
-import { copy, languages, setLocale, useLocale } from "@/lib/copy";
+import { t, languages, setLocale, useLocale } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
-import { ButtonLink } from "./Button";
 import { ChoiceCard } from "./ChoiceCard";
 import { MenuIcon } from "./icons";
 import { Sheet } from "./Sheet";
@@ -22,10 +20,10 @@ export function AppMenu({ className, signedIn }: { className: string; signedIn: 
   const locale = useLocale((state) => state.locale);
   return (
     <>
-      <button type="button" aria-label={copy.menu.open} aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
+      <button type="button" aria-label={t("menu.open")} aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
         <MenuIcon />
       </button>
-      <Sheet drawer open={open} title={copy.menu.title} onClose={() => setOpen(false)}>
+      <Sheet drawer open={open} title={t("menu.title")} onClose={() => setOpen(false)}>
         {signedIn && buyer && pathname !== "/profile" && (
           <Link
             href={`/profile?from=${encodeURIComponent(pathname)}`}
@@ -34,13 +32,13 @@ export function AppMenu({ className, signedIn }: { className: string; signedIn: 
           >
             <Avatar buyer={buyer} className="size-10" />
             <span className="min-w-0">
-              <span className="block font-semibold">{copy.profile.title}</span>
+              <span className="block font-semibold">{t("profile.title")}</span>
               <span className="block truncate text-sm text-muted">{buyer.name}</span>
             </span>
           </Link>
         )}
         <fieldset className="flex flex-col gap-2.5">
-          <legend className="mb-2 font-semibold">{copy.menu.language}</legend>
+          <legend className="mb-2 font-semibold">{t("menu.language")}</legend>
           {languages.map((language) => (
             <ChoiceCard
               key={language.locale}
@@ -53,11 +51,6 @@ export function AppMenu({ className, signedIn }: { className: string; signedIn: 
             </ChoiceCard>
           ))}
         </fieldset>
-        {DEMO && signedIn && (
-          <ButtonLink href="/demo/bot" variant="secondary" onClick={() => setOpen(false)}>
-            {copy.menu.botMessages}
-          </ButtonLink>
-        )}
       </Sheet>
     </>
   );

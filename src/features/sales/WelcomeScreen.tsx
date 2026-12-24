@@ -10,7 +10,7 @@ import { Screen } from "@/components/Screen";
 import { showToast } from "@/components/Toast";
 import { DEMO } from "@/features/demo/config";
 import { useSignIn } from "@/lib/api/hooks";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { safePath } from "@/lib/safePath";
 import { getTelegramUser, requestWriteAccess } from "@/lib/telegram";
 
@@ -26,10 +26,10 @@ export function WelcomeScreen() {
       const canMessage = await requestWriteAccess();
       const user = getTelegramUser() ?? { name: "Dara", username: null };
       await signIn.mutateAsync({ ...user, canMessage });
-      if (!canMessage) showToast(copy.welcome.noMessages);
+      if (!canMessage) showToast(t("welcome.noMessages"));
       router.replace(next);
     } catch {
-      showToast(copy.error.text);
+      showToast(t("error.text"));
     } finally {
       setAsking(false);
     }
@@ -37,15 +37,15 @@ export function WelcomeScreen() {
 
   return (
     <Screen
-      title={copy.appName}
-      subtitle={copy.miniService}
+      title={t("appName")}
+      subtitle={t("miniService")}
       first
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"
       signedIn={false}
       bottom={
         <Button onClick={start} disabled={asking}>
-          {copy.welcome.button}
+          {t("welcome.button")}
         </Button>
       }
     >
@@ -54,13 +54,13 @@ export function WelcomeScreen() {
           <ProductPicture key={id} image={`/products/${id}.webp`} size="large" />
         ))}
       </div>
-      <h2 className="mt-4 text-center text-[26px] leading-9 font-bold">{copy.welcome.title}</h2>
-      <p className="mx-6 mt-5 text-center text-muted">{copy.welcome.text}</p>
+      <h2 className="mt-4 text-center text-[26px] leading-9 font-bold">{t("welcome.title")}</h2>
+      <p className="mx-6 mt-5 text-center text-muted">{t("welcome.text")}</p>
       <Card className="mt-10 flex flex-col gap-4 p-3.5">
-        <h3 className="text-[15px] font-semibold">{copy.welcome.whenYouContinue}</h3>
+        <h3 className="text-[15px] font-semibold">{t("welcome.whenYouContinue")}</h3>
         {[
-          { icon: <UserIcon className="size-5" />, text: copy.welcome.nameUse },
-          { icon: <ChatIcon className="size-5" />, text: copy.welcome.messages },
+          { icon: <UserIcon className="size-5" />, text: t("welcome.nameUse") },
+          { icon: <ChatIcon className="size-5" />, text: t("welcome.messages") },
         ].map(({ icon, text }) => (
           <p key={text} className="flex items-center gap-3.5 text-[15px] leading-[21px]">
             <span className="text-primary">{icon}</span>

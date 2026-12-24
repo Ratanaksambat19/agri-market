@@ -9,7 +9,7 @@ import { Chip } from "@/components/StatusChip";
 import { useBasket } from "@/features/basket/store";
 import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
 import type { Sale } from "@/lib/api/types";
-import { copy } from "@/lib/copy";
+import { t } from "@/lib/i18n";
 import { formatKg, formatShortDay, formatTime } from "@/lib/format";
 
 function SaleCard({ sale, onView }: { sale: Sale; onView: () => void }) {
@@ -19,19 +19,19 @@ function SaleCard({ sale, onView }: { sale: Sale; onView: () => void }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 id={`${sale.number}-name`} className="text-lg leading-6 font-bold">{sale.name}</h2>
-          <p className="text-[15px] leading-5 text-muted">{copy.fromProvince(sale.province)}</p>
+          <p className="text-[15px] leading-5 text-muted">{t("fromProvince", { province: sale.province })}</p>
         </div>
-        <Chip tone="waiting">{copy.sales.closes(formatTime(sale.closesAt))}</Chip>
+        <Chip tone="waiting">{t("sales.closes", { time: formatTime(sale.closesAt) })}</Chip>
       </div>
       <div className="flex flex-wrap gap-[7px]">
         {sale.products.map((product) => (
           <ProductPicture key={product.id} image={product.image} />
         ))}
       </div>
-      <Row label={copy.sales.pickup} value={formatShortDay(sale.pickupDate)} />
-      <Row label={copy.sales.available} value={formatKg(available)} />
+      <Row label={t("sales.pickup")} value={formatShortDay(sale.pickupDate)} />
+      <Row label={t("sales.available")} value={formatKg(available)} />
       <Button onClick={onView} aria-describedby={`${sale.number}-name`}>
-        {copy.sales.view}
+        {t("sales.view")}
       </Button>
     </Card>
   );
