@@ -25,7 +25,7 @@ export function AppMenu({ className, signedIn }: { className: string; signedIn: 
       <button type="button" aria-label={copy.menu.open} aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
         <MenuIcon />
       </button>
-      <Sheet open={open} title={copy.menu.title} onClose={() => setOpen(false)}>
+      <Sheet drawer open={open} title={copy.menu.title} onClose={() => setOpen(false)}>
         {signedIn && buyer && pathname !== "/profile" && (
           <Link
             href={`/profile?from=${encodeURIComponent(pathname)}`}

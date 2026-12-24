@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { copy } from "@/lib/copy";
+import { CloseIcon } from "./icons";
 
 interface Props {
   open: boolean;
   title: string;
   onClose: () => void;
+  /** Slides in from the right at full height, instead of up from the bottom. */
+  drawer?: boolean;
   children: ReactNode;
 }
 
-/** A bottom sheet on the native dialog element, which handles focus and Escape. */
-export function Sheet({ open, title, onClose, children }: Props) {
+/** A bottom sheet or side drawer on the native dialog element, which handles focus and Escape. */
+export function Sheet({ open, title, onClose, drawer = false, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -33,12 +37,32 @@ export function Sheet({ open, title, onClose, children }: Props) {
         // The dialog itself is only hit when the backdrop is tapped.
         if (event.target === ref.current) onClose();
       }}
-      className="mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[20px] bg-white text-ink backdrop:bg-black/45 open:animate-sheet"
+      className={`overflow-y-auto bg-white text-ink backdrop:bg-black/45 ${
+        drawer
+          ? "drawer"
+          : "mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] rounded-t-[20px] open:animate-sheet"
+      }`}
     >
-      <div className="flex flex-col gap-3 px-4 pt-6 pb-[calc(1.5rem+var(--safe-bottom))]">
-        <h2 id={titleId} className="text-[22px] leading-7 font-bold">
-          {title}
-        </h2>
+      <div
+        className={`flex flex-col gap-3 px-4 pb-[calc(1.5rem+var(--safe-bottom))] ${
+          drawer ? "pt-[calc(0.5rem+var(--safe-top))]" : "pt-6"
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <h2 id={titleId} className="text-[22px] leading-7 font-bold">
+            {title}
+          </h2>
+          {drawer && (
+            <button
+              type="button"
+              aria-label={copy.close}
+              onClick={onClose}
+              className="-mr-2 flex size-11 items-center justify-center rounded-button text-muted"
+            >
+              <CloseIcon />
+            </button>
+          )}
+        </div>
         {children}
       </div>
     </dialog>
