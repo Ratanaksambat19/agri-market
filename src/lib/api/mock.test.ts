@@ -6,6 +6,7 @@ import type { CreateOrderInput, OrderStatus } from "./types";
 const MINUTE = 60_000;
 let time: number;
 let mock: ReturnType<typeof createMock>;
+let data: Map<string, string>;
 
 const input = (over: Partial<CreateOrderInput> = {}): CreateOrderInput => ({
   saleNumber: "SO-0024",
@@ -24,7 +25,7 @@ const left = async (id = "morning-glory", sale = "SO-0024") =>
 
 beforeEach(async () => {
   time = atTime(Date.UTC(2026, 11, 24), 0, 11, 40);
-  const data = new Map<string, string>();
+  data = new Map();
   mock = createMock({
     storage: {
       getItem: (key) => data.get(key) ?? null,
@@ -175,4 +176,11 @@ it("rule 8: the pickup token is random, and only given when the order is ready",
   const ready = await mock.demoApi.markReady();
   expect(ready?.pickupToken).toMatch(/^[0-9a-f]{32}$/);
   expect(ready?.pickupToken).not.toContain(order.number);
+});
+
+it("replaces data saved by an older version of the demo", async () => {
+  const [key, saved] = [...data][0];
+  data.set(key, saved.replace(/"version":\d+/, '"version":1').replaceAll(".webp", ".svg"));
+  const sale = await mock.buyerApi.getSale("SO-0024");
+  expect(sale.products[0].image).toBe("/products/morning-glory.webp");
 });

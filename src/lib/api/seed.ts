@@ -26,8 +26,11 @@ export interface StoredOrder extends Omit<Order, "pickupToken"> {
   paymentDueAt: number | null;
 }
 
+/** Raise this whenever the mock data changes, so browsers drop the old copy they saved. */
+export const DB_VERSION = 2;
+
 export interface Db {
-  version: 1;
+  version: number;
   buyer: Buyer | null;
   sales: StoredSale[];
   orders: StoredOrder[];
@@ -70,7 +73,7 @@ const item = (id: ProductId, kg: number, pricePerKg: number) => ({
 /** All mock data, relative to the demo clock. */
 export function createSeed(now: number, token: () => string): Db {
   return {
-    version: 1,
+    version: DB_VERSION,
     buyer: null,
     nextOrderNumber: 147,
     sales: [

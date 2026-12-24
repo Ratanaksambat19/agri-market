@@ -1,7 +1,7 @@
 import { atTime, now as demoNow } from "../clock";
 import { isValidPhone } from "../format";
 import { safeStorage } from "../storage";
-import { createSeed, dropoffPoints, type Db, type StoredOrder, type StoredSale } from "./seed";
+import { createSeed, DB_VERSION, dropoffPoints, type Db, type StoredOrder, type StoredSale } from "./seed";
 import {
   ApiError,
   type BuyerApi,
@@ -74,7 +74,7 @@ export function createMock({ storage, now, delay }: MockOptions) {
   function load(): Db {
     try {
       const db = JSON.parse(storage.getItem(KEY) ?? "null") as Db | null;
-      if (db?.version === 1) return db;
+      if (db?.version === DB_VERSION) return db;
     } catch {
       // Damaged data. Start again from the seed.
     }
