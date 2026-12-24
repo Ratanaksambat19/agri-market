@@ -1,12 +1,12 @@
 "use client";
 
 import { GO_BACK } from "@/components/ScreenTransition";
-import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ClockIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
+import { ProductPicture } from "@/components/ProductPicture";
 import { QuantityControl } from "@/components/QuantityControl";
 import { QueryState } from "@/components/QueryState";
 import { RichText } from "@/components/RichText";
@@ -24,7 +24,7 @@ import { SaleCards } from "./SaleCard";
 export function SaleScreen() {
   const { number } = useParams<{ number: string }>();
   const router = useRouter();
-  const now = useNow();
+  const now = useNow(60_000);
   const query = useSale(number);
   const chosen = useQuantities(number);
   const { choose, setBasket } = useBasket.getState();
@@ -104,7 +104,7 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
     <li>
       <Card className="h-full p-2 pb-2.5">
         <div className="relative flex h-34 items-end justify-center rounded-[10px] bg-produce">
-          <Image src={product.image} alt="" width={112} height={112} className={`mix-blend-multiply ${soldOut ? "opacity-40" : ""}`} />
+          <span className={soldOut ? "opacity-40" : undefined}><ProductPicture image={product.image} size="card" /></span>
           <div className="absolute top-0 right-0">
             {soldOut ? (
               <span className="block p-1.5"><Chip tone="neutral">{t("sale.soldOut")}</Chip></span>

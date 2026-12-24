@@ -98,7 +98,7 @@ export function OrderScreen() {
 const steps = ["paid", "packing", "on_the_way", "ready_for_pickup"] as const satisfies OrderStatus[];
 
 function Progress({ order }: { order: Order }) {
-  const now = useNow();
+  const now = useNow(60_000);
   const canMessage = useBuyer().data?.canMessage ?? true;
   const index = steps.findIndex((step) => step === order.status);
   // Collected and not collected come after every step.

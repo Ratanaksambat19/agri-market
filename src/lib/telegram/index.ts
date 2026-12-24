@@ -17,6 +17,7 @@ interface WebApp {
   ready(): void;
   expand(): void;
   requestFullscreen?(): void;
+  onEvent?(name: "contentSafeAreaChanged" | "fullscreenFailed", handler: () => void): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   setBottomBarColor?(color: string): void;
@@ -70,13 +71,17 @@ function run(version: string, action: (app: WebApp) => void): void {
 export const isTelegram = () => webApp() !== null;
 
 export function startTelegram(): void {
-  run("6.0", (app) => {
-    app.ready();
-    app.expand();
-  });
+  run("6.0", (app) => app.expand());
   // Phones only. On a computer it would cover the whole monitor.
   run("8.0", (app) => {
     if (["ios", "android", "android_x"].includes(app.platform)) app.requestFullscreen?.();
+  });
+  // Telegram covers the app until ready(). Fullscreen changes the height of the header, so
+  // wait for that, but never for long.
+  run("6.0", (app) => {
+    app.onEvent?.("contentSafeAreaChanged", () => app.ready());
+    app.onEvent?.("fullscreenFailed", () => app.ready());
+    setTimeout(() => app.ready(), 400);
   });
   // Our title moves into Telegram's header. The height is in globals.css.
   if (hasTelegramMenu()) document.documentElement.dataset.telegram = "";

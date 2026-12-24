@@ -7,6 +7,7 @@ import { Card } from "@/components/Card";
 import { ChatIcon, UserIcon } from "@/components/icons";
 import { ProductPicture } from "@/components/ProductPicture";
 import { Screen } from "@/components/Screen";
+import { usePreload } from "@/components/usePreload";
 import { showToast } from "@/components/Toast";
 import { DEMO } from "@/features/demo/config";
 import { useSignIn } from "@/lib/api/hooks";
@@ -18,6 +19,7 @@ export function WelcomeScreen() {
   const router = useRouter();
   const next = safePath(useSearchParams().get("next"));
   const signIn = useSignIn();
+  usePreload(false);
   const [asking, setAsking] = useState(false);
 
   async function start() {

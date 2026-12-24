@@ -50,11 +50,13 @@ export function isClockStale(): boolean {
   return !state || Math.abs(Date.now() - state.resetAt) > STALE_AFTER;
 }
 
-export function useNow(): number {
-  const [time, setTime] = useState(now);
+/** The time, rounded down to `step`. The screen is only drawn again when that changes. */
+export function useNow(step = 1): number {
+  const read = () => Math.floor(now() / step) * step;
+  const [time, setTime] = useState(read);
   useEffect(() => {
-    const timer = setInterval(() => setTime(now()), 1000);
+    const timer = setInterval(() => setTime(Math.floor(now() / step) * step), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [step]);
   return time;
 }
