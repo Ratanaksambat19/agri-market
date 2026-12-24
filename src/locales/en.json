@@ -54,6 +54,7 @@
     "noMessages": "Ready messages will not arrive. Check My orders instead."
   },
   "sales": {
+    "openBasket": "Open basket, {{kg}}",
     "title": "Open sales",
     "closes": "Closes {{time}}",
     "pickup": "Pickup",

@@ -34,6 +34,27 @@ test("switching sale: finish the first basket, or empty it", async ({ page }) =>
   await expect(button(page, /^Change quantity, Morning glory/)).toBeHidden();
 });
 
+test("the main sales screen shows a floating basket when there are goods", async ({ page }) => {
+  await openSale(page);
+  const basket = page.getByRole("link", { name: /^Open basket/ });
+  const back = page.getByRole("link", { name: "Back" });
+  await back.click();
+  await expect(button(page, "View goods")).toHaveCount(2);
+  await expect(basket).toHaveCount(0);
+
+  // Goods count even without "Add to basket".
+  await button(page, "View goods").first().click();
+  await choose(page, "Morning glory", 2);
+  await choose(page, "Cucumber", 1);
+  await back.click();
+  await expect(page.getByRole("link", { name: "Open basket, 3 kg" })).toHaveText("2");
+  await button(page, "View goods").nth(1).click();
+  await expect(page.getByRole("dialog", { name: "Start a new basket?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await basket.click();
+  await expect(button(page, "Pay 8,500 ៛")).toBeVisible();
+});
+
 test("basket rows change the quantity and remove goods", async ({ page }) => {
   await openSale(page);
   await chooseFiveKg(page);

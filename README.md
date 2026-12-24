@@ -132,6 +132,7 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 - The two drop-off points are real National Bank of Cambodia locations with real map links. Their opening hours are still samples.
 - No drop-off point is chosen for the buyer the first time.
 - Basket rows show the photo and an outlined quantity button, by request. A tap opens it to − and +. Tapping − at 1 kg asks first, then removes the product.
+- The main sales screen shows a floating basket button when there are goods, by request. Its number counts products, not kg. Goods chosen on a sale screen are kept in the basket when the buyer goes back without tapping "Add to basket".
 - Setting every product back to 0 on the sale screen also empties the basket.
 - The switch-sale choice appears when the buyer opens the other sale, before they can add goods from it.
 

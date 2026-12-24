@@ -30,6 +30,8 @@ interface ScreenProps {
   /** False before sign-in, when the buyer has no profile or messages yet. */
   signedIn?: boolean;
   bottom?: ReactNode;
+  /** Stays above the bottom of the content while it scrolls. Position it with "absolute". */
+  floating?: ReactNode;
   children: ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function Screen({
   tab,
   signedIn = true,
   bottom,
+  floating,
   children,
 }: ScreenProps) {
   const router = useRouter();
@@ -104,9 +107,10 @@ export function Screen({
             )}
           </div>
         </header>
-        <main className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${bottom || tab ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
+        <main className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${floating ? "pb-22" : bottom || tab ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
           {children}
         </main>
+        {floating && <div className="relative">{floating}</div>}
         {bottom && (
           <div className="flex flex-col gap-2.5 border-t border-line bg-white px-4 pt-3 pb-[calc(1.25rem+var(--safe-bottom))]">
             {bottom}

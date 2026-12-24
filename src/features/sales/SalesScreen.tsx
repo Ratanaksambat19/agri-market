@@ -4,6 +4,7 @@ import { ClockIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
 import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
+import { FloatingBasket } from "@/features/basket/FloatingBasket";
 import { DEMO } from "@/features/demo/config";
 import { useOpenSales } from "@/lib/api/hooks";
 import { t } from "@/lib/i18n";
@@ -19,6 +20,7 @@ export function SalesScreen() {
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"
       tab="sales"
+      floating={<FloatingBasket />}
     >
       <QueryState query={sales} skeleton={["h-63", "h-63"]}>
         {(data) =>

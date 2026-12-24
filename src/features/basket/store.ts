@@ -19,6 +19,8 @@ interface BasketState {
   phone: string;
   choose: (saleNumber: string, quantities: Quantities) => void;
   setBasket: (saleNumber: string, quantities: Quantities) => void;
+  /** Moves goods chosen on a sale screen into the basket. */
+  keepDraft: () => void;
   empty: () => void;
   setContact: (contact: { dropoffPointId?: string; phone?: string }) => void;
   reset: () => void;
@@ -48,6 +50,8 @@ export const useBasket = create<BasketState>()(
         const basket = Object.keys(quantities).length > 0 ? { saleNumber, quantities } : null;
         set({ basket, draft: null });
       },
+      keepDraft: () =>
+        set(({ draft }) => (draft && Object.keys(draft.quantities).length > 0 ? { basket: draft, draft: null } : {})),
       empty: () => set({ basket: null, draft: null }),
       setContact: (contact) => set(contact),
       reset: () => set(initial),
