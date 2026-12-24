@@ -1,0 +1,134 @@
+"use client";
+
+import { QRCodeCanvas } from "qrcode.react";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { Button, ButtonLink } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { ClockIcon } from "@/components/icons";
+import { Message } from "@/components/Message";
+import { QueryState } from "@/components/QueryState";
+import { Screen } from "@/components/Screen";
+import { showToast } from "@/components/Toast";
+import { useOrder, useStartPayment } from "@/lib/api/hooks";
+import { useNow } from "@/lib/clock";
+import { copy } from "@/lib/copy";
+import { formatCountdown, formatRiel } from "@/lib/format";
+import { confirmClosing, hapticSuccess, isTelegram } from "@/lib/telegram";
+
+// Plain text on purpose. This must never become a valid KHQR code.
+const QR_TEXT = "DEMO ONLY - NOT A PAYMENT";
+
+export function PayScreen() {
+  const { number } = useParams<{ number: string }>();
+  const router = useRouter();
+  const now = useNow();
+  const query = useOrder(number);
+  const startPayment = useStartPayment();
+  const qr = useRef<HTMLCanvasElement>(null);
+  const order = query.data;
+  const status = order?.status;
+  const isPending = status === "pending_payment";
+
+  useEffect(() => {
+    if (isPending) return confirmClosing();
+  }, [isPending]);
+
+  useEffect(() => {
+    if (!status || status === "pending_payment" || status === "expired") return;
+    hapticSuccess();
+    router.replace(`/orders/${number}`);
+  }, [status, number, router]);
+
+  function save() {
+    // Telegram's browser cannot download an image made on the page.
+    if (isTelegram()) return showToast(copy.pay.saveInTelegram);
+    if (qr.current) saveQr(qr.current, number);
+    showToast(copy.pay.saved);
+  }
+
+  const paymentStarted = startPayment.isPending || startPayment.isSuccess;
+
+  return (
+    <Screen
+      title={copy.pay.title}
+      subtitle={order?.saleName ?? copy.miniService}
+      back="/orders"
+      bottom={
+        isPending ? (
+          <>
+            <Button
+              disabled={paymentStarted}
+              onClick={() => startPayment.mutate(number, { onError: () => showToast(copy.error.text) })}
+            >
+              {paymentStarted ? copy.pay.bankOpened : copy.pay.openBank}
+            </Button>
+            <Button variant="secondary" onClick={save}>{copy.pay.save}</Button>
+          </>
+        ) : status === "expired" ? (
+          <>
+            <ButtonLink href={`/sales/${order?.saleNumber}`}>{copy.pay.chooseAgain}</ButtonLink>
+            <ButtonLink href="/sales" variant="secondary">{copy.sale.seeAll}</ButtonLink>
+          </>
+        ) : undefined
+      }
+    >
+      <QueryState query={query} notFoundTitle={copy.error.orderNotFound} skeleton={["h-94", "h-11"]}>
+        {(data) =>
+          data.status === "expired" ? (
+            <Message icon={<ClockIcon className="size-14" />} title={copy.pay.expiredTitle} text={copy.pay.expiredText} />
+          ) : (
+            <>
+              <Card className="flex flex-col items-center p-3.5">
+                <p className="text-[15px] text-muted">{copy.pay.total}</p>
+                <p className="mt-1 text-[32px] leading-11 font-bold">{formatRiel(data.total)}</p>
+                <div className="mt-2 rounded-button border-2 border-dashed border-control bg-white p-3">
+                  <QRCodeCanvas
+                    ref={qr}
+                    value={QR_TEXT}
+                    size={416}
+                    style={{ width: 208, height: 208 }}
+                    role="img"
+                    aria-label={copy.pay.qrLabel}
+                  />
+                </div>
+                <p className="mt-2 font-semibold text-danger">{copy.pay.doNotPay}</p>
+                <p className="text-[15px] font-semibold">{copy.pay.order(data.number)}</p>
+              </Card>
+              <div className="mt-3 flex items-center gap-2.5 rounded-button bg-waiting-bg px-3.5 py-2.5 text-[15px] font-medium text-waiting">
+                <ClockIcon className="size-5" />
+                <span className="flex-1">{copy.pay.hold}</span>
+                <span role="timer" aria-label={copy.pay.holdLeft} className="text-base font-bold tabular-nums">
+                  {formatCountdown(data.holdExpiresAt - now)}
+                </span>
+              </div>
+              <p role="status" className="mt-3 text-center text-[15px] leading-[21px] text-muted">{copy.pay.waiting}</p>
+            </>
+          )
+        }
+      </QueryState>
+    </Screen>
+  );
+}
+
+/** Saves the QR with its warning, so the image cannot be mistaken for a real code. */
+function saveQr(source: HTMLCanvasElement, orderNumber: string) {
+  const margin = 48;
+  const canvas = document.createElement("canvas");
+  canvas.width = source.width + margin * 2;
+  canvas.height = source.height + margin * 2 + 48;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(source, margin, margin, source.width, source.width);
+  context.fillStyle = "#a3261b";
+  context.font = "bold 32px sans-serif";
+  context.textAlign = "center";
+  context.fillText(copy.pay.doNotPay, canvas.width / 2, canvas.height - margin);
+
+  const link = document.createElement("a");
+  link.href = canvas.toDataURL("image/png");
+  link.download = `demo-qr-${orderNumber}.png`;
+  link.click();
+}
