@@ -112,6 +112,7 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 - The switch-sale choice appears when the buyer opens the other sale, before they can add goods from it.
 
 **Screens**
+- The main colour is green, by request, instead of the blue in the brief and the designs. "Paid" and "Being packed" labels stay blue, so they are not mistaken for the green "Ready for pickup".
 - The list icon is left out on the welcome and My orders screens, where it would lead nowhere useful.
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
 - Order details also list the items. The design shows only the progress.
