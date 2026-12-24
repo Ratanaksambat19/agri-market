@@ -1,5 +1,6 @@
 "use client";
 
+import { GO_BACK } from "@/components/ScreenTransition";
 import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { ListIcon } from "@/components/icons";
@@ -25,7 +26,7 @@ export function OrdersScreen() {
       ordersLink={false}
       bottom={
         <>
-          <ButtonLink href="/sales">{copy.orders.seeSales}</ButtonLink>
+          <ButtonLink href="/sales" {...GO_BACK}>{copy.orders.seeSales}</ButtonLink>
           {DEMO && <ButtonLink href="/demo/bot" variant="secondary">{copy.orders.openBot}</ButtonLink>}
         </>
       }

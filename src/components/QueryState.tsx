@@ -1,5 +1,6 @@
 "use client";
 
+import { GO_BACK } from "@/components/ScreenTransition";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api/types";
@@ -23,7 +24,7 @@ export function QueryState<T>({ query, notFoundTitle, skeleton, children }: Prop
   if (notFoundTitle && query.error instanceof ApiError && query.error.code === "NOT_FOUND") {
     return (
       <Message icon={<AlertIcon className="size-12" />} title={notFoundTitle} text={copy.error.notFoundText}>
-        <ButtonLink href="/sales">{copy.sale.seeAll}</ButtonLink>
+        <ButtonLink href="/sales" {...GO_BACK}>{copy.sale.seeAll}</ButtonLink>
       </Message>
     );
   }

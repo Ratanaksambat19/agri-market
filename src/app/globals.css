@@ -63,11 +63,48 @@
   }
 }
 
+/* Screen changes: the new screen slides over the old one, and back slides it away again. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.push-in),
+::view-transition-group(.push-out),
+::view-transition-group(.pop-in),
+::view-transition-group(.pop-out) {
+  /* Keeps the slide inside the phone-width column on wide screens. */
+  overflow: clip;
+}
+::view-transition-group(.push-in),
+::view-transition-group(.pop-out) {
+  z-index: 1;
+}
+::view-transition-new(.push-in) {
+  animation: from-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(.push-out) {
+  animation: from-left 280ms cubic-bezier(0.8, 0, 0.8, 0.2) both reverse;
+}
+::view-transition-new(.pop-in) {
+  animation: from-left 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(.pop-out) {
+  animation: from-right 280ms cubic-bezier(0.8, 0, 0.8, 0.2) both reverse;
+}
+@keyframes from-right {
+  from { transform: translateX(100%); }
+}
+@keyframes from-left {
+  from { transform: translateX(-25%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after,
-  ::backdrop {
+  ::backdrop,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }

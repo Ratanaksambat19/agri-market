@@ -1,5 +1,6 @@
 "use client";
 
+import { GO_BACK } from "@/components/ScreenTransition";
 import { QRCodeCanvas } from "qrcode.react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -67,8 +68,8 @@ export function PayScreen() {
           </>
         ) : status === "expired" ? (
           <>
-            <ButtonLink href={`/sales/${order?.saleNumber}`}>{copy.pay.chooseAgain}</ButtonLink>
-            <ButtonLink href="/sales" variant="secondary">{copy.sale.seeAll}</ButtonLink>
+            <ButtonLink href={`/sales/${order?.saleNumber}`} {...GO_BACK}>{copy.pay.chooseAgain}</ButtonLink>
+            <ButtonLink href="/sales" {...GO_BACK} variant="secondary">{copy.sale.seeAll}</ButtonLink>
           </>
         ) : undefined
       }

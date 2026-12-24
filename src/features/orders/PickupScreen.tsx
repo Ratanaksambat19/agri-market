@@ -1,5 +1,6 @@
 "use client";
 
+import { GO_BACK } from "@/components/ScreenTransition";
 import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
 import { Button, ButtonLink } from "@/components/Button";
@@ -42,7 +43,7 @@ export function PickupScreen() {
                 title={finished ? copy.pickup.finishedTitle : copy.pickup.notReadyTitle}
                 text={finished ? copy.pickup.finishedText : copy.pickup.notReadyText}
               >
-                <ButtonLink href={`/orders/${number}`}>{copy.pickup.viewOrder}</ButtonLink>
+                <ButtonLink href={`/orders/${number}`} {...GO_BACK}>{copy.pickup.viewOrder}</ButtonLink>
               </Message>
             );
           }

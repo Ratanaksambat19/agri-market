@@ -1,5 +1,6 @@
 "use client";
 
+import { NO_SLIDE } from "@/components/ScreenTransition";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { ScreenSkeleton } from "@/components/Screen";
@@ -16,7 +17,7 @@ export function EntryRedirect() {
     if (buyer.isPending) return;
     const start = fromUrl ?? getStartParam() ?? "";
     const target = /^SO-\d+$/.test(start) ? `/sales/${start}` : "/sales";
-    router.replace(buyer.data ? target : `/welcome?next=${encodeURIComponent(target)}`);
+    router.replace(buyer.data ? target : `/welcome?next=${encodeURIComponent(target)}`, NO_SLIDE);
   }, [buyer.isPending, buyer.data, fromUrl, router]);
 
   return <ScreenSkeleton />;

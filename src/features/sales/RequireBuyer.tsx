@@ -1,5 +1,6 @@
 "use client";
 
+import { NO_SLIDE } from "@/components/ScreenTransition";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { ScreenSkeleton } from "@/components/Screen";
@@ -13,7 +14,7 @@ export function RequireBuyer({ children }: { children: ReactNode }) {
   const signedOut = !isPending && !buyer;
 
   useEffect(() => {
-    if (signedOut) router.replace(`/welcome?next=${encodeURIComponent(pathname)}`);
+    if (signedOut) router.replace(`/welcome?next=${encodeURIComponent(pathname)}`, NO_SLIDE);
   }, [signedOut, pathname, router]);
 
   return buyer ? children : <ScreenSkeleton />;

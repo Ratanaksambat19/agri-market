@@ -1,5 +1,6 @@
 "use client";
 
+import { GO_BACK } from "@/components/ScreenTransition";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
@@ -35,7 +36,7 @@ export function BasketScreen() {
         title={copy.basket.title}
         subtitle={copy.miniService}
         back="/sales"
-        bottom={<ButtonLink href="/sales">{copy.basket.seeSales}</ButtonLink>}
+        bottom={<ButtonLink href="/sales" {...GO_BACK}>{copy.basket.seeSales}</ButtonLink>}
       >
         <Changes changes={changes} />
         <Message icon={<BasketIcon className="size-14" />} title={copy.basket.emptyTitle} text={copy.basket.emptyText} />
@@ -89,7 +90,7 @@ export function BasketScreen() {
         isClosed ? (
           <Button
             onClick={() => {
-              router.push("/sales");
+              router.push("/sales", GO_BACK);
               empty();
             }}
           >
@@ -100,7 +101,7 @@ export function BasketScreen() {
             <Button onClick={pay} disabled={!sale || createOrder.isPending}>
               {createOrder.isPending ? copy.basket.paying : copy.basket.pay(formatRiel(total))}
             </Button>
-            <ButtonLink variant="secondary" href={`/sales/${basket.saleNumber}`}>
+            <ButtonLink variant="secondary" href={`/sales/${basket.saleNumber}`} {...GO_BACK}>
               {copy.basket.addMore}
             </ButtonLink>
           </>

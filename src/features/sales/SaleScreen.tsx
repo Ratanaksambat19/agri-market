@@ -1,5 +1,6 @@
 "use client";
 
+import { GO_BACK } from "@/components/ScreenTransition";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/Button";
@@ -55,7 +56,7 @@ export function SaleScreen() {
   } else if (sale) {
     bottom = (
       <>
-        <ButtonLink href="/sales" variant="secondary">{copy.sale.seeAll}</ButtonLink>
+        <ButtonLink href="/sales" {...GO_BACK} variant="secondary">{copy.sale.seeAll}</ButtonLink>
         <ButtonLink href="/orders" variant="secondary">{copy.sale.viewOrders}</ButtonLink>
       </>
     );
@@ -84,7 +85,7 @@ export function SaleScreen() {
               </ul>
               <SwitchSaleSheet
                 open={basketSale !== undefined && basketSale !== number}
-                onClose={() => router.replace("/sales")}
+                onClose={() => router.replace("/sales", GO_BACK)}
                 onEmptied={() => {}}
               />
             </>
@@ -102,8 +103,8 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
   return (
     <li>
       <Card className="h-full p-2 pb-2.5">
-        <div className="relative flex h-[118px] items-end justify-center rounded-[10px] bg-produce pb-1">
-          <Image src={product.image} alt="" width={64} height={64} className={soldOut ? "opacity-40" : ""} />
+        <div className="relative flex h-34 items-end justify-center rounded-[10px] bg-produce">
+          <Image src={product.image} alt="" width={112} height={112} className={`mix-blend-multiply ${soldOut ? "opacity-40" : ""}`} />
           <div className="absolute top-1.5 right-1.5">
             {soldOut ? (
               <Chip tone="neutral">{copy.sale.soldOut}</Chip>

@@ -1,5 +1,6 @@
 "use client";
 
+import { NO_SLIDE } from "@/components/ScreenTransition";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ButtonLink } from "@/components/Button";
@@ -23,7 +24,7 @@ export function OrderScreen() {
   const justPaid = order?.status === "paid";
 
   useEffect(() => {
-    if (unpaid) router.replace(`/orders/${number}/pay`);
+    if (unpaid) router.replace(`/orders/${number}/pay`, NO_SLIDE);
   }, [unpaid, number, router]);
 
   return (
