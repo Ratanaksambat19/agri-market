@@ -222,43 +222,49 @@ test("the menu slides in from the right edge", async ({ page }) => {
   expect(positions.at(-1)).toBeCloseTo(width * 0.2, 0);
 });
 
-test("swiping goes back and returns", async ({ page }) => {
+test("the screen follows a swipe to the right, and goes back when let go far enough", async ({ page }) => {
   await openSale(page);
   await chooseFiveKg(page);
+  // The page gets no touches while a screen is still sliding.
+  await page.waitForTimeout(600);
   const cdp = await page.context().newCDPSession(page);
-  const swipe = async (xDistance: number, yDistance = 0) => {
-    // The page gets no touches while a screen is still sliding.
-    await page.waitForTimeout(100);
-    await page.waitForFunction(() =>
-      document.getAnimations().every(({ effect }) => !(effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")),
-    );
-    await cdp.send("Input.synthesizeScrollGesture", {
-      x: xDistance < 0 ? 300 : 100, y: 400, xDistance, yDistance, speed: 1200, gestureSourceType: "touch",
-    });
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const drag = async (dx: number, dy = 0) => {
+    await touch("touchStart", 180, 400);
+    for (let step = 1; step <= 10; step++) await touch("touchMove", 180 + (dx * step) / 10, 400 + (dy * step) / 10);
   };
-  await swipe(150);
+  const moved = () =>
+    button(page, /^Pay /).evaluate((pay) => new DOMMatrix(getComputedStyle(pay.closest("main ~ div")!.parentElement!).transform).e);
+
+  // A short drag moves the screen, with the sale below it. A rest before letting go rules out a flick.
+  await drag(100);
+  expect(await moved()).toBeGreaterThan(60);
+  await expect(page.locator("[inert]").getByText("Add to basket, 5 kg, 15,500 ៛")).toBeVisible();
+  await page.waitForTimeout(150);
+  await touch("touchEnd");
+  await expect.poll(moved).toBe(0);
+  await expect(page.locator("[inert]")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/basket$/);
+
+  // To the left, or while scrolling, nothing moves.
+  for (const [dx, dy] of [[-150, 0], [60, -120]]) {
+    await drag(dx, dy);
+    expect(await moved()).toBe(0);
+    await touch("touchEnd");
+  }
+  await expect(page).toHaveURL(/\/basket$/);
+
+  await drag(200);
+  await page.waitForTimeout(150);
+  await touch("touchEnd");
   await expect(page).toHaveURL(/\/sales\/SO-0024$/);
+  await expect(page.locator("[inert]")).toHaveCount(0);
   await expect(button(page, "Add to basket, 5 kg, 15,500 ៛")).toBeVisible();
-  await swipe(-150);
+  // The basket is back in its place for the next visit.
+  await button(page, "Add to basket, 5 kg, 15,500 ៛").click();
   await expect(page).toHaveURL(/\/basket$/);
-  await expect(button(page, "Pay 15,500 ៛")).toBeVisible();
-
-  // Scrolling, even a little sideways, stays on the screen.
-  await swipe(70, -200);
-  await page.waitForTimeout(300);
-  await expect(page).toHaveURL(/\/basket$/);
-
-  // The main screens sit side by side.
-  await page.goto("/sales");
-  await expect(button(page, "View goods")).toHaveCount(2);
-  await swipe(150);
-  await page.waitForTimeout(300);
-  await expect(page).toHaveURL(/\/sales$/);
-  await swipe(-150);
-  await expect(page).toHaveURL(/\/orders$/);
-  await expect(page.getByText("Order 0131")).toBeVisible();
-  await swipe(150);
-  await expect(page).toHaveURL(/\/sales$/);
+  expect(await moved()).toBe(0);
 });
 
 test("tabs switch between sales and orders", async ({ page }) => {

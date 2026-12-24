@@ -147,7 +147,7 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
 - Zoom is off and the page itself never scrolls, by request, so it feels like a phone app. Buyers who need larger text must use their phone's text or zoom settings.
 - Order details also list the items. The design shows only the progress.
-- Swiping right goes back, and swiping left returns to the screen the buyer just left, by request. On "Open sales", a swipe left opens "My orders" when there is no screen to return to. In a browser, swipes that start at the very edge are left to the browser.
+- Swiping right goes back, by request. The screen follows the finger, with the previous screen below it. It goes back when let go past 40% of the width or after a quick flick, and returns to its place otherwise. In a browser, swipes that start at the very left edge are left to the browser.
 - Screens slide when the buyer taps a button or link, or swipes. The browser's own back button and swipe have no slide, because React skips them.
 - The channel includes yesterday's closed sale, marked closed, and opens at the newest post like Telegram does.
 - Inside Telegram, "Save KHQR image" asks the buyer to take a screenshot, because Telegram cannot save an image made on the page.

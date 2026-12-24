@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { DEMO } from "@/features/demo/config";
 import { useLongPress } from "@/features/demo/useLongPress";
@@ -11,7 +12,7 @@ import { BackIcon, BoxIcon, CloseIcon } from "./icons";
 import { GO_BACK, ScreenTransition } from "./ScreenTransition";
 import { Skeleton } from "./Skeleton";
 import { TabBar, type Tab } from "./TabBar";
-import { rememberScreen, useSwipe } from "./useSwipe";
+import { useSwipeBack } from "./useSwipeBack";
 
 const iconButton = "flex size-11 items-center justify-center rounded-button text-muted";
 
@@ -49,7 +50,8 @@ export function Screen({
   children,
 }: ScreenProps) {
   // The first screens have nothing to go back to, except leaving the app.
-  const { swipe, goBack } = useSwipe(first ? undefined : back, tab === "sales" ? "/orders" : undefined);
+  const swipeBack = useSwipeBack(first ? undefined : back);
+  const router = useRouter();
   const longPress = useLongPress();
   const inTelegram = isTelegram();
   const telegramHeader = hasTelegramMenu();
@@ -57,8 +59,8 @@ export function Screen({
 
   useEffect(() => {
     if (first || !back) return;
-    return showBackButton(goBack);
-  }, [first, back, goBack]);
+    return showBackButton(() => router.push(back, GO_BACK));
+  }, [first, back, router]);
 
   const centered = telegramHeader || !chat;
   const heading = (
@@ -81,7 +83,7 @@ export function Screen({
   return (
     <ScreenTransition>
       <div
-        {...swipe}
+        {...swipeBack}
         className={`mx-auto flex max-w-[430px] flex-col ${chat ? "bg-chat" : "bg-page"}`}
         // Outside Telegram its script sets the variable to 100vh, which is too tall on phones.
         style={{ height: inTelegram ? "var(--tg-viewport-stable-height, 100dvh)" : "100dvh" }}
@@ -101,7 +103,6 @@ export function Screen({
                     <Link
                       href={back}
                       {...GO_BACK}
-                      onClick={() => rememberScreen(back)}
                       aria-label={backIcon === "back" ? t("back") : t("close")}
                       className={iconButton}
                     >
@@ -124,7 +125,10 @@ export function Screen({
             </div>
           )}
         </header>
-        <main className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${floating ? "pb-22" : bottom || tab ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
+        <main
+          // Read by useSwipeBack, because a hidden screen reports no scroll position.
+          onScroll={(event) => event.currentTarget.setAttribute("data-scroll", String(event.currentTarget.scrollTop))}
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${floating ? "pb-22" : bottom || tab ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
           {children}
         </main>
         {floating && <div className="relative">{floating}</div>}
