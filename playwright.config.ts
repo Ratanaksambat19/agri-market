@@ -19,5 +19,5 @@ export default defineConfig({
   },
   webServer: process.env.BASE_URL
     ? undefined
-    : { command: "pnpm build && pnpm start --port 3100", url: baseURL, timeout: 180_000 },
+    : { command: "pnpm build && pnpm start --port 3100", url: baseURL, timeout: 180_000, env: { NEXT_DIST_DIR: ".next/e2e" } },
 });
