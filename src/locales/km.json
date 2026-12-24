@@ -90,6 +90,7 @@
   "basket": {
     "title": "កន្ត្រករបស់អ្នក",
     "line": "{{product}} {{kg}}",
+    "unit": "/គីឡូ",
     "changeQuantity": "ប្ដូរបរិមាណ {{product}} {{kg}}",
     "removeTitle": "ដក{{product}}ចេញឬ?",
     "removeText": "ទំនិញនេះនឹងត្រូវដកចេញពីកន្ត្រករបស់អ្នក។",

@@ -13,7 +13,7 @@ interface Props {
   onChange: (kg: number) => void;
 }
 
-// The outline is 32 px high, but the buttons are 44 px so they stay easy to tap.
+// The outline is 28 px high, but the buttons are 44 px so they stay easy to tap.
 const button = "relative flex h-11 items-center justify-center rounded-full text-primary disabled:text-neutral";
 
 /** An outlined circle with the quantity. A tap opens it to "− 1 +", and a tap elsewhere closes it. */
@@ -45,21 +45,21 @@ export function QuantityChip({ product, kg, max, onChange }: Props) {
 
   return (
     <div ref={box} className="relative flex items-center">
-      <div className="absolute inset-1.5 rounded-full border-[1.5px] border-primary bg-white" />
+      <div className="absolute inset-2 rounded-full border-[1.5px] border-primary bg-white" />
       <button type="button" aria-label={t("sale.removeOne", { product })} onClick={() => change(kg - 1)} className={side}>
-        <MinusIcon className="size-4" />
+        <MinusIcon className="size-3.5" />
       </button>
       <button
         type="button"
         aria-label={t("basket.changeQuantity", { product, kg: formatKg(kg) })}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`${button} font-semibold tabular-nums transition-[min-width,padding] duration-200 ease-out ${open ? "min-w-6" : "min-w-11 px-3.5"}`}
+        className={`${button} text-[15px] font-semibold tabular-nums transition-[min-width,padding] duration-200 ease-out ${open ? "min-w-6" : "min-w-11 px-3.5"}`}
       >
         {kg}
       </button>
       <button type="button" aria-label={t("sale.addOne", { product })} disabled={kg >= max} onClick={() => change(kg + 1)} className={side}>
-        <PlusIcon className="size-4" />
+        <PlusIcon className="size-3.5" />
       </button>
       <span className="sr-only" aria-live="polite">{t("sale.chosen", { product, kg: formatKg(kg) })}</span>
     </div>
