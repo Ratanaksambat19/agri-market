@@ -8,7 +8,6 @@ import { Card, Row } from "@/components/Card";
 import { AlertIcon, BasketIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
 import { ProductPicture } from "@/components/ProductPicture";
-import { QuantityControl } from "@/components/QuantityControl";
 import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
 import { showToast } from "@/components/Toast";
@@ -18,6 +17,7 @@ import { useNow } from "@/lib/clock";
 import { t } from "@/lib/i18n";
 import { formatKg, formatLongDay, formatRiel, isValidPhone } from "@/lib/format";
 import { PhoneField, PointField } from "./ContactFields";
+import { QuantityChip } from "./QuantityChip";
 import { basketLines, useBasket } from "./store";
 
 export function BasketScreen() {
@@ -130,9 +130,8 @@ export function BasketScreen() {
                         <p className="text-sm text-muted">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end">
-                        {/* The control floats over photos elsewhere. Here it lies flat, lined up with the price. */}
-                        <div className="-mr-1.5 **:shadow-none">
-                          <QuantityControl
+                        <div className="-mr-1.5">
+                          <QuantityChip
                             product={product.name}
                             kg={kg}
                             max={product.leftKg}

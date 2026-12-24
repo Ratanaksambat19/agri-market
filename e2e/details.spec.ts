@@ -22,7 +22,7 @@ test("switching sale: finish the first basket, or empty it", async ({ page }) =>
   await expect(sheet).toContainText("Your basket has 5 kg from Mixed vegetables.");
   await button(page, "Finish this basket first").click();
   await expect(page).toHaveURL(/\/basket$/);
-  await expect(button(page, "Remove 1 kg of Morning glory")).toBeVisible();
+  await expect(button(page, "Change quantity, Morning glory, 2 kg")).toBeVisible();
 
   // A link straight to the other sale asks too.
   await page.goto("/?startapp=SO-0025");
@@ -30,20 +30,27 @@ test("switching sale: finish the first basket, or empty it", async ({ page }) =>
   await expect(sheet).toBeHidden();
   await choose(page, "Pumpkin", 1);
   await button(page, "Add to basket, 1 kg, 2,100 ៛").click();
-  await expect(button(page, "Remove 1 kg of Pumpkin")).toBeVisible();
-  await expect(button(page, "Remove 1 kg of Morning glory")).toBeHidden();
+  await expect(button(page, "Change quantity, Pumpkin, 1 kg")).toBeVisible();
+  await expect(button(page, /^Change quantity, Morning glory/)).toBeHidden();
 });
 
 test("basket rows change the quantity and remove goods", async ({ page }) => {
   await openSale(page);
   await chooseFiveKg(page);
-  await button(page, "Add 1 kg of Cucumber").click();
+  const add = button(page, "Add 1 kg of Cucumber");
+  await expect(add).toHaveCount(0);
+  await button(page, "Change quantity, Cucumber, 2 kg").click();
+  await add.click();
   await expect(button(page, "Pay 18,000 ៛")).toBeVisible();
+  // Opening another row closes this one.
+  await button(page, "Change quantity, Morning glory, 2 kg").click();
+  await expect(add).toHaveCount(0);
   await button(page, "Remove 1 kg of Morning glory").click();
   await button(page, "Remove 1 kg of Morning glory").click();
   await expect(button(page, "Pay 12,000 ៛")).toBeVisible();
+  await button(page, "Change quantity, Long beans, 1 kg").click();
   await button(page, "Remove 1 kg of Long beans").click();
-  await expect(button(page, "Pay 7,500 ៛")).toBeVisible();
+  await button(page, "Change quantity, Cucumber, 3 kg").click();
   for (let i = 0; i < 3; i++) await button(page, "Remove 1 kg of Cucumber").click();
   await expect(page.getByText("Your basket is empty")).toBeVisible();
 });
