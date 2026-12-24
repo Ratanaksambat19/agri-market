@@ -130,7 +130,9 @@ To change a photo, replace the file in `public/products/`. Use a square picture 
 **Screens**
 - The main colour is green, by request, instead of the blue in the brief and the designs. "Paid" and "Being packed" labels stay blue, so they are not mistaken for the green "Ready for pickup".
 - "Open sales" and "My orders" are tabs at the bottom, by request, instead of the list icon in the designs. Screens with their own bottom button, such as a sale or the basket, have no tabs.
-- The menu at the top right has the language choice and, in the demo, a link to the bot messages.
+- The menu at the top right has the profile, the language choice and, in the demo, a link to the bot messages.
+- The profile shows the Telegram name, username and photo from sign-in. Telegram does not share the phone number by itself, so the buyer types it.
+- The default pickup location and phone number are the ones the basket remembers. Changing them in either place changes both.
 - In a browser, the X on the first screens goes to the simulated channel. Inside Telegram, Telegram's own close button is used.
 - Order details also list the items. The design shows only the progress.
 - Screens slide when the buyer taps a button or link. The browser's own back button and swipe have no slide, because React skips them.

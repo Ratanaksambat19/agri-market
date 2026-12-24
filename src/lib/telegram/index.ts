@@ -1,10 +1,13 @@
 // The only file that touches window.Telegram.
 // Every call checks the version first and carries on quietly when a method is missing.
+import type { Buyer } from "@/lib/api/types";
 
 interface TelegramUser {
   id: number;
   first_name: string;
+  last_name?: string;
   username?: string;
+  photo_url?: string;
 }
 
 interface WebApp {
@@ -71,9 +74,14 @@ export function startTelegram(): void {
  * Good enough to show a name in this demo. A real backend must validate the
  * signed `initData` string before trusting who the buyer is.
  */
-export function getTelegramUser(): { name: string; username: string | null } | null {
+export function getTelegramUser(): Omit<Buyer, "canMessage"> | null {
   const user = webApp()?.initDataUnsafe.user;
-  return user ? { name: user.first_name, username: user.username ?? null } : null;
+  if (!user) return null;
+  return {
+    name: [user.first_name, user.last_name].filter(Boolean).join(" "),
+    username: user.username ?? null,
+    photoUrl: user.photo_url,
+  };
 }
 
 export const getStartParam = () => webApp()?.initDataUnsafe.start_param ?? null;

@@ -11,11 +11,8 @@ import { showToast } from "@/components/Toast";
 import { DEMO } from "@/features/demo/config";
 import { useSignIn } from "@/lib/api/hooks";
 import { copy } from "@/lib/copy";
+import { safePath } from "@/lib/safePath";
 import { getTelegramUser, requestWriteAccess } from "@/lib/telegram";
-
-/** Only paths inside the app, so a link cannot send the buyer to another site. */
-const safePath = (path: string | null) =>
-  path && /^\/(sales|basket|orders|demo)(\/[\w-]+)*$/.test(path) ? path : "/sales";
 
 export function WelcomeScreen() {
   const router = useRouter();

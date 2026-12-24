@@ -27,7 +27,7 @@ interface ScreenProps {
   variant?: "app" | "chat";
   /** Set on the main screens, which show the bottom tabs. */
   tab?: Tab;
-  /** False before sign-in, when the buyer has no messages yet. */
+  /** False before sign-in, when the buyer has no profile or messages yet. */
   signedIn?: boolean;
   bottom?: ReactNode;
   children: ReactNode;
@@ -99,7 +99,7 @@ export function Screen({
             </div>
             {!chat && (
               <div className="w-11 shrink-0">
-                <AppMenu className={iconButton} showBot={signedIn} />
+                <AppMenu className={iconButton} signedIn={signedIn} />
               </div>
             )}
           </div>

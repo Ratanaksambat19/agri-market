@@ -14,6 +14,7 @@ export type OrderStatus =
 export interface Buyer {
   name: string;
   username: string | null;
+  photoUrl?: string;
   /** False when the buyer did not allow bot messages. */
   canMessage: boolean;
 }

@@ -149,6 +149,26 @@ test("tabs switch between sales and orders", async ({ page }) => {
   await expect(tabs).toHaveCount(0);
 });
 
+test("profile fills in the basket, and back returns to it", async ({ page }) => {
+  await openSale(page);
+  await chooseFiveKg(page);
+  await button(page, "Menu").click();
+  await page.getByRole("link", { name: "Profile Dara" }).click();
+  await expect(page.getByRole("heading", { name: "Dara" })).toBeVisible();
+  const phone = page.getByRole("textbox", { name: "Phone number" });
+  await phone.fill("12");
+  await page.getByRole("radio", { name: "Drop-off point 2" }).check();
+  await expect(page.getByText("Enter a phone number with 8 to 15 digits.")).toBeVisible();
+  await phone.fill("012 345 678");
+  await page.reload();
+  await expect(phone).toHaveValue("012 345 678");
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/basket$/);
+  await expect(page.getByRole("radio", { name: "Drop-off point 2" })).toBeChecked();
+  await button(page, "Pay 15,500 ៛").click();
+  await expect(page).toHaveURL(/\/pay$/);
+});
+
 test.describe("inside Telegram", () => {
   // A small stand-in that records every call. The buyer refuses bot messages.
   test.use({
@@ -157,7 +177,7 @@ test.describe("inside Telegram", () => {
       const log = (name) => (...args) => void calls.push([name, ...args.filter((a) => typeof a !== "function")].join(" "));
       window.Telegram = { WebApp: {
         platform: "ios",
-        initDataUnsafe: { user: { id: 1, first_name: "Sokha" }, start_param: "SO-0025" },
+        initDataUnsafe: { user: { id: 1, first_name: "Sokha", last_name: "Chan", username: "sokha_c", photo_url: "/products/pumpkin.webp" }, start_param: "SO-0025" },
         isVersionAtLeast: () => true,
         ready: log("ready"), expand: log("expand"),
         setHeaderColor: log("header"), setBackgroundColor: log("background"), setBottomBarColor: log("bottom"),
@@ -167,6 +187,17 @@ test.describe("inside Telegram", () => {
           onClick: (f) => { window.goBack = f; }, offClick: () => {} },
         HapticFeedback: { impactOccurred: log("tap"), notificationOccurred: log("notify") },
       } };`,
+  });
+
+  test("profile shows the Telegram name, username and photo", async ({ page }) => {
+    await page.goto("/");
+    await button(page, "Continue with Telegram").click();
+    await expect(page).toHaveURL(/\/sales\/SO-0025$/);
+    await button(page, "Menu").click();
+    await page.getByRole("link", { name: "Profile Sokha Chan" }).click();
+    await expect(page.getByRole("heading", { name: "Sokha Chan" })).toBeVisible();
+    await expect(page.getByText("@sokha_c")).toBeVisible();
+    await expect(page.locator('main img[src="/products/pumpkin.webp"]')).toBeVisible();
   });
 
   test("uses the link, back button, haptics and closing confirmation", async ({ page }) => {

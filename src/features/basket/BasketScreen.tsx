@@ -5,24 +5,23 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
 import { Card, Row } from "@/components/Card";
-import { ChoiceCard } from "@/components/ChoiceCard";
 import { AlertIcon, BasketIcon } from "@/components/icons";
 import { Message } from "@/components/Message";
 import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
 import { showToast } from "@/components/Toast";
-import { useBuyer, useCreateOrder, useDropoffPoints, useSale } from "@/lib/api/hooks";
+import { useBuyer, useCreateOrder, useSale } from "@/lib/api/hooks";
 import { ApiError, type QuantityChange } from "@/lib/api/types";
 import { useNow } from "@/lib/clock";
 import { copy } from "@/lib/copy";
 import { formatKg, formatLongDay, formatRiel, isValidPhone } from "@/lib/format";
+import { PhoneField, PointField } from "./ContactFields";
 import { basketLines, useBasket } from "./store";
 
 export function BasketScreen() {
   const router = useRouter();
-  const { basket, dropoffPointId, phone, setContact, setBasket, empty } = useBasket();
+  const { basket, dropoffPointId, phone, setBasket, empty } = useBasket();
   const saleQuery = useSale(basket?.saleNumber);
-  const points = useDropoffPoints();
   const createOrder = useCreateOrder();
   const canMessage = useBuyer().data?.canMessage ?? true;
   const now = useNow();
@@ -123,66 +122,17 @@ export function BasketScreen() {
               </div>
             </Card>
 
-            <fieldset ref={pointsRef} className="mt-3.5" aria-describedby={pointError ? "point-error" : undefined}>
-              <legend className="mb-2.5 text-[17px] font-semibold">{copy.basket.where}</legend>
-              <QueryState query={points} skeleton={["h-15", "h-15"]}>
-                {(all) => (
-                  <div className="flex flex-col gap-3">
-                    {all.map((point) => (
-                      <ChoiceCard
-                        key={point.id}
-                        name="dropoff-point"
-                        checked={dropoffPointId === point.id}
-                        onChange={() => setContact({ dropoffPointId: point.id })}
-                      >
-                        <span>
-                          <span className="block font-semibold">{point.name}</span>
-                          <span className="block text-sm text-muted">
-                            {copy.basket.pointDetails(point.address, point.hours)}
-                          </span>
-                        </span>
-                      </ChoiceCard>
-                    ))}
-                  </div>
-                )}
-              </QueryState>
-              {pointError && <FieldError id="point-error">{copy.basket.pointError}</FieldError>}
-            </fieldset>
+            <PointField ref={pointsRef} label={copy.basket.where} error={pointError} />
 
             <p className="mt-3 text-sm leading-5 text-muted">
               {(canMessage ? copy.basket.pickupDay : copy.basket.pickupDayNoMessages)(formatLongDay(data.pickupDate))}
             </p>
 
-            <label htmlFor="phone" className="mt-3 mb-1.5 block text-[15px] font-semibold">
-              {copy.basket.phone}
-            </label>
-            <input
-              ref={phoneRef}
-              id="phone"
-              type="tel"
-              autoComplete="tel"
-              required
-              value={phone}
-              onChange={(event) => setContact({ phone: event.target.value })}
-              aria-invalid={phoneError}
-              aria-describedby={phoneError ? "phone-error phone-help" : "phone-help"}
-              className="h-12 w-full rounded-button border border-control bg-white px-3 aria-invalid:border-danger"
-            />
-            {phoneError && <FieldError id="phone-error">{copy.basket.phoneError}</FieldError>}
-            <p id="phone-help" className="mt-2.5 text-sm leading-5 text-muted">{copy.basket.phoneHelp}</p>
+            <PhoneField ref={phoneRef} error={phoneError} />
           </>
         )}
       </QueryState>
     </Screen>
-  );
-}
-
-function FieldError({ id, children }: { id: string; children: string }) {
-  return (
-    <p id={id} role="alert" className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-danger">
-      <AlertIcon className="size-4" />
-      {children}
-    </p>
   );
 }
 

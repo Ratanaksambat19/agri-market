@@ -22,6 +22,12 @@ export const en = {
     language: "Language",
     botMessages: "Bot messages",
   },
+  profile: {
+    title: "Profile",
+    fromTelegram: "From your Telegram account",
+    defaultPoint: "Default pickup location",
+    saved: "Changes are saved on this device and filled in on your next order. If you change them in the basket, they change here too.",
+  },
   tabs: {
     label: "Main",
     sales: "Open sales",
