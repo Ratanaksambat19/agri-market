@@ -257,25 +257,25 @@ test("profile fills in the basket, and back returns to it", async ({ page }) => 
   await expect(page).toHaveURL(/\/pay$/);
 });
 
-test.describe("inside Telegram", () => {
-  // A small stand-in that records every call. The buyer refuses bot messages.
-  test.use({
-    telegram: `
+// A small stand-in that records every call. The buyer refuses bot messages.
+const telegramApp = (platform: string) => `
       const calls = (window.calls = []);
       const log = (name) => (...args) => void calls.push([name, ...args.filter((a) => typeof a !== "function")].join(" "));
       window.Telegram = { WebApp: {
-        platform: "ios",
+        platform: "${platform}",
         initDataUnsafe: { user: { id: 1, first_name: "Sokha", last_name: "Chan", username: "sokha_c", photo_url: "/products/pumpkin.webp" }, start_param: "SO-0025" },
         isVersionAtLeast: () => true,
-        ready: log("ready"), expand: log("expand"),
+        ready: log("ready"), expand: log("expand"), requestFullscreen: log("fullscreen"),
         setHeaderColor: log("header"), setBackgroundColor: log("background"), setBottomBarColor: log("bottom"), disableVerticalSwipes: log("no swipes"),
         enableClosingConfirmation: log("confirm on"), disableClosingConfirmation: log("confirm off"),
         requestWriteAccess: (done) => done(false),
         BackButton: { show: log("back show"), hide: log("back hide"),
           onClick: (f) => { window.goBack = f; }, offClick: () => {} },
         HapticFeedback: { impactOccurred: log("tap"), notificationOccurred: log("notify") },
-      } };`,
-  });
+      } };`;
+
+test.describe("inside Telegram", () => {
+  test.use({ telegram: telegramApp("ios") });
 
   test("profile shows the Telegram name, username and photo", async ({ page }) => {
     await page.goto("/");
@@ -294,7 +294,7 @@ test.describe("inside Telegram", () => {
     await button(page, "Continue with Telegram").click();
     await expect(page.getByText("Ready messages will not arrive.")).toBeVisible();
     await expect(page).toHaveURL(/\/sales\/SO-0025$/);
-    expect(await calls()).toEqual(expect.arrayContaining(["ready", "expand", "header #ffffff", "no swipes", "back show"]));
+    expect(await calls()).toEqual(expect.arrayContaining(["ready", "expand", "fullscreen", "header #ffffff", "no swipes", "back show"]));
     await expect(page.getByRole("link", { name: "Back" })).toHaveCount(0);
 
     await choose(page, "Pumpkin", 1);
@@ -311,5 +311,29 @@ test.describe("inside Telegram", () => {
     await page.evaluate(() => (window as unknown as { goBack: () => void }).goBack());
     await expect(page).toHaveURL(/\/sales$/);
     expect((await calls()).at(-1)).toBe("back hide");
+  });
+
+  test("keeps the title below Telegram's buttons in fullscreen", async ({ page }) => {
+    await page.goto("/");
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(button(page, "Continue with Telegram")).toBeVisible();
+    // Telegram's script sets these when fullscreen starts.
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--tg-safe-area-inset-top", "59px");
+      document.documentElement.style.setProperty("--tg-content-safe-area-inset-top", "46px");
+    });
+    await expect.poll(async () => (await title.boundingBox())?.y).toBeGreaterThanOrEqual(105);
+  });
+});
+
+test.describe("inside Telegram on a computer", () => {
+  test.use({ telegram: telegramApp("tdesktop") });
+
+  test("does not open in fullscreen", async ({ page }) => {
+    await page.goto("/");
+    await expect(button(page, "Continue with Telegram")).toBeVisible();
+    const calls = await page.evaluate(() => (window as unknown as { calls: string[] }).calls);
+    expect(calls).toContain("expand");
+    expect(calls).not.toContain("fullscreen");
   });
 });
