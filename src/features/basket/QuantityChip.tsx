@@ -43,6 +43,7 @@ export function QuantityChip({ product, kg, max, onChange }: Props) {
   // Always rendered, so closing can slide too. "invisible" also hides them from screen readers and the keyboard.
   const side = `${button} overflow-hidden transition-[width,opacity,visibility] duration-200 ease-out ${open ? "w-11" : "invisible w-0 opacity-0"}`;
 
+  // text-sm, because at 15 px browsers round the number to half a pixel above the middle.
   return (
     <div ref={box} className="relative flex items-center">
       <div className="absolute inset-2 rounded-full border-[1.5px] border-primary bg-white" />
@@ -54,7 +55,7 @@ export function QuantityChip({ product, kg, max, onChange }: Props) {
         aria-label={t("basket.changeQuantity", { product, kg: formatKg(kg) })}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`${button} text-[15px] font-semibold tabular-nums transition-[min-width,padding] duration-200 ease-out ${open ? "min-w-6" : "min-w-11 px-3.5"}`}
+        className={`${button} text-sm font-semibold tabular-nums transition-[min-width,padding] duration-200 ease-out ${open ? "min-w-6" : "min-w-11 px-3.5"}`}
       >
         {kg}
       </button>
