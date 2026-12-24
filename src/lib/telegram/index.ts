@@ -16,6 +16,7 @@ interface WebApp {
   isVersionAtLeast(version: string): boolean;
   ready(): void;
   expand(): void;
+  requestFullscreen?(): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   setBottomBarColor?(color: string): void;
@@ -65,6 +66,10 @@ export function startTelegram(): void {
   run("6.0", (app) => {
     app.ready();
     app.expand();
+  });
+  // Phones only. On a computer it would cover the whole monitor.
+  run("8.0", (app) => {
+    if (["ios", "android", "android_x"].includes(app.platform)) app.requestFullscreen?.();
   });
   run("6.9", (app) => app.setHeaderColor?.("#ffffff"));
   run("6.1", (app) => app.setBackgroundColor?.("#f4f5f7"));
