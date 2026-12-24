@@ -105,9 +105,9 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
       <Card className="h-full p-2 pb-2.5">
         <div className="relative flex h-34 items-end justify-center rounded-[10px] bg-produce">
           <Image src={product.image} alt="" width={112} height={112} className={`mix-blend-multiply ${soldOut ? "opacity-40" : ""}`} />
-          <div className="absolute top-1.5 right-1.5">
+          <div className="absolute top-0 right-0">
             {soldOut ? (
-              <Chip tone="neutral">{copy.sale.soldOut}</Chip>
+              <span className="block p-1.5"><Chip tone="neutral">{copy.sale.soldOut}</Chip></span>
             ) : (
               <QuantityControl product={product.name} kg={kg} max={product.leftKg} onChange={onChange} />
             )}

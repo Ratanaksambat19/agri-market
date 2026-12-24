@@ -6,8 +6,10 @@ import { formatKg } from "@/lib/format";
 import { hapticTap } from "@/lib/telegram";
 import { MinusIcon, PlusIcon } from "./icons";
 
-const round =
-  "flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-md active:bg-primary/90 disabled:bg-neutral-bg disabled:text-neutral";
+// The circle is 32 px, but the button around it is 44 px so it stays easy to tap.
+const tapArea = "group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none";
+const circle =
+  "flex size-8 items-center justify-center rounded-full bg-primary text-white shadow-md group-active:bg-primary/90 group-disabled:bg-neutral-bg group-disabled:text-neutral group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary";
 
 interface Props {
   product: string;
@@ -28,13 +30,14 @@ export function QuantityControl({ product, kg, max, onChange }: Props) {
   }
 
   return (
-    <div className={`flex items-center rounded-full ${kg > 0 ? "bg-white shadow-md" : ""}`}>
+    <div className="relative flex items-center">
+      {kg > 0 && <div className="absolute inset-1.5 rounded-full bg-white shadow-md" />}
       {kg > 0 && (
-        <div className="flex animate-open items-center">
-          <button type="button" aria-label={copy.sale.removeOne(product)} onClick={() => change(kg - 1)} className={round}>
-            <MinusIcon className="size-5" />
+        <div className="relative flex animate-open items-center">
+          <button type="button" aria-label={copy.sale.removeOne(product)} onClick={() => change(kg - 1)} className={tapArea}>
+            <span className={circle}><MinusIcon className="size-4" /></span>
           </button>
-          <span className="w-9 text-center text-lg font-semibold tabular-nums" aria-hidden="true">
+          <span className="w-6 text-center text-base font-semibold tabular-nums" aria-hidden="true">
             {kg}
           </span>
         </div>
@@ -45,9 +48,9 @@ export function QuantityControl({ product, kg, max, onChange }: Props) {
         aria-label={copy.sale.addOne(product)}
         disabled={kg >= max}
         onClick={() => change(kg + 1)}
-        className={round}
+        className={`relative ${tapArea}`}
       >
-        <PlusIcon className="size-5" />
+        <span className={circle}><PlusIcon className="size-4" /></span>
       </button>
       <span className="sr-only" aria-live="polite">
         {kg > 0 ? copy.sale.chosen(product, formatKg(kg)) : ""}
