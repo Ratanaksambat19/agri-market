@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { DEMO } from "@/features/demo/config";
 import { useLongPress } from "@/features/demo/useLongPress";
@@ -12,6 +11,7 @@ import { BackIcon, BoxIcon, CloseIcon } from "./icons";
 import { GO_BACK, ScreenTransition } from "./ScreenTransition";
 import { Skeleton } from "./Skeleton";
 import { TabBar, type Tab } from "./TabBar";
+import { rememberScreen, useSwipe } from "./useSwipe";
 
 const iconButton = "flex size-11 items-center justify-center rounded-button text-muted";
 
@@ -48,7 +48,8 @@ export function Screen({
   floating,
   children,
 }: ScreenProps) {
-  const router = useRouter();
+  // The first screens have nothing to go back to, except leaving the app.
+  const { swipe, goBack } = useSwipe(first ? undefined : back, tab === "sales" ? "/orders" : undefined);
   const longPress = useLongPress();
   const inTelegram = isTelegram();
   const telegramHeader = hasTelegramMenu();
@@ -56,8 +57,8 @@ export function Screen({
 
   useEffect(() => {
     if (first || !back) return;
-    return showBackButton(() => router.push(back, GO_BACK));
-  }, [first, back, router]);
+    return showBackButton(goBack);
+  }, [first, back, goBack]);
 
   const centered = telegramHeader || !chat;
   const heading = (
@@ -80,6 +81,7 @@ export function Screen({
   return (
     <ScreenTransition>
       <div
+        {...swipe}
         className={`mx-auto flex max-w-[430px] flex-col ${chat ? "bg-chat" : "bg-page"}`}
         // Outside Telegram its script sets the variable to 100vh, which is too tall on phones.
         style={{ height: inTelegram ? "var(--tg-viewport-stable-height, 100dvh)" : "100dvh" }}
@@ -99,6 +101,7 @@ export function Screen({
                     <Link
                       href={back}
                       {...GO_BACK}
+                      onClick={() => rememberScreen(back)}
                       aria-label={backIcon === "back" ? t("back") : t("close")}
                       className={iconButton}
                     >
