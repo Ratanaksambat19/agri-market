@@ -1,0 +1,36 @@
+import type { ReactNode } from "react";
+
+function icon(path: ReactNode, strokeWidth = 2) {
+  return function Icon({ className = "size-6" }: { className?: string }) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className={`shrink-0 ${className}`}
+      >
+        {path}
+      </svg>
+    );
+  };
+}
+
+export const BackIcon = icon(<path d="M15 5l-7 7 7 7" />);
+export const CloseIcon = icon(<path d="M6 6l12 12M18 6L6 18" />);
+export const ListIcon = icon(<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />);
+export const ClockIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>);
+export const CheckIcon = icon(<path d="M5 13l4 4L19 7" />);
+export const PinIcon = icon(
+  <><path d="M12 21c4-4.5 7-7.8 7-11.2A7 7 0 005 9.8C5 13.2 8 16.5 12 21z" /><circle cx="12" cy="10" r="2.5" /></>,
+);
+export const UserIcon = icon(<><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c0-4 3-6.5 7.5-6.5s7.5 2.5 7.5 6.5" /></>);
+export const ChatIcon = icon(<path d="M4 4h16v13H8.5L4 20.5z" />);
+export const BoxIcon = icon(<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />);
+export const BasketIcon = icon(<path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6" />);
+export const AlertIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16h.01" /></>);
+export const PlusIcon = icon(<path d="M12 6v12M6 12h12" />, 2.5);
+export const MinusIcon = icon(<path d="M6 12h12" />, 2.5);

@@ -1,1 +1,74 @@
 @import "tailwindcss";
+
+/* All style tokens live here, so the look can change in one place. */
+@theme {
+  --color-primary: #1d4f91;
+  --color-primary-tint: #e4edf8;
+  --color-ink: #1c2126;
+  --color-muted: #59626b;
+  --color-line: #dfe3e7;
+  --color-page: #f4f5f7;
+  --color-control: #8a929a;
+  --color-produce: #edf4ea;
+  --color-chat: #dfe7f0;
+  --color-info: #1d4f91;
+  --color-info-bg: #e2ecfa;
+  --color-ready: #17603f;
+  --color-ready-bg: #e3f3ea;
+  --color-waiting: #7a4d00;
+  --color-waiting-bg: #fdf0d5;
+  --color-neutral: #4a525a;
+  --color-neutral-bg: #e9ecef;
+  --color-danger: #a3261b;
+
+  --radius-card: 14px;
+  --radius-button: 12px;
+
+  --font-sans: var(--font-inter), var(--font-khmer), system-ui, sans-serif;
+
+  --animate-open: open 160ms ease-out;
+  --animate-sheet: sheet 200ms ease-out;
+
+  @keyframes open {
+    from { opacity: 0; transform: translateX(24px); }
+  }
+  @keyframes sheet {
+    from { transform: translateY(100%); }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --safe-top: calc(
+    var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) +
+      var(--tg-content-safe-area-inset-top, 0px)
+  );
+  --safe-bottom: calc(
+    var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) +
+      var(--tg-content-safe-area-inset-bottom, 0px)
+  );
+}
+
+@layer base {
+  body {
+    @apply bg-line font-sans text-base text-ink antialiased;
+    overscroll-behavior: none;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
