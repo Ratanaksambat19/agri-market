@@ -103,9 +103,9 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
   return (
     <li>
       <Card className="h-full p-2 pb-2.5">
-        <div className="relative flex h-34 items-end justify-center rounded-[10px] bg-produce">
+        <div className="relative flex h-34 items-start justify-center rounded-[10px] bg-produce">
           <span className={soldOut ? "opacity-40" : undefined}><ProductPicture image={product.image} size="card" /></span>
-          <div className="absolute top-0 right-0">
+          <div className="absolute right-0 bottom-0">
             {soldOut ? (
               <span className="block p-1.5"><Chip tone="neutral">{t("sale.soldOut")}</Chip></span>
             ) : (
