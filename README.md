@@ -20,11 +20,14 @@ pnpm dev                 # http://localhost:3000
 | Command | Does |
 |---|---|
 | `pnpm build` then `pnpm start` | Runs the production version |
-| `pnpm lint` | Checks the code style |
+| `pnpm lint` | Checks the code style, and the rules in `eslint.config.mjs` |
+| `pnpm typecheck` | Checks the types |
 | `pnpm test` | Tests the mock server rules, dates and phone numbers |
 | `pnpm test:e2e` | Builds the app and tests it in a phone-size browser, on port 3100 |
 
-Before the first `pnpm test:e2e`, run `pnpm exec playwright install chromium`.
+These cover every app and package. To run one app, use `pnpm --filter buyer dev`.
+
+Before the first `pnpm test:e2e`, run `pnpm --filter buyer exec playwright install chromium`.
 
 ## Language
 
@@ -32,9 +35,9 @@ The app starts in Khmer. Buyers switch to English in the menu at the top right (
 
 | What | Where |
 |---|---|
-| Khmer text | `src/locales/km.json` |
-| English text | `src/locales/en.json` |
-| Names of goods, provinces and drop-off points, in both languages | `src/lib/api/seed.ts` |
+| Khmer text | `apps/buyer/src/locales/km.json` |
+| English text | `apps/buyer/src/locales/en.json` |
+| Names of goods, provinces and drop-off points, in both languages | `apps/buyer/src/lib/api/seed.ts` |
 
 The text uses [i18next](https://www.i18next.com). To change it, edit the JSON files:
 
@@ -61,7 +64,7 @@ The text uses [i18next](https://www.i18next.com). To change it, edit the JSON fi
 
 **The demo clock** starts at 11:40 today after each reset, then runs normally. If the app is opened more than 3 hours after the last reset, it resets by itself.
 
-**To turn the demo parts off,** set `NEXT_PUBLIC_DEMO` to anything except `true` in `.env`, then build again. This removes the panel, the "Demo" label and the `/demo/*` pages.
+**To turn the demo parts off,** set `NEXT_PUBLIC_DEMO` to anything except `true` in `apps/buyer/.env`, then build again. This removes the panel, the "Demo" label and the `/demo/*` pages.
 
 ## Presenter script (3 minutes)
 
@@ -97,21 +100,21 @@ Before you start, open the demo controls and tap **Reset demo**. Then open `/dem
 
 ## Connect the real backend
 
-Screens only use the hooks in `src/lib/api/hooks.ts`, so they do not need to change.
+Screens only use the hooks in `apps/buyer/src/lib/api/hooks.ts`, so they do not need to change.
 
 | File | What to do |
 |---|---|
-| `src/lib/api/types.ts` | Keep. `BuyerApi` is the contract the backend must meet |
-| `src/lib/api/hooks.ts` | Change `const api = mock.buyerApi` to the real client |
-| `src/lib/api/mock.ts`, `src/lib/api/seed.ts` | Replace with a client that calls the backend. Throw `ApiError` with the same codes |
-| `src/lib/clock.ts` | Make `now()` return the real time |
-| `src/lib/telegram/index.ts` | Send the signed `initData` to the backend. The backend must validate it before trusting who the buyer is |
-| `src/features/payment/PayScreen.tsx` | Show the KHQR code from the payment provider, and open the real banking app link |
-| `src/features/demo/`, `src/app/demo/` | Delete, along with their uses in `AppGate.tsx`, `Providers.tsx` and `Screen.tsx` |
+| `apps/buyer/src/lib/api/types.ts` | Keep. `BuyerApi` is the contract the backend must meet |
+| `apps/buyer/src/lib/api/hooks.ts` | Change `const api = mock.buyerApi` to the real client |
+| `apps/buyer/src/lib/api/mock.ts`, `apps/buyer/src/lib/api/seed.ts` | Replace with a client that calls the backend. Throw `ApiError` with the same codes |
+| `apps/buyer/src/lib/clock.ts` | Make `now()` return the real time |
+| `apps/buyer/src/lib/telegram/index.ts` | Send the signed `initData` to the backend. The backend must validate it before trusting who the buyer is |
+| `apps/buyer/src/features/payment/PayScreen.tsx` | Show the KHQR code from the payment provider, and open the real banking app link |
+| `apps/buyer/src/features/demo/`, `apps/buyer/src/app/demo/` | Delete, along with their uses in `AppGate.tsx`, `Providers.tsx` and `Screen.tsx` |
 
 The mock returns names in the chosen language. The real client should send the language with each request, for example in an `Accept-Language` header.
 
-Colours and shapes are at the top of `src/app/globals.css`.
+Colours and shapes are at the top of `apps/buyer/src/app/globals.css`.
 
 ## Product photos
 
@@ -122,7 +125,7 @@ Colours and shapes are at the top of `src/app/globals.css`.
 | Eggplant | [rawpixel](https://www.rawpixel.com/image/5965683/photo-image-background-public-domain-plant) | CC0 |
 | Pumpkin | [rawpixel](https://www.rawpixel.com/image/5910661/image-background-public-domain-plant) | CC0 |
 
-To change a photo, replace the file in `public/products/`. Use a square picture on a white background.
+To change a photo, replace the file in `apps/buyer/public/products/`. Use a square picture on a white background.
 
 ## Assumptions
 
