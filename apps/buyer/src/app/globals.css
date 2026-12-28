@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Tailwind only looks inside this app. Without these lines it drops the packages' styles. */
+@source "../../../../packages/access";
+@source "../../../../packages/ui";
+
 /* All style tokens live here, so the look can change in one place. */
 @theme {
   --color-primary: #1b6b3a;
