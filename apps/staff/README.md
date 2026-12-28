@@ -1,0 +1,42 @@
+# Staff app
+
+For distributors and drop-off staff. One app, where each person sees only what their permissions allow. Phone size only.
+
+`pnpm dev` at the root starts it on http://localhost:3001, together with the [mock API](../mock-api/README.md). To run it alone, use `pnpm --filter staff dev`.
+
+**Most screens are stubs.** Each one shows the ID of the task that builds it.
+
+## Sign in
+
+With `NEXT_PUBLIC_AUTH=mock` in `.env`, the sign-in page lists the test people. Each browser tab can be someone else. With any other value there is no way to sign in until Keycloak is connected (INT-2), which only changes `src/auth`.
+
+## Where things are
+
+| Folder in `src/` | What |
+|---|---|
+| `app/` | The routes. Each page says which action it needs, or hands over to `shell/` |
+| `shell/` | Signing in, access, tabs, and the routes whose screen depends on a status. Screen tasks do not change it |
+| `features/` | The screens, one folder for each |
+| `queries/` | Every request, one file for each DATA task. `keys.ts` names the saved answers, so one file can refresh another's |
+| `access/` | What each action needs. Import `ActionButton`, `Can` and the others from here |
+| `auth/`, `api/` | Who is signed in, and the connection to the API |
+| `locales/` | Khmer and English text, one file for each feature |
+
+- **Signing in or out starts everything again**: every screen is drawn new, with an empty cache. So a screen never has to clear anything.
+- **After a `401`** the app goes to sign in, and then back to the same page. **After a `403`** it asks for the person's access again.
+
+## Component gallery
+
+`/dev/ui` shows every shared component. A file named `page.dev.tsx` is a page only in development and in the build for the browser tests, never in a production build. Use the same name for a page that tests a hook, such as `src/app/dev/data/items/page.dev.tsx`.
+
+## Browser tests
+
+`pnpm --filter staff test:e2e` builds the app and tests it on port 3101, with its own mock on port 4002. Start a test like this:
+
+```ts
+import { expect, test } from "./fixtures";
+
+test.use({ person: "dropoff-sen-sok", scenario: "day2" });
+```
+
+`e2e/routes.spec.ts` has a table of every page and person. It keeps working when a stub becomes a real screen.
