@@ -7,5 +7,6 @@
   "finishedTitle": "ការបញ្ជាទិញនេះបានបញ្ចប់",
   "finishedText": "កូដទទួលទំនិញនេះប្រើលែងបានហើយ។",
   "viewOrder": "មើលការបញ្ជាទិញ",
-  "openInMaps": "បើកក្នុងផែនទី"
+  "openInMaps": "បើកក្នុងផែនទី",
+  "pointDetails": "{{address}}, {{hours}}"
 }

@@ -17,7 +17,7 @@ interface Props<T> {
   children: (data: T) => ReactNode;
 }
 
-// Reads only the code, because the buyer app still has its own ApiError until FND-9.
+// Reads only the code, so any error that has one works.
 const isNotFound = (error: Error | null) => error !== null && "code" in error && error.code === "NOT_FOUND";
 
 /** Loading, error and data for one query. Old data stays on screen if a refresh fails. */

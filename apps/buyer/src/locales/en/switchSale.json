@@ -1,6 +1,0 @@
-{
-  "title": "Start a new basket?",
-  "text": "Your basket has {{kg}} from **{{sale}}**. An order can only hold goods from one sale.",
-  "finish": "Finish this basket first",
-  "empty": "Empty it and open the other sale"
-}

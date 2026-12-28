@@ -7,5 +7,6 @@
   "finishedTitle": "This order is finished",
   "finishedText": "The pickup code no longer works.",
   "viewOrder": "View order",
-  "openInMaps": "Open in maps"
+  "openInMaps": "Open in maps",
+  "pointDetails": "{{address}}, {{hours}}"
 }

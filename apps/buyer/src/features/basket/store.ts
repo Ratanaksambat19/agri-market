@@ -1,92 +1,74 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
-import type { Sale, SaleProduct } from "@/lib/api/types";
-import { safeStorage } from "@agri/shared";
+import type { BasketChange, BuyerSale, BuyerSaleItem, Kg, PlaceOrderInput, Riel } from "@agri/api";
 
-/** Product id to kg. Products with 0 kg are left out. */
-export type Quantities = Record<string, number>;
+// A simple version for the shell. DATA-9 finishes it: it saves the basket on the phone as "agri-basket-v3",
+// remembers the last changes, and adds the tests. The names and arguments stay the same.
 
-interface Selection {
-  saleNumber: string;
-  quantities: Quantities;
-}
-
-interface BasketState {
-  basket: Selection | null;
-  /** What the buyer is choosing on a sale screen, before "Add to basket". */
-  draft: Selection | null;
-  dropoffPointId: string | null;
-  phone: string;
-  choose: (saleNumber: string, quantities: Quantities) => void;
-  setBasket: (saleNumber: string, quantities: Quantities) => void;
-  /** Moves goods chosen on a sale screen into the basket. */
-  keepDraft: () => void;
-  empty: () => void;
-  setContact: (contact: { dropoffPointId?: string; phone?: string }) => void;
-  reset: () => void;
-}
-
-const initial = { basket: null, draft: null, dropoffPointId: null, phone: "" };
-
-const clean = (quantities: Quantities): Quantities =>
-  Object.fromEntries(Object.entries(quantities).filter(([, kg]) => kg > 0));
-
-export const useBasket = create<BasketState>()(
-  persist(
-    (set) => ({
-      ...initial,
-      choose: (saleNumber, next) =>
-        set((state) => {
-          const quantities = clean(next);
-          const nothingLeft = Object.keys(quantities).length === 0;
-          return {
-            draft: { saleNumber, quantities },
-            // Taking everything out on the sale screen also empties the basket.
-            basket: nothingLeft && state.basket?.saleNumber === saleNumber ? null : state.basket,
-          };
-        }),
-      setBasket: (saleNumber, next) => {
-        const quantities = clean(next);
-        const basket = Object.keys(quantities).length > 0 ? { saleNumber, quantities } : null;
-        set({ basket, draft: null });
-      },
-      keepDraft: () =>
-        set(({ draft }) => (draft && Object.keys(draft.quantities).length > 0 ? { basket: draft, draft: null } : {})),
-      empty: () => set({ basket: null, draft: null }),
-      setContact: (contact) => set(contact),
-      reset: () => set(initial),
-    }),
-    { name: "agri-demo-basket", storage: createJSONStorage(() => safeStorage) },
-  ),
-);
-
-/** Quantities for one sale: the current choice, or what is already in the basket. */
-export function useQuantities(saleNumber: string): Quantities {
-  return useBasket((state) => {
-    if (state.draft?.saleNumber === saleNumber) return state.draft.quantities;
-    if (state.basket?.saleNumber === saleNumber) return state.basket.quantities;
-    return none;
-  });
-}
-const none: Quantities = {};
+/** Sale number, then sale item id, then kg. One basket holds goods from many sales. */
+export type Basket = Record<string, Record<string, Kg>>;
 
 export interface BasketLine {
-  product: SaleProduct;
-  kg: number;
-  amount: number;
+  item: BuyerSaleItem;
+  kg: Kg;
+  amount: Riel;
 }
 
-export function basketLines(sale: Sale, quantities: Quantities) {
-  const lines: BasketLine[] = sale.products.flatMap((product) => {
-    const kg = quantities[product.id] ?? 0;
-    return kg > 0 ? [{ product, kg, amount: kg * product.pricePerKg }] : [];
+/** The goods of one sale. */
+export interface BasketGroup {
+  sale: BuyerSale;
+  lines: BasketLine[];
+  kg: Kg;
+  amount: Riel;
+}
+
+export const useBasket = create<Basket>(() => ({}));
+
+/** 0 removes the item, and the sale when it is empty. */
+export function setKg(saleNumber: string, saleItemId: string, kg: Kg): void {
+  const items = { ...useBasket.getState()[saleNumber], [saleItemId]: kg };
+  if (kg <= 0) delete items[saleItemId];
+  if (Object.keys(items).length === 0) removeSale(saleNumber);
+  else useBasket.setState({ [saleNumber]: items });
+}
+
+export function removeSale(saleNumber: string): void {
+  const basket = { ...useBasket.getState() };
+  delete basket[saleNumber];
+  useBasket.setState(basket, true);
+}
+
+/** What the server says after BASKET_CHANGED. */
+export function applyChanges(changes: BasketChange[]): void {
+  for (const change of changes) {
+    if (change.reason === "SALE_CLOSED") removeSale(change.saleNumber);
+    else setKg(change.saleNumber, change.saleItemId, change.leftKg);
+  }
+}
+
+export const clear = () => useBasket.setState({}, true);
+
+/** One group for each sale in `sales`. A closed sale stays in the list, but not in the totals. */
+export function basketGroups(basket: Basket, sales: BuyerSale[]) {
+  const groups = sales.flatMap((sale): BasketGroup[] => {
+    const lines = sale.items.flatMap((item): BasketLine[] => {
+      const kg = basket[sale.number]?.[item.id] ?? 0;
+      return kg > 0 ? [{ item, kg, amount: kg * item.pricePerKg }] : [];
+    });
+    return lines.length > 0 ? [{ sale, lines, ...total(lines) }] : [];
   });
-  return {
-    lines,
-    totalKg: lines.reduce((sum, line) => sum + line.kg, 0),
-    total: lines.reduce((sum, line) => sum + line.amount, 0),
-  };
+  return { groups, ...total(groups.filter(({ sale }) => sale.isOpen)) };
 }
 
-export const sumKg = (quantities: Quantities) =>
-  Object.values(quantities).reduce((sum, kg) => sum + kg, 0);
+const total = (parts: { kg: Kg; amount: Riel }[]) => ({
+  kg: parts.reduce((sum, part) => sum + part.kg, 0),
+  amount: parts.reduce((sum, part) => sum + part.amount, 0),
+});
+
+export const toOrderInput = (basket: Basket, dropoffPointId: string, phone: string): PlaceOrderInput => ({
+  dropoffPointId,
+  phone,
+  sales: Object.entries(basket).map(([saleNumber, items]) => ({
+    saleNumber,
+    items: Object.entries(items).map(([saleItemId, kg]) => ({ saleItemId, kg })),
+  })),
+});

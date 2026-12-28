@@ -1,0 +1,11 @@
+{
+  "title": "Open sales",
+  "fromProvince": "From {{province}}",
+  "openBasket": "Open basket, {{kg}}",
+  "closes": "Closes {{time}}",
+  "pickup": "Pickup",
+  "available": "Still available",
+  "view": "View goods",
+  "emptyTitle": "No open sales now",
+  "emptyText": "New sales open in the morning. Please come back later."
+}

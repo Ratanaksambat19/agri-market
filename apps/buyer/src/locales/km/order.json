@@ -1,7 +1,5 @@
 {
-  "confirmed": "ការបញ្ជាទិញបានជោគជ័យ",
   "details": "ព័ត៌មានការបញ្ជាទិញ",
-  "received": "បានទទួលប្រាក់",
   "summary": "លេខបញ្ជាទិញ {{number}}, {{kg}}, {{total}}",
   "heading": "លេខបញ្ជាទិញ {{number}}",
   "amounts": "{{kg}}, {{total}}",
@@ -12,5 +10,7 @@
   "botMessages": "បុតនឹងផ្ញើសារទៅអ្នក",
   "checkHere": "សូមមើលទំព័រនេះ",
   "viewOrders": "មើលការបញ្ជាទិញរបស់ខ្ញុំ",
-  "showCode": "បង្ហាញកូដទទួលទំនិញ"
+  "showCode": "បង្ហាញកូដទទួលទំនិញ",
+  "line": "{{product}} {{kg}}",
+  "openInMaps": "បើកក្នុងផែនទី"
 }

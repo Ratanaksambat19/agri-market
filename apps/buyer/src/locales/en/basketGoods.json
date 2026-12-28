@@ -1,0 +1,17 @@
+{
+  "title": "Your basket",
+  "unit": "/kg",
+  "changeQuantity": "Change quantity, {{product}}, {{kg}}",
+  "addOne": "Add 1 kg of {{product}}",
+  "removeOne": "Remove 1 kg of {{product}}",
+  "chosen": "{{product}}, {{kg}} chosen",
+  "removeTitle": "Remove {{product}}?",
+  "removeText": "This takes it out of your basket.",
+  "removeConfirm": "Remove",
+  "removeCancel": "Keep it",
+  "total": "Total",
+  "addMore": "Add more goods",
+  "emptyTitle": "Your basket is empty",
+  "emptyText": "Choose goods from an open sale to start an order.",
+  "seeSales": "See open sales"
+}

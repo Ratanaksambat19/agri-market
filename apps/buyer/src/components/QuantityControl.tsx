@@ -2,9 +2,8 @@
 
 import { useRef } from "react";
 import { MinusIcon, PlusIcon } from "@agri/ui";
+import { formatKg, haptic } from "@agri/shared";
 import { t } from "@/lib/i18n";
-import { formatKg } from "@agri/shared";
-import { hapticTap } from "@/lib/telegram";
 
 // The circle is 28 px, but the button around it is 44 px so it stays easy to tap.
 const tapArea = "group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none";
@@ -26,7 +25,7 @@ export function QuantityControl({ product, kg, max, onChange }: Props) {
   const open = kg > 0;
 
   function change(next: number) {
-    hapticTap();
+    haptic();
     onChange(next);
     // The minus button is about to slide away, so keep keyboard focus here.
     if (next === 0) plus.current?.focus();

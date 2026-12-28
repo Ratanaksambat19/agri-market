@@ -1,7 +1,5 @@
 {
-  "confirmed": "Order confirmed",
   "details": "Order details",
-  "received": "Payment received",
   "summary": "Order {{number}}, {{kg}}, {{total}}",
   "heading": "Order {{number}}",
   "amounts": "{{kg}}, {{total}}",
@@ -12,5 +10,7 @@
   "botMessages": "The bot messages you",
   "checkHere": "Check this page",
   "viewOrders": "View my orders",
-  "showCode": "Show pickup code"
+  "showCode": "Show pickup code",
+  "line": "{{product}}, {{kg}}",
+  "openInMaps": "Open in maps"
 }
