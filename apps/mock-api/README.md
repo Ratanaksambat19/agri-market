@@ -53,7 +53,7 @@ The apps forward `/__mock` with a rewrite. **A production build leaves it out**,
 | `sessions.ts`, `clock.ts` | One set of data and one clock for each session |
 | `photos.ts` | Uploaded photos and the photos of the sample items |
 
-**Changes are not saved yet**, except the buyer's profile and uploaded photos. They return the right answer, and tasks MOCK-1 to MOCK-6 then save them. Each task changes only its own file in `routes/`:
+**Some changes are not saved yet.** They only return the right answer, and tasks MOCK-1 to MOCK-6 save them. The top of each file in `routes/` says what is missing. Each task changes only its own file there, and the shared tests in `src/` stay as they are:
 
 - Change the state, and every other endpoint follows. The views need no change.
 - `closeDueSales` and `closeSale` in `sales.ts`, `arrive` in `deliveries.ts` and `takePayment` in `pickup.ts` are called from other files. Keep their arguments, and fill in what they do.
