@@ -20,9 +20,12 @@ pnpm dev                 # http://localhost:3000
 | Command | Does |
 |---|---|
 | `pnpm build` then `pnpm start` | Runs the production version |
-| `pnpm lint` | Checks the code style |
+| `pnpm lint` | Checks the code style, and the rules in `eslint.config.mjs` |
+| `pnpm typecheck` | Checks the types |
 | `pnpm test` | Tests the mock server rules, dates and phone numbers |
 | `pnpm test:e2e` | Builds the app and tests it in a phone-size browser, on port 3100 |
+
+These cover every app and package. To run one app, use `pnpm --filter buyer dev`.
 
 Before the first `pnpm test:e2e`, run `pnpm --filter buyer exec playwright install chromium`.
 
