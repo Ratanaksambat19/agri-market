@@ -1,17 +1,13 @@
 "use client";
 
-import { GO_BACK } from "@/components/ScreenTransition";
 import Link from "next/link";
-import { ButtonLink } from "@/components/Button";
-import { ListIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { QueryState } from "@/components/QueryState";
+import { ButtonLink, GO_BACK, ListIcon, Message, QueryState } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { useOrders } from "@/lib/api/hooks";
 import type { Order } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import { formatDate, formatKg, formatRiel } from "@/lib/format";
+import { formatDate, formatKg, formatRiel } from "@agri/shared";
 
 const isPast = (order: Order) => order.status === "collected" || order.status === "not_collected";
 
@@ -20,7 +16,7 @@ export function OrdersScreen() {
   return (
     <Screen
       title={t("orders.title")}
-      subtitle={t("miniService")}
+      subtitle={t("app.miniService")}
       back="/sales"
       tab="orders"
     >

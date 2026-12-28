@@ -1,24 +1,27 @@
 "use client";
 
-import { GO_BACK } from "@/components/ScreenTransition";
 import { useParams, useRouter } from "next/navigation";
-import { Button, ButtonLink } from "@/components/Button";
-import { Card } from "@/components/Card";
-import { ClockIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { ProductPicture } from "@/components/ProductPicture";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Chip,
+  ClockIcon,
+  GO_BACK,
+  Message,
+  ProductPicture,
+  QueryState,
+  RichText,
+} from "@agri/ui";
 import { QuantityControl } from "@/components/QuantityControl";
-import { QueryState } from "@/components/QueryState";
-import { RichText } from "@/components/RichText";
+import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
-import { Chip } from "@/components/StatusChip";
 import { basketLines, useBasket, useQuantities, type Quantities } from "@/features/basket/store";
 import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
 import { useOpenSales, useSale } from "@/lib/api/hooks";
 import type { Sale, SaleProduct } from "@/lib/api/types";
-import { daysBetween, useNow } from "@/lib/clock";
+import { daysBetween, formatKg, formatRiel, formatShortDay, formatTime, formatTimeLeft, useNow } from "@agri/shared";
 import { t } from "@/lib/i18n";
-import { formatKg, formatRiel, formatShortDay, formatTime, formatTimeLeft } from "@/lib/format";
 import { SaleCards } from "./SaleCard";
 
 export function SaleScreen() {
@@ -63,8 +66,8 @@ export function SaleScreen() {
   }
 
   return (
-    <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? t("miniService")} back="/sales" bottom={bottom}>
-      <QueryState query={query} notFoundTitle={t("error.saleNotFound")} skeleton={["h-8", "h-51", "h-51"]}>
+    <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? t("app.miniService")} back="/sales" bottom={bottom}>
+      <QueryState query={query} notFound={notFound(t("notFound.sale"))} skeleton={["h-8", "h-51", "h-51"]}>
         {(data) =>
           isOpen ? (
             <>
@@ -104,7 +107,7 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
     <li>
       <Card className="h-full p-2 pb-2.5">
         <div className="relative flex h-34 items-start justify-center rounded-[10px] bg-produce">
-          <span className={soldOut ? "opacity-40" : undefined}><ProductPicture image={product.image} size="card" /></span>
+          <span className={soldOut ? "opacity-40" : undefined}><ProductPicture photoUrl={product.image} size="card" /></span>
           <div className="absolute right-0 bottom-0">
             {soldOut ? (
               <span className="block p-1.5"><Chip tone="neutral">{t("sale.soldOut")}</Chip></span>
@@ -114,7 +117,7 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
           </div>
         </div>
         <h2 className="mt-1.5 leading-[22px] font-semibold">{product.name}</h2>
-        <p className="text-[15px] leading-[22px] font-medium">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
+        <p className="text-[15px] leading-[22px] font-medium">{t("common.pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
         <p className="text-sm text-muted">{t("sale.left", { kg: formatKg(product.leftKg) })}</p>
       </Card>
     </li>

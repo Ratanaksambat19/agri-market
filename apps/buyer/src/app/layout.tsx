@@ -22,7 +22,7 @@ const riel = localFont({
   ],
 });
 
-export const metadata: Metadata = { title: t("appName"), description: t("description") };
+export const metadata: Metadata = { title: t("app.name"), description: t("app.description") };
 
 export const viewport: Viewport = {
   width: "device-width",

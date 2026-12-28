@@ -3,13 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { Card } from "@/components/Card";
+import { Card } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import { PhoneField, PointField } from "@/features/basket/ContactFields";
 import { useBasket } from "@/features/basket/store";
 import { useBuyer } from "@/lib/api/hooks";
 import { t } from "@/lib/i18n";
-import { isValidPhone } from "@/lib/format";
+import { isValidPhone } from "@agri/shared";
 import { safePath } from "@/lib/safePath";
 
 export function ProfileScreen() {
@@ -19,7 +19,7 @@ export function ProfileScreen() {
   const [leftPhone, setLeftPhone] = useState(false);
 
   return (
-    <Screen title={t("profile.title")} subtitle={t("miniService")} back={from}>
+    <Screen title={t("profile.title")} subtitle={t("app.miniService")} back={from}>
       {buyer && (
         <Card className="flex items-center gap-3.5 p-3.5">
           <Avatar buyer={buyer} className="size-16 text-2xl" />

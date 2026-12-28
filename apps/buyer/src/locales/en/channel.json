@@ -1,0 +1,8 @@
+{
+  "subtitle": "Telegram channel",
+  "orderBefore": "Order before **{{time}} today**. Pick up tomorrow in Phnom Penh.",
+  "closed": "**Orders are closed.**",
+  "order": "Order from this sale",
+  "viewClosed": "View this sale",
+  "seeAll": "See all open sales"
+}

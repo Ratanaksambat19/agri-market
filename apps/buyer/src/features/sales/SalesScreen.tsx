@@ -1,8 +1,6 @@
 "use client";
 
-import { ClockIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { QueryState } from "@/components/QueryState";
+import { ClockIcon, Message, QueryState } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import { FloatingBasket } from "@/features/basket/FloatingBasket";
 import { DEMO } from "@/features/demo/config";
@@ -15,7 +13,7 @@ export function SalesScreen() {
   return (
     <Screen
       title={t("sales.title")}
-      subtitle={t("miniService")}
+      subtitle={t("app.miniService")}
       first
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"

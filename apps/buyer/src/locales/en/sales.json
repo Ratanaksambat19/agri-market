@@ -1,0 +1,11 @@
+{
+  "openBasket": "Open basket, {{kg}}",
+  "title": "Open sales",
+  "closes": "Closes {{time}}",
+  "pickup": "Pickup",
+  "available": "Still available",
+  "view": "View goods",
+  "note": "Each order is for one sale. You can place more than one order.",
+  "emptyTitle": "No open sales now",
+  "emptyText": "New sales open in the morning. Please come back later."
+}

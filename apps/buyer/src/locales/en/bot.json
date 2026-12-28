@@ -1,0 +1,12 @@
+{
+  "name": "Community goods bot",
+  "subtitle": "Telegram bot",
+  "paid": "Order {{number}} is paid. We will message you when it is ready for pickup.",
+  "readyTitle": "Ready for pickup",
+  "ready": "{{name}}, order {{number}} from **{{sale}}** is ready at **{{point}}**.",
+  "item": "{{product}} {{kg}}",
+  "showCodeToStaff": "Show your pickup code to the staff.",
+  "showCode": "Show pickup code",
+  "emptyTitle": "No messages yet",
+  "emptyText": "The bot writes to you when an order is paid, and when it is ready."
+}

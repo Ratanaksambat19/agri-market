@@ -1,0 +1,29 @@
+{
+  "sale": {
+    "draft": "Draft",
+    "open": "Open",
+    "closed": "Closed",
+    "packing": "Packing",
+    "on_the_way": "On the way",
+    "arrived": "Arrived",
+    "ready_for_pickup": "Ready for pickup",
+    "completed": "Completed"
+  },
+  "delivery": {
+    "waiting_goods": "Waiting for goods",
+    "packing": "Packing",
+    "on_the_way": "On the way",
+    "arrived": "Arrived",
+    "ready_for_pickup": "Ready for pickup",
+    "finished": "Finished",
+    "skipped": "No orders"
+  },
+  "order": {
+    "ordered": "Ordered",
+    "partly_ready": "Partly ready",
+    "ready_for_pickup": "Ready for pickup",
+    "paid": "Paid",
+    "not_collected": "Not collected",
+    "past": "Past order"
+  }
+}

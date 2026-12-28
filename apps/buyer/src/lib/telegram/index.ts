@@ -1,5 +1,6 @@
 // The only file that touches window.Telegram.
 // Every call checks the version first and carries on quietly when a method is missing.
+import { setHaptics } from "@agri/shared";
 import type { Buyer } from "@/lib/api/types";
 
 interface TelegramUser {
@@ -90,6 +91,8 @@ export function startTelegram(): void {
   // Scrolling down must not collapse the app.
   run("7.7", (app) => app.disableVerticalSwipes?.());
   run("7.10", (app) => app.setBottomBarColor?.("#ffffff"));
+  // Shared components vibrate the phone through haptic().
+  setHaptics((kind) => (kind === "success" ? hapticSuccess() : hapticTap()));
 }
 
 /**

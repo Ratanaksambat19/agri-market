@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { BasketIcon } from "@/components/icons";
-import { formatKg } from "@/lib/format";
+import { BasketIcon } from "@agri/ui";
+import { formatKg } from "@agri/shared";
 import { t } from "@/lib/i18n";
 import { sumKg, useBasket } from "./store";
 

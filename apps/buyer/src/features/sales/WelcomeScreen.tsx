@@ -2,13 +2,9 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
-import { ChatIcon, UserIcon } from "@/components/icons";
-import { ProductPicture } from "@/components/ProductPicture";
+import { Button, Card, ChatIcon, ProductPicture, showToast, UserIcon } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import { usePreload } from "@/components/usePreload";
-import { showToast } from "@/components/Toast";
 import { DEMO } from "@/features/demo/config";
 import { useSignIn } from "@/lib/api/hooks";
 import { t } from "@/lib/i18n";
@@ -39,8 +35,8 @@ export function WelcomeScreen() {
 
   return (
     <Screen
-      title={t("appName")}
-      subtitle={t("miniService")}
+      title={t("app.name")}
+      subtitle={t("app.miniService")}
       first
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"
@@ -53,7 +49,7 @@ export function WelcomeScreen() {
     >
       <div className="mt-11 flex justify-center gap-2.5">
         {["morning-glory", "long-beans", "cucumber"].map((id) => (
-          <ProductPicture key={id} image={`/products/${id}.webp`} size="large" />
+          <ProductPicture key={id} photoUrl={`/products/${id}.webp`} size="large" />
         ))}
       </div>
       <h2 className="mt-4 text-center text-[26px] leading-9 font-bold">{t("welcome.title")}</h2>

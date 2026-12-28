@@ -1,9 +1,7 @@
 "use client";
 
 import { useId, type Ref } from "react";
-import { ChoiceCard } from "@/components/ChoiceCard";
-import { AlertIcon } from "@/components/icons";
-import { QueryState } from "@/components/QueryState";
+import { AlertIcon, ChoiceCard, QueryState } from "@agri/ui";
 import { useDropoffPoints } from "@/lib/api/hooks";
 import { t } from "@/lib/i18n";
 import { useBasket } from "./store";

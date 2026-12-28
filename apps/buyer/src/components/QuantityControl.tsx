@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef } from "react";
+import { MinusIcon, PlusIcon } from "@agri/ui";
 import { t } from "@/lib/i18n";
-import { formatKg } from "@/lib/format";
+import { formatKg } from "@agri/shared";
 import { hapticTap } from "@/lib/telegram";
-import { MinusIcon, PlusIcon } from "./icons";
 
 // The circle is 28 px, but the button around it is 44 px so it stays easy to tap.
 const tapArea = "group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none";

@@ -1,15 +1,9 @@
-import type { ReactNode } from "react";
+import { Chip, type Tone } from "@agri/ui";
 import type { OrderStatus } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
 
-const tones = {
-  info: "bg-info-bg text-info",
-  ready: "bg-ready-bg text-ready",
-  waiting: "bg-waiting-bg text-waiting",
-  neutral: "bg-neutral-bg text-neutral",
-};
-
-const statusTone: Record<OrderStatus, keyof typeof tones> = {
+// The statuses before V3. FND-9 replaces this with StatusChip from @agri/ui.
+const statusTone: Record<OrderStatus, Tone> = {
   pending_payment: "waiting",
   paid: "info",
   packing: "info",
@@ -20,14 +14,6 @@ const statusTone: Record<OrderStatus, keyof typeof tones> = {
   not_collected: "neutral",
 };
 
-export function Chip({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  return (
-    <span className={`inline-block shrink-0 rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold ${tones[tone]}`}>
-      {children}
-    </span>
-  );
-}
-
 export const StatusChip = ({ status }: { status: OrderStatus }) => (
-  <Chip tone={statusTone[status]}>{t(`status.${status}`)}</Chip>
+  <Chip tone={statusTone[status]}>{t(`orderStatus.${status}`)}</Chip>
 );

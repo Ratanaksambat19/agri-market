@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Port 3100, so tests never clash with an app on 3000.
 // Set BASE_URL to test a server that is already running.
 const baseURL = process.env.BASE_URL ?? "http://localhost:3100";
+// The mock API has its own port for the same reason.
+const mockURL = "http://localhost:4001";
 
 export default defineConfig({
   testDir: "e2e",
@@ -19,5 +21,13 @@ export default defineConfig({
   },
   webServer: process.env.BASE_URL
     ? undefined
-    : { command: "pnpm build && pnpm start --port 3100", url: baseURL, timeout: 180_000, env: { NEXT_DIST_DIR: ".next/e2e" } },
+    : [
+        { command: "pnpm --filter mock-api start", url: `${mockURL}/__mock`, env: { PORT: "4001" } },
+        {
+          command: "pnpm build && pnpm start --port 3100",
+          url: baseURL,
+          timeout: 180_000,
+          env: { NEXT_DIST_DIR: ".next/e2e", API_ORIGIN: mockURL, MOCK_CONTROLS: "true" },
+        },
+      ],
 });

@@ -1,18 +1,14 @@
 "use client";
 
-import { GO_BACK } from "@/components/ScreenTransition";
 import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
-import { Button, ButtonLink } from "@/components/Button";
-import { Card, Row } from "@/components/Card";
-import { ClockIcon, PinIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { QueryState } from "@/components/QueryState";
+import { Button, ButtonLink, Card, ClockIcon, GO_BACK, Message, PinIcon, QueryState, Row } from "@agri/ui";
+import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { useOrder } from "@/lib/api/hooks";
 import { t } from "@/lib/i18n";
-import { formatKg } from "@/lib/format";
+import { formatKg } from "@agri/shared";
 import { openLink } from "@/lib/telegram";
 
 export function PickupScreen() {
@@ -23,17 +19,17 @@ export function PickupScreen() {
   return (
     <Screen
       title={t("pickup.title")}
-      subtitle={order?.saleName ?? t("miniService")}
+      subtitle={order?.saleName ?? t("app.miniService")}
       back={`/orders/${number}`}
       bottom={
         order?.pickupToken && (
           <Button variant="secondary" onClick={() => openLink(order.dropoffPoint.mapUrl)}>
-            {t("openInMaps")}
+            {t("pickup.openInMaps")}
           </Button>
         )
       }
     >
-      <QueryState query={query} notFoundTitle={t("error.orderNotFound")} skeleton={["h-96", "h-40"]}>
+      <QueryState query={query} notFound={notFound(t("notFound.order"))} skeleton={["h-96", "h-40"]}>
         {(data) => {
           if (!data.pickupToken) {
             const finished = data.status === "collected" || data.status === "not_collected";

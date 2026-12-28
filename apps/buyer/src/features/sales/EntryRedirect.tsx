@@ -1,8 +1,8 @@
 "use client";
 
-import { NO_SLIDE } from "@/components/ScreenTransition";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { NO_SLIDE } from "@agri/ui";
 import { ScreenSkeleton } from "@/components/Screen";
 import { useBuyer } from "@/lib/api/hooks";
 import { getStartParam } from "@/lib/telegram";

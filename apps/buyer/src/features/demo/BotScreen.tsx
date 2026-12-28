@@ -1,14 +1,10 @@
 "use client";
 
-import { Button, ButtonLink } from "@/components/Button";
-import { ChatIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { QueryState } from "@/components/QueryState";
-import { RichText } from "@/components/RichText";
+import { Button, ButtonLink, ChatIcon, Message, QueryState, RichText } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import type { BotMessage } from "@/lib/api/mock";
 import { t } from "@/lib/i18n";
-import { formatKg, formatWeekdayTime } from "@/lib/format";
+import { formatKg, formatWeekdayTime } from "@agri/shared";
 import { openLink } from "@/lib/telegram";
 import { useBotMessages } from "./hooks";
 import { ScrollToEnd } from "./ScrollToEnd";
@@ -74,7 +70,7 @@ function Ready({ message }: { message: BotMessage }) {
       {order.status === "ready_for_pickup" && (
         <>
           <ButtonLink href={`/orders/${order.number}/pickup`}>{t("bot.showCode")}</ButtonLink>
-          <Button variant="secondary" onClick={() => openLink(order.dropoffPoint.mapUrl)}>{t("openInMaps")}</Button>
+          <Button variant="secondary" onClick={() => openLink(order.dropoffPoint.mapUrl)}>{t("pickup.openInMaps")}</Button>
         </>
       )}
     </>

@@ -1,9 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Button } from "@/components/Button";
-import { Sheet } from "@/components/Sheet";
-import { showToast } from "@/components/Toast";
+import { Button, Sheet, showToast } from "@agri/ui";
 import { useBasket } from "@/features/basket/store";
 import { useOpenSales, useOrder } from "@/lib/api/hooks";
 import { mock } from "@/lib/api/mock";
@@ -17,7 +15,7 @@ const { demoApi } = mock;
 
 async function moveOrder(action: () => Promise<Order | null>) {
   const order = await action();
-  return order ? t("demo.orderMoved", { number: order.number, status: t(`status.${order.status}`) }) : t("demo.noOrder");
+  return order ? t("demo.orderMoved", { number: order.number, status: t(`orderStatus.${order.status}`) }) : t("demo.noOrder");
 }
 
 /** The sale on screen, or the closest match when the screen shows no single sale. */
