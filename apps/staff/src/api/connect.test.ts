@@ -27,7 +27,7 @@ it("signs out after a 401", async () => {
 });
 
 it("keeps the next person signed in when a 401 for the last one comes late", async () => {
-  let answer = (response: Response) => void response;
+  let answer: (response: Response) => void = () => {};
   answers.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
   const late = connect().api.getItems();
   signOut();
