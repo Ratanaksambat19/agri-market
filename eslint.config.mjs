@@ -12,6 +12,10 @@ const apps = readdirSync(`${root}/apps`, { withFileTypes: true })
 const HEX = "/#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\\b/i";
 const HEX_MESSAGE = "Use a colour token, such as bg-primary. Tokens are in the base styles.";
 
+const CLOCK_MESSAGE = "Use now() from @agri/shared. It follows the server's clock.";
+// "new Date()" and "Date()" read the phone's clock too. A later block with this rule replaces it, so repeat CLOCK there.
+const CLOCK = { selector: ':matches(NewExpression, CallExpression)[callee.name="Date"][arguments.length=0]', message: CLOCK_MESSAGE };
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -57,8 +61,9 @@ const eslintConfig = defineConfig([
       ],
       "no-restricted-properties": [
         "error",
-        { object: "Date", property: "now", message: "Use now() from @agri/shared. It follows the server's clock." },
+        { object: "Date", property: "now", message: CLOCK_MESSAGE },
       ],
+      "no-restricted-syntax": ["error", CLOCK],
     },
   },
   {
@@ -66,6 +71,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": [
         "error",
+        CLOCK,
         // themeColor goes into a <meta> tag, where CSS tokens do not work.
         { selector: `:not(Property[key.name="themeColor"]) > Literal[value=${HEX}]`, message: HEX_MESSAGE },
         { selector: `TemplateElement[value.raw=${HEX}]`, message: HEX_MESSAGE },
@@ -76,9 +82,9 @@ const eslintConfig = defineConfig([
   // The one place where each of these is allowed.
   { files: ["packages/api/**"], rules: { "no-restricted-globals": "off" } },
   { files: ["packages/access/**"], rules: { "no-restricted-imports": "off" } },
-  { files: ["packages/shared/**"], rules: { "no-restricted-properties": "off" } },
+  { files: ["packages/shared/**"], rules: { "no-restricted-properties": "off", "no-restricted-syntax": "off" } },
   // The mock is the server, so this is the clock that now() follows.
-  { files: ["apps/mock-api/src/clock.ts"], rules: { "no-restricted-properties": "off" } },
+  { files: ["apps/mock-api/src/clock.ts"], rules: { "no-restricted-properties": "off", "no-restricted-syntax": "off" } },
 
   // Code from before these rules. The named task moves or replaces the file, and removes its line here.
   // FND-9: the hooks move to src/queries, and the payment screen goes away.
@@ -86,7 +92,7 @@ const eslintConfig = defineConfig([
     files: ["apps/buyer/src/lib/api/hooks.ts", "apps/buyer/src/features/demo/hooks.ts"],
     rules: { "no-restricted-imports": "off" },
   },
-  { files: ["apps/buyer/src/features/payment/PayScreen.tsx"], rules: { "no-restricted-syntax": "off" } },
+  { files: ["apps/buyer/src/features/payment/PayScreen.tsx"], rules: { "no-restricted-syntax": ["error", CLOCK] } },
   // FND-9: the browser tests are split. This one times a real wait.
   { files: ["apps/buyer/e2e/details.spec.ts"], rules: { "no-restricted-properties": "off" } },
 ]);
