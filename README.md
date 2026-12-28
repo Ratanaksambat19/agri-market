@@ -10,12 +10,14 @@ The first clickable demo of the buyer side of an agri marketplace. Buyers open i
 
 ## Run it
 
-You need Node.js 20.9 or newer, and pnpm.
+You need Node.js 22.12 or newer, and pnpm.
 
 ```bash
 pnpm install
-pnpm dev                 # http://localhost:3000
+pnpm dev                 # the app on http://localhost:3000, the mock API on port 4000
 ```
+
+To use a phone on the same Wi-Fi, open the "Network" address that `next dev` prints.
 
 | Command | Does |
 |---|---|
@@ -26,6 +28,8 @@ pnpm dev                 # http://localhost:3000
 | `pnpm test:e2e` | Builds the app and tests it in a phone-size browser, on port 3100 |
 
 These cover every app and package. To run one app, use `pnpm --filter buyer dev`.
+
+The [mock API](apps/mock-api/README.md) stands in for the backend. An app sends `/api/v1/*` to it, or to the address in `API_ORIGIN`. The buyer app does not use it yet: its data is still in the browser.
 
 Before the first `pnpm test:e2e`, run `pnpm --filter buyer exec playwright install chromium`.
 

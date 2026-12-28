@@ -77,6 +77,8 @@ const eslintConfig = defineConfig([
   { files: ["packages/api/**"], rules: { "no-restricted-globals": "off" } },
   { files: ["packages/access/**"], rules: { "no-restricted-imports": "off" } },
   { files: ["packages/shared/**"], rules: { "no-restricted-properties": "off" } },
+  // The mock is the server, so this is the clock that now() follows.
+  { files: ["apps/mock-api/src/clock.ts"], rules: { "no-restricted-properties": "off" } },
 
   // Code from before these rules. The named task moves or replaces the file, and removes its line here.
   // FND-9: the hooks move to src/queries, and the payment screen goes away.
