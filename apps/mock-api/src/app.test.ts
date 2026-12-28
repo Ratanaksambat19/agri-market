@@ -54,6 +54,25 @@ describe("test controls", () => {
     expect(await outcome(staff.getItems())).toBe("500 UNKNOWN");
   });
 
+  it("can wait for one request, so a refresh in the background does not use up the failure", async () => {
+    await control("next", { status: 409, code: "CHANGED", method: "PATCH", path: "/api/v1/staff/items/it_1" });
+    expect(await outcome(staff.getItems())).toBe("ok");
+    expect(await outcome(buyer.getMe())).toBe("ok");
+    expect(await outcome(staff.updateItem("it_2", { hidden: true }))).toBe("ok");
+    expect(await outcome(staff.updateItem("it_1", { hidden: true }))).toBe("409 CHANGED");
+    expect(await outcome(staff.updateItem("it_1", { hidden: true }))).toBe("ok");
+  });
+
+  it("can wait for only a path, or only a method", async () => {
+    await control("next", { status: 500, path: "/api/v1/staff/items" });
+    expect(await outcome(staff.getMe())).toBe("ok");
+    // What comes after the "?" does not count.
+    expect(await outcome(staff.getItems({ includeHidden: true }))).toBe("500 UNKNOWN");
+    await control("next", { status: 500, method: "PATCH" });
+    expect(await outcome(staff.getItems())).toBe("ok");
+    expect(await outcome(staff.updateItem("it_1", {}))).toBe("500 UNKNOWN");
+  });
+
   it("slow every answer until the next reset", async () => {
     const time = async () => {
       const start = performance.now();
@@ -72,6 +91,11 @@ describe("test controls", () => {
     ["reset", {}],
     ["next", { status: 200 }],
     ["next", { status: 409, code: "CHANGD" }],
+    // Each of these would never fail anything.
+    ["next", { status: 500, path: "/staff/items" }],
+    ["next", { status: 500, path: "/api/v1/staff/items?includeHidden=true" }],
+    ["next", { status: 500, path: "/api/v1/mock-files/products/pumpkin.webp" }],
+    ["next", { status: 500, method: "patch" }],
     ["delay", { ms: -1 }],
     ["delay", { ms: "slow" }],
   ])("explain a mistake: %s %j", async (path, body) => {
@@ -115,7 +139,8 @@ describe("photos", () => {
 
   it("are refused when they are not what was asked for", async () => {
     expect(await outcome(staff.createUpload({ contentType: "image/svg+xml" as "image/png", size: 9 }))).toBe("400 INVALID_INPUT");
-    expect(await outcome(staff.createUpload({ contentType: "image/png", size: 11 * 1024 * 1024 }))).toBe("400 INVALID_INPUT");
+    expect(await outcome(staff.createUpload({ contentType: "image/png", size: 5 * 1024 * 1024 + 1 }))).toBe("400 INVALID_INPUT");
+    expect(await outcome(staff.createUpload({ contentType: "image/png", size: 5 * 1024 * 1024 }))).toBe("ok");
     const { uploadUrl } = await staff.createUpload({ contentType: "image/png", size: 3 });
     expect(await outcome(uploadFile(uploadUrl, new Blob(["<html>"], { type: "text/html" })))).toBe("400 INVALID_INPUT");
     expect(await outcome(uploadFile("/api/v1/mock-files/photos/unknown", photo))).toBe("404 NOT_FOUND");

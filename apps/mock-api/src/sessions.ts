@@ -3,12 +3,21 @@ import { realNow } from "./clock";
 import { createState, type Scenario } from "./fixtures";
 import type { State } from "./state";
 
+/** One API request fails this way. With a path or a method, it is the next request that has them. */
+export interface PlannedFailure {
+  status: number;
+  code?: ErrorCode;
+  details?: unknown;
+  /** The whole address without the "?" part, such as "/api/v1/staff/items". */
+  path?: string;
+  method?: string;
+}
+
 /** Data for one mock-session cookie. Everyone without the cookie shares one session. */
 export interface Session {
   scenario: Scenario;
   state: State;
-  /** The next API request fails this way, once. */
-  fail: { status: number; code?: ErrorCode; details?: unknown } | null;
+  fail: PlannedFailure | null;
   delay: number;
   usedAt: number;
 }
