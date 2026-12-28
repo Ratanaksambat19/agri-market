@@ -8,7 +8,8 @@ import { Failure } from "./errors";
 
 const PATH = "/api/v1/mock-files/photos";
 const TYPES: readonly string[] = ["image/jpeg", "image/png", "image/webp"] satisfies UploadInput["contentType"][];
-const MAX_SIZE = 10 * 1024 * 1024;
+/** From SRS 12. */
+const MAX_SIZE = 5 * 1024 * 1024;
 /** Enough for a long test run. The oldest go first, so the server never fills its memory. */
 const MAX_PHOTOS = 100;
 
