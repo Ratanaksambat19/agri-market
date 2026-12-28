@@ -1,7 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import type { KeyboardEvent } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useSyncExternalStore, type KeyboardEvent } from "react";
 
 interface Props {
   /** For screen readers. */
@@ -42,10 +42,26 @@ export function SegmentedTabs({ label, value, onChange, tabs }: Props) {
   );
 }
 
+/** The last tab for each path and name. A back button goes to an address without the tab. */
+const lastTabs = new Map<string, string>();
+
+/** Call it when a person signs out without loading the page again, so the next one starts with the first tabs. */
+export const forgetTabs = () => lastTabs.clear();
+
+const noChanges = () => () => {};
+
 /** Keeps the chosen tab in the address, such as ?tab=buyer. The first value is the normal one. */
 export function useTabParam<const T extends string>(name: string, values: readonly [T, ...T[]]) {
   const params = useSearchParams();
-  const value = values.find((each) => each === params.get(name)) ?? values[0];
+  const key = `${usePathname()}?${name}`;
+  const inAddress = values.find((each) => each === params.get(name));
+  // The server remembers no tab, so the first render of a page from the server must not use one either.
+  const last = useSyncExternalStore(noChanges, () => lastTabs.get(key), () => undefined);
+  const value = inAddress ?? values.find((each) => each === last) ?? values[0];
+
+  useEffect(() => {
+    if (inAddress) lastTabs.set(key, inAddress);
+  }, [key, inAddress]);
 
   function choose(next: string) {
     const changed = new URLSearchParams(params);
