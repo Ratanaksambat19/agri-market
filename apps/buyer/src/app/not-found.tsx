@@ -1,9 +1,6 @@
 "use client";
 
-import { GO_BACK } from "@/components/ScreenTransition";
-import { ButtonLink } from "@/components/Button";
-import { AlertIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
+import { AlertIcon, ButtonLink, GO_BACK, Message } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import { t } from "@/lib/i18n";
 

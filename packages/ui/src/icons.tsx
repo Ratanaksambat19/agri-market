@@ -33,5 +33,10 @@ export const ChatIcon = icon(<path d="M4 4h16v13H8.5L4 20.5z" />);
 export const BoxIcon = icon(<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />);
 export const BasketIcon = icon(<path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6" />);
 export const AlertIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16h.01" /></>);
+export const InfoIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5h.01" /></>);
+export const SearchIcon = icon(<><circle cx="11" cy="11" r="7" /><path d="M20.5 20.5L16 16" /></>);
+export const PictureIcon = icon(
+  <><rect x="3" y="4.5" width="18" height="15" rx="2" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M3.5 17.5l5-4.5 3.5 3 3.5-3.5 5 4.5" /></>,
+);
 export const PlusIcon = icon(<path d="M12 6v12M6 12h12" />, 2.5);
 export const MinusIcon = icon(<path d="M6 12h12" />, 2.5);

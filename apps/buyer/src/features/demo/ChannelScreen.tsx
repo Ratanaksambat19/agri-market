@@ -1,10 +1,6 @@
 "use client";
 
-import { ButtonLink } from "@/components/Button";
-import { Row } from "@/components/Card";
-import { ProductPicture } from "@/components/ProductPicture";
-import { QueryState } from "@/components/QueryState";
-import { RichText } from "@/components/RichText";
+import { ButtonLink, ProductPicture, QueryState, RichText, Row } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import type { Sale } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
@@ -36,7 +32,7 @@ function Post({ sale }: { sale: Sale }) {
         <h2 id={`post-${sale.number}`} className="text-lg leading-6 font-bold">{sale.name}</h2>
         <span className="flex gap-[5px]">
           {sale.products.slice(0, 3).map((product) => (
-            <ProductPicture key={product.id} image={product.image} size="small" />
+            <ProductPicture key={product.id} photoUrl={product.image} size="small" />
           ))}
         </span>
       </div>

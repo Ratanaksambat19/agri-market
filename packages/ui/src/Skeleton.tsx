@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n";
+import { t } from "@agri/shared";
 
 /** Grey blocks in the shape of the cards that will replace them. */
 export function Skeleton({ blocks = ["h-52", "h-52"] }: { blocks?: string[] }) {

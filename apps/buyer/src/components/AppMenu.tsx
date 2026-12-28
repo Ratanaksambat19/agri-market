@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { ChoiceCard, MenuIcon, Sheet } from "@agri/ui";
 import { useBuyer } from "@/lib/api/hooks";
 import { t, languages, setLocale, useLocale } from "@/lib/i18n";
 import { showTelegramMenu } from "@/lib/telegram";
 import { Avatar } from "./Avatar";
-import { ChoiceCard } from "./ChoiceCard";
-import { MenuIcon } from "./icons";
-import { Sheet } from "./Sheet";
 
 /** Opens from a burger button, or without one from "Settings" in Telegram's own menu. */
 export function AppMenu({ buttonClassName, signedIn }: { buttonClassName?: string; signedIn: boolean }) {

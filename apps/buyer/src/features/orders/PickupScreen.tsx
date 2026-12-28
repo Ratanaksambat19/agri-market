@@ -1,13 +1,9 @@
 "use client";
 
-import { GO_BACK } from "@/components/ScreenTransition";
 import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
-import { Button, ButtonLink } from "@/components/Button";
-import { Card, Row } from "@/components/Card";
-import { ClockIcon, PinIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { QueryState } from "@/components/QueryState";
+import { Button, ButtonLink, Card, ClockIcon, GO_BACK, Message, PinIcon, QueryState, Row } from "@agri/ui";
+import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { useOrder } from "@/lib/api/hooks";
@@ -33,7 +29,7 @@ export function PickupScreen() {
         )
       }
     >
-      <QueryState query={query} notFoundTitle={t("notFound.order")} skeleton={["h-96", "h-40"]}>
+      <QueryState query={query} notFound={notFound(t("notFound.order"))} skeleton={["h-96", "h-40"]}>
         {(data) => {
           if (!data.pickupToken) {
             const finished = data.status === "collected" || data.status === "not_collected";

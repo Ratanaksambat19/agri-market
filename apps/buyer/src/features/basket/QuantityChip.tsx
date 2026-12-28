@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MinusIcon, PlusIcon } from "@/components/icons";
+import { MinusIcon, PlusIcon } from "@agri/ui";
 import { formatKg } from "@agri/shared";
 import { t } from "@/lib/i18n";
 import { hapticTap } from "@/lib/telegram";

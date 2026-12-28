@@ -1,12 +1,9 @@
 "use client";
 
-import { NO_SLIDE } from "@/components/ScreenTransition";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { ButtonLink } from "@/components/Button";
-import { Card, Row } from "@/components/Card";
-import { CheckIcon, PinIcon } from "@/components/icons";
-import { QueryState } from "@/components/QueryState";
+import { ButtonLink, Card, CheckIcon, NO_SLIDE, PinIcon, QueryState, Row } from "@agri/ui";
+import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { useBuyer, useOrder } from "@/lib/api/hooks";
@@ -45,7 +42,7 @@ export function OrderScreen() {
         )
       }
     >
-      <QueryState query={query} notFoundTitle={t("notFound.order")} skeleton={["h-40", "h-18", "h-60"]}>
+      <QueryState query={query} notFound={notFound(t("notFound.order"))} skeleton={["h-40", "h-18", "h-60"]}>
         {(data) => (
           <>
             {justPaid ? (

@@ -1,24 +1,32 @@
 import Link from "next/link";
-import { t } from "@/lib/i18n";
-import { BasketIcon, ListIcon } from "./icons";
+import type { ComponentType } from "react";
 import { NO_SLIDE } from "./ScreenTransition";
 
-export type Tab = "sales" | "orders";
+export interface TabItem {
+  id: string;
+  href: string;
+  label: string;
+  Icon: ComponentType<{ className?: string }>;
+}
+
+interface Props {
+  /** For screen readers, such as "Main". */
+  label: string;
+  tabs: TabItem[];
+  /** The id of the tab on screen. */
+  current: string;
+}
 
 /** The bottom tabs. They sit side by side, so switching does not slide. */
-export function TabBar({ current }: { current: Tab }) {
-  const tabs = [
-    { tab: "sales", href: "/sales", label: t("tabs.sales"), Icon: BasketIcon },
-    { tab: "orders", href: "/orders", label: t("tabs.orders"), Icon: ListIcon },
-  ];
+export function TabBar({ label, tabs, current }: Props) {
   return (
-    <nav aria-label={t("tabs.label")} className="flex border-t border-line bg-white pb-(--safe-bottom)">
-      {tabs.map(({ tab, href, label, Icon }) => (
+    <nav aria-label={label} className="flex border-t border-line bg-white pb-(--safe-bottom)">
+      {tabs.map(({ id, href, label, Icon }) => (
         <Link
-          key={tab}
+          key={id}
           href={href}
           {...NO_SLIDE}
-          aria-current={tab === current ? "page" : undefined}
+          aria-current={id === current ? "page" : undefined}
           className="group flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-5 font-medium text-muted aria-[current=page]:font-semibold aria-[current=page]:text-primary"
         >
           <span className="rounded-full px-4 py-0.5 group-aria-[current=page]:bg-primary-tint">

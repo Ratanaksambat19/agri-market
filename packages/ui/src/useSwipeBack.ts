@@ -1,6 +1,5 @@
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, type TouchEvent } from "react";
-import { isTelegram } from "@/lib/telegram";
 import { NO_SLIDE } from "./ScreenTransition";
 
 /** Moves smaller than this are taps or the start of a scroll. */
@@ -10,7 +9,7 @@ const FAR = 0.4;
 /** So does a quick flick, in px per ms, of at least FLICK_DISTANCE px. */
 const FLICK_SPEED = 0.6;
 const FLICK_DISTANCE = 80;
-/** Browsers use swipes from the edge for their own back. Telegram does not. */
+/** How close to the left side of the screen counts as the edge. */
 const EDGE = 24;
 
 /** The last screen drawn for each path. Next.js keeps recent ones in the page, but hidden. */
@@ -45,8 +44,12 @@ function drawBelow(path: string): HTMLElement {
   return below;
 }
 
-/** The screen follows the finger to the right, and goes back when it is let go far enough. */
-export function useSwipeBack(back: string | undefined) {
+/**
+ * The screen follows the finger to the right, and goes back when it is let go far enough.
+ * `ignoreEdge` leaves swipes from the edge to the browser, which uses them for its own back.
+ * Turn it off where there is no such swipe, as in Telegram.
+ */
+export function useSwipeBack(back: string | undefined, ignoreEdge = true) {
   const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -80,7 +83,7 @@ export function useSwipeBack(back: string | undefined) {
     if (!back || below.current || event.touches.length > 1) return;
     const { clientX: x, clientY: y } = event.touches[0];
     // Sheets lie on top of the screen, and a drag in a text field moves the cursor.
-    if ((event.target as Element).closest("dialog, input") || (x < EDGE && !isTelegram())) return;
+    if ((event.target as Element).closest("dialog, input, textarea") || (x < EDGE && ignoreEdge)) return;
     drag.current = { startX: x, startY: y, fromX: null, x, time: event.timeStamp, speed: 0 };
   }
 

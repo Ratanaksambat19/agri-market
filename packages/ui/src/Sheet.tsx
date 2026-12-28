@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { t } from "@/lib/i18n";
+import { t } from "@agri/shared";
 import { CloseIcon } from "./icons";
 
 interface Props {

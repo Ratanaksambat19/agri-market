@@ -1,0 +1,81 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { BackLink, HeaderBar, HeaderSlot, HeaderTitle } from "./ScreenHeader";
+import { ScreenTransition } from "./ScreenTransition";
+import { useSwipeBack } from "./useSwipeBack";
+
+type Header =
+  | {
+      title: string;
+      subtitle?: string;
+      backIcon?: "back" | "close";
+      /** One button on the right, 44 px wide. */
+      end?: ReactNode;
+      header?: undefined;
+    }
+  /** Replaces the title and buttons. Then the back button is yours too. */
+  | { header: ReactNode; title?: undefined; subtitle?: undefined; backIcon?: undefined; end?: undefined };
+
+type Props = Header & {
+  /** Where the back button and a swipe to the right go. Leave out for neither. */
+  back?: string;
+  /** False where the edge of the screen is free for our own swipe. See useSwipeBack. */
+  ignoreEdge?: boolean;
+  background?: "bg-page" | "bg-chat";
+  height?: string;
+  /** Buttons that stay below the content. */
+  bottom?: ReactNode;
+  /** Stays above the bottom of the content while it scrolls. Position it with "absolute". */
+  floating?: ReactNode;
+  /** A TabBar, on the main screens. */
+  tabs?: ReactNode;
+  children: ReactNode;
+};
+
+/** One phone screen. Only the middle scrolls: the header, bottom buttons and tabs stay still. */
+export function ScreenLayout({
+  title,
+  subtitle,
+  backIcon,
+  end,
+  header,
+  back,
+  ignoreEdge,
+  background = "bg-page",
+  height = "100dvh",
+  bottom,
+  floating,
+  tabs,
+  children,
+}: Props) {
+  const swipeBack = useSwipeBack(back, ignoreEdge);
+  return (
+    <ScreenTransition>
+      <div {...swipeBack} className={`mx-auto flex max-w-[430px] flex-col ${background}`} style={{ height }}>
+        <header className="box-content h-(--header) shrink-0 border-b border-line bg-white">
+          {header ?? (
+            <HeaderBar>
+              <HeaderSlot>{back && <BackLink href={back} icon={backIcon} />}</HeaderSlot>
+              <HeaderTitle title={title ?? ""} subtitle={subtitle} />
+              <HeaderSlot>{end}</HeaderSlot>
+            </HeaderBar>
+          )}
+        </header>
+        <main
+          // Read by useSwipeBack, because a hidden screen reports no scroll position.
+          onScroll={(event) => event.currentTarget.setAttribute("data-scroll", String(event.currentTarget.scrollTop))}
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${floating ? "pb-22" : bottom || tabs ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
+          {children}
+        </main>
+        {floating && <div className="relative">{floating}</div>}
+        {bottom && (
+          <div className="flex flex-col gap-2.5 border-t border-line bg-white px-4 pt-3 pb-[calc(1.25rem+var(--safe-bottom))]">
+            {bottom}
+          </div>
+        )}
+        {tabs}
+      </div>
+    </ScreenTransition>
+  );
+}
