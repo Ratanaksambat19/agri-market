@@ -4,60 +4,64 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-dependencies:
-  '@tanstack/react-query':
-    specifier: ^5.108.9
-    version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
-  i18next:
-    specifier: ^27.2.16
-    version: 27.2.16(typescript@5.9.3)
-  next:
-    specifier: 16.5.3
-    version: 16.5.3(@babel/core@7.29.21)(@playwright/test@1.66.1)(@types/node@22.20.8)(react-dom@19.3.1)(react@19.3.1)
-  qrcode.react:
-    specifier: ^4.2.0
-    version: 4.2.0(react@19.3.1)
-  react:
-    specifier: 19.3.1
-    version: 19.3.1
-  react-dom:
-    specifier: 19.3.1
-    version: 19.3.1(react@19.3.1)
-  zustand:
-    specifier: ^5.1.1
-    version: 5.1.1(@types/react@19.3.4)(react@19.3.1)
+importers:
 
-devDependencies:
-  '@playwright/test':
-    specifier: ^1.66.1
-    version: 1.66.1
-  '@tailwindcss/turbopack':
-    specifier: 4.3.3
-    version: 4.3.3
-  '@types/node':
-    specifier: ^22.20.8
-    version: 22.20.8
-  '@types/react':
-    specifier: ^19
-    version: 19.3.4
-  '@types/react-dom':
-    specifier: ^19
-    version: 19.3.0(@types/react@19.3.4)
-  eslint:
-    specifier: ^10
-    version: 10.17.0
-  eslint-config-next:
-    specifier: 16.5.3
-    version: 16.5.3(@typescript-eslint/parser@8.77.0)(eslint@10.17.0)(typescript@5.9.3)
-  tailwindcss:
-    specifier: 4.3.3
-    version: 4.3.3
-  typescript:
-    specifier: ^5
-    version: 5.9.3
-  vitest:
-    specifier: ^5.1.2
-    version: 5.1.2(@types/node@22.20.8)(vite@8.4.5)
+  .: {}
+
+  apps/buyer:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: ^5.108.9
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      i18next:
+        specifier: ^27.2.16
+        version: 27.2.16(typescript@5.9.3)
+      next:
+        specifier: 16.5.3
+        version: 16.5.3(@babel/core@7.29.21)(@playwright/test@1.66.1)(@types/node@22.20.8)(react-dom@19.3.1)(react@19.3.1)
+      qrcode.react:
+        specifier: ^4.2.0
+        version: 4.2.0(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      zustand:
+        specifier: ^5.1.1
+        version: 5.1.1(@types/react@19.3.4)(react@19.3.1)
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.66.1
+        version: 1.66.1
+      '@tailwindcss/turbopack':
+        specifier: 4.3.3
+        version: 4.3.3
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.4)
+      eslint:
+        specifier: ^10
+        version: 10.17.0
+      eslint-config-next:
+        specifier: 16.5.3
+        version: 16.5.3(@typescript-eslint/parser@8.77.0)(eslint@10.17.0)(typescript@5.9.3)
+      tailwindcss:
+        specifier: 4.3.3
+        version: 4.3.3
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.5)
 
 packages:
 
