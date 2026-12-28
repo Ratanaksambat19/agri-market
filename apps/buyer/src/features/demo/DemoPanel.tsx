@@ -17,7 +17,7 @@ const { demoApi } = mock;
 
 async function moveOrder(action: () => Promise<Order | null>) {
   const order = await action();
-  return order ? t("demo.orderMoved", { number: order.number, status: t(`status.${order.status}`) }) : t("demo.noOrder");
+  return order ? t("demo.orderMoved", { number: order.number, status: t(`orderStatus.${order.status}`) }) : t("demo.noOrder");
 }
 
 /** The sale on screen, or the closest match when the screen shows no single sale. */

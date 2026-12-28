@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MinusIcon, PlusIcon } from "@/components/icons";
-import { formatKg } from "@/lib/format";
+import { formatKg } from "@agri/shared";
 import { t } from "@/lib/i18n";
 import { hapticTap } from "@/lib/telegram";
 

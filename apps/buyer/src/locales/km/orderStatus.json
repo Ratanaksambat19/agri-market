@@ -1,0 +1,10 @@
+{
+  "pending_payment": "រង់ចាំបង់ប្រាក់",
+  "expired": "ផុតកំណត់",
+  "paid": "បានបង់ប្រាក់",
+  "packing": "កំពុងវេចខ្ចប់",
+  "on_the_way": "កំពុងដឹកមក",
+  "ready_for_pickup": "អាចមកយកបាន",
+  "collected": "បានមកយក",
+  "not_collected": "មិនបានមកយក"
+}

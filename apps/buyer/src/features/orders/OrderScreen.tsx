@@ -11,9 +11,8 @@ import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { useBuyer, useOrder } from "@/lib/api/hooks";
 import type { Order, OrderStatus } from "@/lib/api/types";
-import { atTime, useNow } from "@/lib/clock";
+import { atTime, formatKg, formatLongDay, formatRelativeDay, formatRiel, formatTime, useNow } from "@agri/shared";
 import { t } from "@/lib/i18n";
-import { formatKg, formatLongDay, formatRelativeDay, formatRiel, formatTime } from "@/lib/format";
 
 export function OrderScreen() {
   const { number } = useParams<{ number: string }>();
@@ -30,7 +29,7 @@ export function OrderScreen() {
   return (
     <Screen
       title={justPaid ? t("order.confirmed") : t("order.details")}
-      subtitle={order?.saleName ?? t("miniService")}
+      subtitle={order?.saleName ?? t("app.miniService")}
       back={justPaid ? "/sales" : "/orders"}
       backIcon={justPaid ? "close" : "back"}
       bottom={
@@ -46,7 +45,7 @@ export function OrderScreen() {
         )
       }
     >
-      <QueryState query={query} notFoundTitle={t("error.orderNotFound")} skeleton={["h-40", "h-18", "h-60"]}>
+      <QueryState query={query} notFoundTitle={t("notFound.order")} skeleton={["h-40", "h-18", "h-60"]}>
         {(data) => (
           <>
             {justPaid ? (
@@ -134,7 +133,7 @@ function Progress({ order }: { order: Order }) {
               </span>
               <div>
                 <p className={done ? "leading-6 font-semibold" : "leading-6 font-medium text-muted"}>
-                  {t(`status.${step}`)}
+                  {t(`orderStatus.${step}`)}
                   <span className="sr-only"> ({done ? t("order.done") : t("order.notDone")})</span>
                 </p>
                 <p className="text-sm leading-[19px] text-muted">{times[step]}</p>

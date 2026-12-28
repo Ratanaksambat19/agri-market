@@ -8,14 +8,14 @@ import { RichText } from "@/components/RichText";
 import { Screen } from "@/components/Screen";
 import type { Sale } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import { formatKg, formatRiel, formatTime } from "@/lib/format";
+import { formatKg, formatRiel, formatTime } from "@agri/shared";
 import { useChannelPosts } from "./hooks";
 import { ScrollToEnd } from "./ScrollToEnd";
 
 export function ChannelScreen() {
   const posts = useChannelPosts();
   return (
-    <Screen title={t("appName")} subtitle={t("channel.subtitle")} variant="chat" back="/">
+    <Screen title={t("app.name")} subtitle={t("channel.subtitle")} variant="chat" back="/">
       <QueryState query={posts} skeleton={["h-66", "h-85"]}>
         {(data) => (
           <div className="flex flex-col gap-2.5">
@@ -40,12 +40,12 @@ function Post({ sale }: { sale: Sale }) {
           ))}
         </span>
       </div>
-      <p className="mt-1.5 text-[15px] text-muted">{t("fromProvince", { province: sale.province })}</p>
+      <p className="mt-1.5 text-[15px] text-muted">{t("sale.fromProvince", { province: sale.province })}</p>
       <div className="mt-1 flex flex-col text-[15px] leading-[25px]">
         {sale.products.map((product) => (
           <Row
             key={product.id}
-            label={t("basket.line", { product: product.name, kg: t("pricePerKg", { price: formatRiel(product.pricePerKg) }) })}
+            label={t("basket.line", { product: product.name, kg: t("common.pricePerKg", { price: formatRiel(product.pricePerKg) }) })}
             value={formatKg(product.offeredKg)}
           />
         ))}

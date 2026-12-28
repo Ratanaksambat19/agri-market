@@ -1,62 +1,69 @@
-import { useEffect, useState } from "react";
-import { safeStorage } from "./storage";
-
-// The demo clock. Every date and countdown uses now(), never Date.now().
-const KEY = "agri-demo-clock";
-const MINUTE = 60_000;
+// The server's clock. Every date and countdown uses now(), never Date.now(),
+// so closing times are right on a phone with the wrong time.
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 const DAY = 24 * 60 * MINUTE;
 // Cambodia is UTC+7 all year, with no daylight saving.
 const PHNOM_PENH_OFFSET = 7 * 60 * MINUTE;
-const STALE_AFTER = 3 * 60 * MINUTE;
 
-interface ClockState {
-  offset: number;
-  resetAt: number;
+/** Epoch milliseconds, or the API's text: "2026-12-28T08:00:00Z", or the Cambodia date "2026-12-28". */
+export type Time = number | string;
+
+/** Epoch milliseconds. A date without a time is the start of that day in Phnom Penh. */
+export function toMs(time: Time): number {
+  if (typeof time === "number") return time;
+  return Date.parse(/^\d{4}-\d\d-\d\d$/.test(time) ? `${time}T00:00:00+07:00` : time);
 }
 
 /** Time on a Phnom Penh day: atTime(now, 1, 15) is 15:00 tomorrow. */
-export function atTime(ms: number, dayOffset: number, hours = 0, minutes = 0): number {
-  const dayStart = Math.floor((ms + PHNOM_PENH_OFFSET) / DAY) * DAY - PHNOM_PENH_OFFSET;
+export function atTime(time: Time, dayOffset: number, hours = 0, minutes = 0): number {
+  const dayStart = Math.floor((toMs(time) + PHNOM_PENH_OFFSET) / DAY) * DAY - PHNOM_PENH_OFFSET;
   return dayStart + dayOffset * DAY + (hours * 60 + minutes) * MINUTE;
 }
 
 /** Whole days from a to b, in Phnom Penh. */
-export function daysBetween(a: number, b: number): number {
+export function daysBetween(a: Time, b: Time): number {
   return Math.round((atTime(b, 0) - atTime(a, 0)) / DAY);
 }
 
-function read(): ClockState | null {
-  try {
-    const value = JSON.parse(safeStorage.getItem(KEY) ?? "null") as ClockState | null;
-    return typeof value?.offset === "number" && typeof value.resetAt === "number" ? value : null;
-  } catch {
-    return null;
-  }
+/** Server time minus phone time. */
+let offset = 0;
+
+export const now = () => Date.now() + offset;
+
+/** The API client calls this with X-Server-Time from every answer. */
+export function setServerTime(iso: string): void {
+  const server = Date.parse(iso);
+  if (Number.isNaN(server)) return; // A broken header must not break every date.
+  offset = server - Date.now();
+  tick();
 }
 
-export function now(): number {
-  return Date.now() + (read()?.offset ?? 0);
+// One timer for all of useNow(). It only runs while a screen listens.
+const listeners = new Set<() => void>();
+let timer: ReturnType<typeof setInterval> | undefined;
+let ticked = 0;
+
+function tick(): void {
+  ticked = now();
+  listeners.forEach((listener) => listener());
 }
 
-/** Sets the clock to 11:40 today. */
-export function resetClock(): void {
-  const real = Date.now();
-  const state: ClockState = { offset: atTime(real, 0, 11, 40) - real, resetAt: real };
-  safeStorage.setItem(KEY, JSON.stringify(state));
+/** Calls the listener every second, and when the server's time arrives. Returns a function that stops it. */
+export function onTick(listener: () => void): () => void {
+  listeners.add(listener);
+  timer ??= setInterval(tick, SECOND);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size > 0) return;
+    clearInterval(timer);
+    timer = undefined;
+  };
 }
 
-export function isClockStale(): boolean {
-  const state = read();
-  return !state || Math.abs(Date.now() - state.resetAt) > STALE_AFTER;
-}
-
-/** The time, rounded down to `step`. The screen is only drawn again when that changes. */
-export function useNow(step = 1): number {
-  const read = () => Math.floor(now() / step) * step;
-  const [time, setTime] = useState(read);
-  useEffect(() => {
-    const timer = setInterval(() => setTime(Math.floor(now() / step) * step), 1000);
-    return () => clearInterval(timer);
-  }, [step]);
-  return time;
+/** The time of the last tick. React needs a value that stays the same between ticks. */
+export function lastTick(): number {
+  // No timer ran before the first screen listened, or while the phone was asleep.
+  if (Math.abs(now() - ticked) > SECOND) ticked = now();
+  return ticked;
 }

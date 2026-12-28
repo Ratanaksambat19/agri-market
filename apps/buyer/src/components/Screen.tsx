@@ -73,7 +73,7 @@ export function Screen({
         <span className="truncate">{subtitle}</span>
         {DEMO && (
           <span className="rounded-full bg-neutral-bg px-1.5 text-[11px] leading-4 font-semibold text-neutral">
-            {t("demoLabel")}
+            {t("demo.label")}
           </span>
         )}
       </p>
@@ -103,7 +103,7 @@ export function Screen({
                     <Link
                       href={back}
                       {...GO_BACK}
-                      aria-label={backIcon === "back" ? t("back") : t("close")}
+                      aria-label={backIcon === "back" ? t("common.back") : t("common.close")}
                       className={iconButton}
                     >
                       {backIcon === "back" ? <BackIcon /> : <CloseIcon />}

@@ -69,7 +69,7 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
           {drawer && (
             <button
               type="button"
-              aria-label={t("close")}
+              aria-label={t("common.close")}
               onClick={onClose}
               className="-mr-2 flex size-11 items-center justify-center rounded-button text-muted"
             >

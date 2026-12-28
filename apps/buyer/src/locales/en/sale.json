@@ -1,0 +1,18 @@
+{
+  "fromProvince": "From {{province}}",
+  "closesAt": "Orders close at **{{time}}**",
+  "left": "{{kg}} left",
+  "soldOut": "Sold out",
+  "addOne": "Add 1 kg of {{product}}",
+  "removeOne": "Remove 1 kg of {{product}}",
+  "chosen": "{{product}}, {{kg}} chosen",
+  "choose": "Choose goods",
+  "add": "Add to basket, {{kg}}, {{total}}",
+  "closedTitle": "This sale is closed",
+  "closedToday": "Orders closed at {{time}}. Other sales are still open.",
+  "closedEarlier": "Orders closed on {{day}} at {{time}}. Other sales are still open.",
+  "closedTodayNoOthers": "Orders closed at {{time}}. No other sales are open now.",
+  "closedEarlierNoOthers": "Orders closed on {{day}} at {{time}}. No other sales are open now.",
+  "seeAll": "See all open sales",
+  "viewOrders": "View my orders"
+}

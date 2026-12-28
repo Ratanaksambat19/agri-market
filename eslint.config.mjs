@@ -79,8 +79,6 @@ const eslintConfig = defineConfig([
   { files: ["packages/shared/**"], rules: { "no-restricted-properties": "off" } },
 
   // Code from before these rules. The named task moves or replaces the file, and removes its line here.
-  // FND-5: the clock moves to packages/shared.
-  { files: ["apps/buyer/src/lib/clock.ts"], rules: { "no-restricted-properties": "off" } },
   // FND-9: the hooks move to src/queries, and the payment screen goes away.
   {
     files: ["apps/buyer/src/lib/api/hooks.ts", "apps/buyer/src/features/demo/hooks.ts"],

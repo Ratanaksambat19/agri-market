@@ -1,41 +1,43 @@
-import { daysBetween } from "./clock";
-import { t } from "./i18n";
+import { daysBetween, toMs, type Time } from "./clock";
+import { dateNames, t } from "./i18n";
+
+// Dates and times take epoch milliseconds or the API's text, such as "2026-12-28T08:00:00Z" or "2026-12-28".
 
 const timeZone = "Asia/Phnom_Penh";
 
 export const formatRiel = (riel: number) => `${riel.toLocaleString("en-US")} ៛`;
-export const formatKg = (kg: number) => t("kg", { kg });
+export const formatKg = (kg: number) => t("common.kg", { kg });
 
-export const formatTime = (ms: number) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(ms);
+export const formatTime = (time: Time) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(toMs(time));
 
-// Cambodia is UTC+7 all year. Weekday and month names come from src/locales,
+// Cambodia is UTC+7 all year. Weekday and month names come from the language files,
 // because not every phone has Khmer date names.
-function dateParts(ms: number, weekdays: "date.weekdays" | "date.weekdaysShort" = "date.weekdaysShort") {
-  const local = new Date(ms + 7 * 60 * 60_000);
+function dateParts(time: Time, weekdays: "weekdays" | "weekdaysShort" = "weekdaysShort") {
+  const local = new Date(toMs(time) + 7 * 60 * 60_000);
   return {
-    weekday: t(weekdays, { returnObjects: true })[local.getUTCDay()],
+    weekday: dateNames(weekdays)[local.getUTCDay()],
     day: local.getUTCDate(),
-    month: t("date.months", { returnObjects: true })[local.getUTCMonth()],
+    month: dateNames("months")[local.getUTCMonth()],
   };
 }
 
 /** 24 December */
-export const formatDate = (ms: number) => t("date.dayMonth", dateParts(ms));
+export const formatDate = (time: Time) => t("date.dayMonth", dateParts(time));
 /** Thu 24 December */
-export const formatShortDay = (ms: number) => t("date.short", dateParts(ms));
+export const formatShortDay = (time: Time) => t("date.short", dateParts(time));
 /** Thursday 24 December */
-export const formatLongDay = (ms: number) => t("date.long", dateParts(ms, "date.weekdays"));
+export const formatLongDay = (time: Time) => t("date.long", dateParts(time, "weekdays"));
 /** Thu 14:00 */
-export const formatWeekdayTime = (ms: number) => t("date.weekdayTime", { ...dateParts(ms), time: formatTime(ms) });
+export const formatWeekdayTime = (time: Time) => t("date.weekdayTime", { ...dateParts(time), time: formatTime(time) });
 
 /** Today, Tomorrow, Yesterday or a date. */
-export function formatRelativeDay(ms: number, now: number): string {
-  const days = daysBetween(now, ms);
+export function formatRelativeDay(time: Time, now: Time): string {
+  const days = daysBetween(now, time);
   if (days === 0) return t("time.today");
   if (days === 1) return t("time.tomorrow");
   if (days === -1) return t("time.yesterday");
-  return formatShortDay(ms);
+  return formatShortDay(time);
 }
 
 /** 3 h 20 min left. Rounds up, so the last minute still reads 1 min. */

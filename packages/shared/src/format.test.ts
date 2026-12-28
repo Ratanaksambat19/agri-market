@@ -1,7 +1,18 @@
 import { beforeEach, expect, it } from "vitest";
 import { atTime } from "./clock";
 import { setLocale } from "./i18n";
-import { formatCountdown, formatKg, formatLongDay, formatRiel, formatShortDay, formatTime, formatTimeLeft, isValidPhone } from "./format";
+import {
+  formatCountdown,
+  formatDate,
+  formatKg,
+  formatLongDay,
+  formatRelativeDay,
+  formatRiel,
+  formatShortDay,
+  formatTime,
+  formatTimeLeft,
+  isValidPhone,
+} from "./format";
 
 beforeEach(() => setLocale("en"));
 
@@ -12,6 +23,13 @@ it("uses Phnom Penh days and times", () => {
   expect(formatTime(atTime(late, 0, 11, 40))).toBe("11:40");
   expect(formatShortDay(atTime(late, 0))).toBe("Thu 24 December");
   expect(formatLongDay(atTime(late, 1))).toBe("Friday 25 December");
+});
+
+it("takes the API's times and dates", () => {
+  expect(formatTime("2026-12-28T08:00:00Z")).toBe("15:00");
+  expect(formatLongDay("2026-12-28T18:30:00Z")).toBe("Tuesday 29 December");
+  expect(formatDate("2026-12-29")).toBe("29 December");
+  expect(formatRelativeDay("2026-12-29", "2026-12-28T04:40:00Z")).toBe("Tomorrow");
 });
 
 it("formats money and time left", () => {

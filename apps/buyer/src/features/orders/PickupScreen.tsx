@@ -12,7 +12,7 @@ import { Screen } from "@/components/Screen";
 import { StatusChip } from "@/components/StatusChip";
 import { useOrder } from "@/lib/api/hooks";
 import { t } from "@/lib/i18n";
-import { formatKg } from "@/lib/format";
+import { formatKg } from "@agri/shared";
 import { openLink } from "@/lib/telegram";
 
 export function PickupScreen() {
@@ -23,17 +23,17 @@ export function PickupScreen() {
   return (
     <Screen
       title={t("pickup.title")}
-      subtitle={order?.saleName ?? t("miniService")}
+      subtitle={order?.saleName ?? t("app.miniService")}
       back={`/orders/${number}`}
       bottom={
         order?.pickupToken && (
           <Button variant="secondary" onClick={() => openLink(order.dropoffPoint.mapUrl)}>
-            {t("openInMaps")}
+            {t("pickup.openInMaps")}
           </Button>
         )
       }
     >
-      <QueryState query={query} notFoundTitle={t("error.orderNotFound")} skeleton={["h-96", "h-40"]}>
+      <QueryState query={query} notFoundTitle={t("notFound.order")} skeleton={["h-96", "h-40"]}>
         {(data) => {
           if (!data.pickupToken) {
             const finished = data.status === "collected" || data.status === "not_collected";

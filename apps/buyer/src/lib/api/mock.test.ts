@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { atTime } from "../clock";
+import { atTime } from "@agri/shared";
 import { createMock, moveOrder } from "./mock";
 import type { CreateOrderInput, OrderStatus } from "./types";
 

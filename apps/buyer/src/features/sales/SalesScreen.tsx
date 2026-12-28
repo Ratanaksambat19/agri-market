@@ -15,7 +15,7 @@ export function SalesScreen() {
   return (
     <Screen
       title={t("sales.title")}
-      subtitle={t("miniService")}
+      subtitle={t("app.miniService")}
       first
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"
