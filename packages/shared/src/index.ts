@@ -1,5 +1,6 @@
 export { atTime, daysBetween, now, setServerTime, toMs, type Time } from "./clock";
 export * from "./format";
+export { haptic, setHaptics, type Haptic } from "./haptics";
 export {
   createI18n,
   getLocale,
