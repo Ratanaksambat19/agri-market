@@ -1,5 +1,18 @@
 import type { CDPSession } from "@playwright/test";
-import { button, choose, chooseFiveKg, expect, openPanel, openSale, pressInTelegram, signIn, telegramApp, telegramCalls, test } from "./fixtures";
+import {
+  button,
+  choose,
+  chooseFiveKg,
+  expect,
+  fillSampleBasket,
+  openPanel,
+  openSale,
+  pressInTelegram,
+  signIn,
+  telegramApp,
+  telegramCalls,
+  test,
+} from "./fixtures";
 
 // What every screen shares: tabs, menu, language, scrolling, swipes and Telegram. transitions.spec.ts has the slides.
 
@@ -41,6 +54,17 @@ test("the menu slides in from the right edge", async ({ page }) => {
   expect(positions[0]).toBeGreaterThan(width * 0.8);
   expect(positions).toEqual([...positions].sort((a, b) => b - a)); // Only ever moves left.
   expect(positions.at(-1)).toBeCloseTo(width * 0.2, 0);
+});
+
+test("the basket shows goods from two sales above the order form", async ({ page }) => {
+  await fillSampleBasket(page);
+  const top = async (name: string) => (await page.getByRole("main").getByRole("heading", { name }).boundingBox())!.y;
+  await expect(page.getByRole("heading", { name: "Where will you pick up?" })).toBeVisible();
+  expect(await top("Mixed vegetables")).toBeLessThan(await top("Cucumber and pumpkin"));
+  expect(await top("Cucumber and pumpkin")).toBeLessThan(await top("Where will you pick up?"));
+  // The button belongs to the form, but it stays below the content.
+  await expect(page.getByRole("main").getByRole("button", { name: "Order 22,300 ៛" })).toHaveCount(0);
+  await expect(button(page, "Order 22,300 ៛")).toBeVisible();
 });
 
 test("a long press on the title opens the demo panel", async ({ page }) => {

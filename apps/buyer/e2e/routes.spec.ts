@@ -1,5 +1,5 @@
 import { globSync } from "node:fs";
-import { expect, test } from "./fixtures";
+import { button, expect, test } from "./fixtures";
 
 // Every route of the app, with something only that screen shows.
 // A new route needs a line here. The next test reports one without.
@@ -27,6 +27,37 @@ for (const [route, { open, title, shows }] of Object.entries(routes)) {
       await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
       await expect(page.getByText(shows, { exact: typeof shows === "string" }).filter({ visible: true }).first()).toBeVisible();
       await expect(page).toHaveURL(open);
+    });
+  });
+}
+
+// A screen with data shows a skeleton first, and can try again after an error.
+for (const [address, request] of [
+  ["/sales", "/buyer/sales"],
+  ["/sales/SO-0031", "/buyer/sales/SO-0031"],
+  ["/orders", "/buyer/orders"],
+  ["/orders/0147", "/buyer/orders/0147"],
+  ["/orders/0147/pickup", "/buyer/orders/0147/pickup-code"],
+]) {
+  test.describe(address, () => {
+    test.use({ expectedProblem: /403/ });
+    test("shows that it is loading, and an error", async ({ page }) => {
+      let answer = () => {};
+      const asked = new Promise<void>((resolve) => { answer = resolve; });
+      // The lists load early, and then a screen has its data at once. So they fail here too.
+      await page.route(/\/api\/v1\/buyer\/(sales|orders)$/, (route) => route.fulfill({ status: 403, json: { code: "FORBIDDEN" } }));
+      await page.route(`**/api/v1${request}`, async (route) => {
+        await asked;
+        await route.fulfill({ status: 403, json: { code: "FORBIDDEN" } });
+      });
+      await page.goto(address);
+      await expect(page.getByText("Loading")).toBeAttached();
+      answer();
+      await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+      await page.unrouteAll();
+      await button(page, "Try again").click();
+      await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
+      await expect(page.getByText("Loading")).toHaveCount(0);
     });
   });
 }
