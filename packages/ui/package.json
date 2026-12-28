@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./gallery": "./gallery/index.ts",
     "./styles/*.css": "./src/styles/*.css"
   },
   "scripts": {
