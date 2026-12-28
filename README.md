@@ -35,15 +35,15 @@ The app starts in Khmer. Buyers switch to English in the menu at the top right (
 
 | What | Where |
 |---|---|
-| Khmer text | `apps/buyer/src/locales/km.json` |
-| English text | `apps/buyer/src/locales/en.json` |
+| Khmer and English text, one file for each feature | `apps/buyer/src/locales/km`, `apps/buyer/src/locales/en` |
+| Words both apps use, such as days, months and status names | `packages/shared/locales` |
 | Names of goods, provinces and drop-off points, in both languages | `apps/buyer/src/lib/api/seed.ts` |
 
 The text uses [i18next](https://www.i18next.com). To change it, edit the JSON files:
 
 - Keep the names in double braces, such as `{{kg}}`. The app fills them in.
 - Text between `**` is shown in bold.
-- Both files need the same keys. `pnpm test` reports any that are missing.
+- Both languages need the same files and keys. `pnpm test` names the file and the key when one is missing.
 
 **The Khmer text needs a review by a native speaker** before real buyers see it.
 
@@ -107,7 +107,7 @@ Screens only use the hooks in `apps/buyer/src/lib/api/hooks.ts`, so they do not 
 | `apps/buyer/src/lib/api/types.ts` | Keep. `BuyerApi` is the contract the backend must meet |
 | `apps/buyer/src/lib/api/hooks.ts` | Change `const api = mock.buyerApi` to the real client |
 | `apps/buyer/src/lib/api/mock.ts`, `apps/buyer/src/lib/api/seed.ts` | Replace with a client that calls the backend. Throw `ApiError` with the same codes |
-| `apps/buyer/src/lib/clock.ts` | Make `now()` return the real time |
+| `apps/buyer/src/features/demo/clock.ts` | Remove. `now()` follows the server once the API client passes `X-Server-Time` to `setServerTime()` |
 | `apps/buyer/src/lib/telegram/index.ts` | Send the signed `initData` to the backend. The backend must validate it before trusting who the buyer is |
 | `apps/buyer/src/features/payment/PayScreen.tsx` | Show the KHQR code from the payment provider, and open the real banking app link |
 | `apps/buyer/src/features/demo/`, `apps/buyer/src/app/demo/` | Delete, along with their uses in `AppGate.tsx`, `Providers.tsx` and `Screen.tsx` |
