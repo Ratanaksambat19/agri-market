@@ -42,9 +42,50 @@ flowchart LR
 
 1. Take any task from the current wave on the [task board](#11-task-board).
 2. Read the task, then sections 2, 3 and 4 once.
-3. Create a branch named after the task, such as `staff-4-create-items`.
-4. Change only the files under **Own**. If you need a change elsewhere, ask for it in the pull request. Do not make it yourself.
+3. Create the branch named in the task.
+4. Change only the files under **Own**. If you need a change elsewhere, ask for it in your hand-over message. Do not make it yourself.
 5. Check your work against **Done when** and the [definition of done](#24-definition-of-done).
+6. Push the branch and send the reviewer its **Create PR** link. See below.
+
+### Branches and pull requests
+
+**One task is one branch and one pull request.** The developer pushes the branch. Sambat reviews it, creates the pull request and merges it.
+
+| Step | Who | What |
+|---|---|---|
+| 1 | Developer | Start from the newest `main` and create the task's branch |
+| 2 | Developer | Commit often, with the task ID first: `STAFF-4: add closing time` |
+| 3 | Developer | When finished, bring in the newest `main` and run the checks again |
+| 4 | Developer | Push, wait for the checks to pass, and send the hand-over message |
+| 5 | Sambat | Open the link, read the changes, and create the pull request |
+| 6 | Sambat | Ask for changes in the pull request, or squash and merge. Then tick the task and delete the branch |
+
+```bash
+# Start
+git switch main && git pull
+git switch -c staff-4-create-details
+
+# Finish
+git fetch origin && git merge origin/main
+pnpm lint && pnpm test
+git push -u origin staff-4-create-details
+```
+
+**Hand-over message**, which Sambat can paste into the pull request:
+
+```
+STAFF-4: Create a sale, step 2: details
+Create PR: (link from the task board)
+Screens: canvas next to the app, at 390 px
+Tested as: distributor, viewer
+Phone used: iPhone 14, Safari
+Changes needed outside my files: none
+```
+
+- Never push to `main`, and never put two tasks in one branch.
+- Do not start from another person's unfinished branch. Everything a task needs is already in `main`.
+- After changes are asked for, push to the same branch. The pull request updates by itself.
+- If fixing something needs a new branch after merging, add `-fix` to the name, such as `staff-4-create-details-fix`.
 
 **Sizes:** S is up to half a day, M about one day, L about two days, for a junior developer.
 
@@ -106,7 +147,7 @@ Import as `@agri/api`, `@agri/access`, `@agri/ui` and `@agri/shared`. Packages n
 - [ ] Khmer and English files have the same keys.
 - [ ] `pnpm lint`, `pnpm test` and your own Playwright file pass.
 - [ ] Only files under **Own** changed.
-- [ ] The pull request has a screenshot next to the canvas screen.
+- [ ] The branch is pushed, its checks pass, and the hand-over message is sent with a screenshot next to the canvas screen.
 
 ---
 
@@ -410,6 +451,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-1 · Move the demo into `apps/buyer` · S
 
+- **Branch:** `fnd-1-move-demo`
 - **Own:** repository root, `apps/buyer/**`
 - **Needs:** nothing
 
@@ -419,7 +461,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 - Add `pnpm-workspace.yaml` with `apps/*` and `packages/*`.
 - Move `src`, `public`, `e2e` and the app's config files to `apps/buyer` with `git mv`.
 - Keep `pnpm dev`, `build`, `lint`, `test` and `test:e2e` working from the root.
-- Change nothing else in this pull request.
+- Change nothing else in this branch.
 
 **Done when**
 
@@ -427,7 +469,8 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-2 · Packages, lint rules and checks · M
 
-- **Own:** `packages/*/package.json`, `tsconfig.base.json`, `eslint.config.mjs`, CI file
+- **Branch:** `fnd-2-packages-and-checks`
+- **Own:** `packages/*/package.json`, `tsconfig.base.json`, `eslint.config.mjs`, `.github/**`
 - **Needs:** FND-1
 
 **Build**
@@ -440,7 +483,9 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
   - `useMutation` outside `packages/access`
   - `Date.now()` outside `packages/shared`
   - hex colors in `apps/**/*.tsx`
-- Run lint, type check, unit tests and Playwright for both apps on every pull request.
+- Run lint, type check, unit tests and Playwright for both apps on **every push to a branch**, not only on pull requests. The reviewer needs the result before creating the pull request.
+- Add `.github/pull_request_template.md` with the lines of the hand-over message from section 1 and the definition of done from section 2.4.
+- Protect `main` in the GitHub settings, if the plan allows it: changes only through a pull request, with passing checks.
 
 **Done when**
 
@@ -448,6 +493,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-3 · `@agri/api`: types and client · M
 
+- **Branch:** `fnd-3-api-client`
 - **Own:** `packages/api/**`
 - **Needs:** FND-2
 
@@ -467,6 +513,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-4 · Mock API with a fixture for every endpoint · L
 
+- **Branch:** `fnd-4-mock-api`
 - **Own:** `apps/mock-api/**`
 - **Needs:** FND-3
 
@@ -493,6 +540,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-5 · `@agri/shared`: format, clock, language, storage · M
 
+- **Branch:** `fnd-5-shared-package`
 - **Own:** `packages/shared/**`, `apps/buyer/src/locales/**`
 - **Needs:** FND-2
 
@@ -512,6 +560,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-6 · `@agri/ui`: styles, layout and first components · L
 
+- **Branch:** `fnd-6-ui-package`
 - **Own:** `packages/ui/**`, `apps/buyer/src/components/**`, `apps/buyer/src/app/globals.css`
 - **Needs:** FND-2. If FND-5 is not merged yet, import `t` from the buyer app until it is.
 
@@ -532,6 +581,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-7 · `@agri/access`: the permission hook · M
 
+- **Branch:** `fnd-7-access-hook`
 - **Own:** `packages/access/**`
 - **Needs:** FND-3, FND-6
 
@@ -548,6 +598,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 
 ### FND-8 · Staff app shell · L
 
+- **Branch:** `fnd-8-staff-shell`
 - **Own:** `apps/staff/**`
 - **Needs:** FND-3 to FND-7
 
@@ -597,6 +648,7 @@ A route that depends on a status loads the sale or delivery first, then picks th
 
 ### FND-9 · Buyer app shell on the new endpoints · L
 
+- **Branch:** `fnd-9-buyer-shell`
 - **Own:** `apps/buyer/**`
 - **Needs:** FND-3 to FND-7
 
@@ -645,6 +697,7 @@ Applies to every component:
 
 #### UI-1 · Button states · S
 
+- **Branch:** `ui-1-button`
 - **Own:** `Button`
 - **Needs:** FND-6
 
@@ -663,6 +716,7 @@ Button: { variant?: "primary" | "secondary"; loading?: boolean; icon?: ReactNode
 
 #### UI-2 · Form fields · M
 
+- **Branch:** `ui-2-form-fields`
 - **Own:** `TextField`, `NumberField`, `SelectField`, `FieldError`
 - **Needs:** FND-6
 
@@ -688,6 +742,7 @@ SelectField: { label; value; onChange(value: string); options: { value; label }[
 
 #### UI-3 · Item rows · S
 
+- **Branch:** `ui-3-item-rows`
 - **Own:** `ItemRow`, `CheckRow`
 - **Needs:** FND-6
 
@@ -708,6 +763,7 @@ CheckRow: ItemRow props & { checked; onChange(checked: boolean) }
 
 #### UI-4 · Search field · S
 
+- **Branch:** `ui-4-search-field`
 - **Own:** `SearchField`
 - **Needs:** FND-6
 
@@ -727,6 +783,7 @@ matches(name: string, search: string): boolean
 
 #### UI-5 · Segmented tabs · S
 
+- **Branch:** `ui-5-segmented-tabs`
 - **Own:** `SegmentedTabs`
 - **Needs:** FND-6
 
@@ -746,6 +803,7 @@ SegmentedTabs: { label; value; onChange(value: string); tabs: { value; label }[]
 
 #### UI-6 · Sheet gestures and confirm sheet · M
 
+- **Branch:** `ui-6-sheet-gestures`
 - **Own:** `Sheet`, `ConfirmSheet`
 - **Needs:** FND-6
 
@@ -768,6 +826,7 @@ ConfirmSheet: { open; title; onClose; confirm: ReactNode; cancelLabel: string; c
 
 #### UI-7 · Status chip and progress bar · S
 
+- **Branch:** `ui-7-status-chip`
 - **Own:** `StatusChip`, `ProgressBar`
 - **Needs:** FND-6
 
@@ -788,6 +847,7 @@ ProgressBar: { value; max; label }
 
 #### UI-8 · Option buttons · S
 
+- **Branch:** `ui-8-option-buttons`
 - **Own:** `OptionButtons`
 - **Needs:** FND-6
 
@@ -807,6 +867,7 @@ OptionButtons: { label; value: string | null; onChange(value: string); options: 
 
 #### UI-9 · Notice and offline bar · S
 
+- **Branch:** `ui-9-notice`
 - **Own:** `Notice`, `OfflineBar`
 - **Needs:** FND-6
 
@@ -826,6 +887,7 @@ OfflineBar: { }  // takes no props
 
 #### UI-10 · Pull to refresh · M
 
+- **Branch:** `ui-10-pull-to-refresh`
 - **Own:** `PullToRefresh`
 - **Needs:** FND-6
 
@@ -846,6 +908,7 @@ PullToRefresh: { onRefresh(): Promise<unknown>; children }
 
 #### UI-11 · Photo picker · M
 
+- **Branch:** `ui-11-photo-picker`
 - **Own:** `PhotoPicker`
 - **Needs:** FND-6
 
@@ -865,6 +928,7 @@ PhotoPicker: { photoUrl: string | null; onPick(file: Blob): Promise<void>; disab
 
 #### UI-12 · Keyboard and bottom buttons · M
 
+- **Branch:** `ui-12-keyboard-layout`
 - **Own:** `ScreenLayout`, `useKeyboard.ts`
 - **Needs:** FND-6
 
@@ -885,6 +949,7 @@ useKeyboard(): { open: boolean; height: number }
 
 #### UI-13 · Code scanner · M
 
+- **Branch:** `ui-13-qr-scanner`
 - **Own:** `QrScanner`
 - **Needs:** FND-6
 
@@ -918,6 +983,7 @@ Applies to every hook:
 
 #### DATA-1 · Staff: items · S
 
+- **Branch:** `data-1-items`
 - **Own:** `apps/staff/src/queries/items.ts`
 - **Needs:** FND-8
 - **Actions:** `items.view`, `items.create`, `items.edit`, `items.uploadPhoto`
@@ -940,6 +1006,7 @@ useUploadPhoto()                                  // (file: Blob) => Promise<{ p
 
 #### DATA-2 · Staff: sales · M
 
+- **Branch:** `data-2-sales`
 - **Own:** `apps/staff/src/queries/sales.ts`
 - **Needs:** FND-8
 - **Actions:** `sales.view`, `sales.create`, `sales.edit`, `sales.delete`, `sales.publish`, `sales.setClosing`
@@ -966,6 +1033,7 @@ useSetClosingTime(sale: SaleDetail)       // PATCH .../closing-time
 
 #### DATA-3 · Staff: orders and exports · S
 
+- **Branch:** `data-3-orders-exports`
 - **Own:** `apps/staff/src/queries/orders.ts`
 - **Needs:** FND-8
 - **Actions:** `orders.view`, `orders.sort`, `orders.export`
@@ -987,6 +1055,7 @@ useExport(sale: SaleSummary)                            // POST .../exports, the
 
 #### DATA-4 · Staff: deliveries · S
 
+- **Branch:** `data-4-deliveries`
 - **Own:** `apps/staff/src/queries/deliveries.ts`
 - **Needs:** FND-8
 - **Actions:** `delivery.view`, `delivery.arrive`
@@ -1008,6 +1077,7 @@ useArrive(delivery: DeliveryDetail)                 // POST .../arrive
 
 #### DATA-5 · Staff: pickup and payment · M
 
+- **Branch:** `data-5-pickup-payment`
 - **Own:** `apps/staff/src/queries/pickup.ts`
 - **Needs:** FND-8
 - **Actions:** `pickup.list`, `pickup.scan`, `pickup.handover`, `pickup.finish`
@@ -1032,6 +1102,7 @@ useFinishPickup(delivery: DeliverySummary)                  // POST .../finish
 
 #### DATA-6 · Buyer: session, profile and points · M
 
+- **Branch:** `data-6-buyer-session`
 - **Own:** `apps/buyer/src/queries/session.ts`
 - **Needs:** FND-9
 - **Actions:** `session.start`, `profile.edit`, `points.view`
@@ -1056,6 +1127,7 @@ useDropoffPoints()              // GET /buyer/dropoff-points
 
 #### DATA-7 · Buyer: sales · S
 
+- **Branch:** `data-7-buyer-sales`
 - **Own:** `apps/buyer/src/queries/sales.ts`
 - **Needs:** FND-9
 - **Actions:** `sales.view`
@@ -1077,6 +1149,7 @@ useSalesByNumber(numbers: string[])  // several sales at once, for the basket
 
 #### DATA-8 · Buyer: orders · S
 
+- **Branch:** `data-8-buyer-orders`
 - **Own:** `apps/buyer/src/queries/orders.ts`
 - **Needs:** FND-9
 - **Actions:** `order.place`, `order.view`, `order.pickupCode`
@@ -1100,6 +1173,7 @@ usePickupCode(order: BuyerOrder) // GET /buyer/orders/:number/pickup-code
 
 #### DATA-9 · Buyer: basket for many sales · M
 
+- **Branch:** `data-9-basket-store`
 - **Own:** `apps/buyer/src/features/basket/store.ts`, `store.test.ts`
 - **Needs:** FND-9
 - **Actions:** none, this stays on the phone
@@ -1134,6 +1208,7 @@ Applies to all: **Own** is one file in `apps/mock-api/src/routes/` and its test.
 
 #### MOCK-1 · Items · S
 
+- **Branch:** `mock-1-items`
 - **Own:** `routes/items.ts`
 - **Needs:** FND-4
 
@@ -1143,6 +1218,7 @@ Applies to all: **Own** is one file in `apps/mock-api/src/routes/` and its test.
 
 #### MOCK-2 · Sales · M
 
+- **Branch:** `mock-2-sales`
 - **Own:** `routes/sales.ts`
 - **Needs:** FND-4
 
@@ -1152,6 +1228,7 @@ Applies to all: **Own** is one file in `apps/mock-api/src/routes/` and its test.
 
 #### MOCK-3 · Placing orders · M
 
+- **Branch:** `mock-3-place-order`
 - **Own:** `routes/buyer-orders.ts`
 - **Needs:** FND-4
 
@@ -1161,6 +1238,7 @@ Applies to all: **Own** is one file in `apps/mock-api/src/routes/` and its test.
 
 #### MOCK-4 · Deliveries · M
 
+- **Branch:** `mock-4-deliveries`
 - **Own:** `routes/deliveries.ts`
 - **Needs:** FND-4
 
@@ -1170,6 +1248,7 @@ Applies to all: **Own** is one file in `apps/mock-api/src/routes/` and its test.
 
 #### MOCK-5 · Scan and payment · M
 
+- **Branch:** `mock-5-scan-payment`
 - **Own:** `routes/pickup.ts`
 - **Needs:** FND-4
 
@@ -1179,6 +1258,7 @@ Applies to all: **Own** is one file in `apps/mock-api/src/routes/` and its test.
 
 #### MOCK-6 · Exports and Telegram pages · S
 
+- **Branch:** `mock-6-exports-telegram`
 - **Own:** `routes/exports.ts`, `routes/control.ts`
 - **Needs:** FND-4
 
@@ -1199,6 +1279,7 @@ Applies to every staff task:
 
 #### STAFF-1 · Sign in · S
 
+- **Branch:** `staff-1-sign-in`
 - **Screen:** not drawn in V3. Layout below
 - **Own:** `features/auth/`, `auth.json`, `e2e/auth.spec.ts`
 - **Needs:** UI-1, UI-9
@@ -1216,6 +1297,7 @@ Applies to every staff task:
 
 #### STAFF-2 · Sales list · M
 
+- **Branch:** `staff-2-sales-list`
 - **Screens:** [Sales in progress][SHome], [Completed][Done]
 - **Own:** `features/sales/`, `sales.json`, `e2e/sales.spec.ts`
 - **Needs:** UI-5, UI-7, UI-10, DATA-2, DATA-3
@@ -1245,6 +1327,7 @@ Applies to every staff task:
 
 #### STAFF-3 · Create a sale, step 1: items · L
 
+- **Branch:** `staff-3-create-items`
 - **Screen:** [Choose items][Create1]
 - **Own:** `features/draft/ItemsStep*`, `draftItems.json`, `e2e/draft-items.spec.ts`
 - **Needs:** UI-2, UI-3, UI-4, DATA-1, DATA-2
@@ -1268,6 +1351,7 @@ Applies to every staff task:
 
 #### STAFF-4 · Create a sale, step 2: details · M
 
+- **Branch:** `staff-4-create-details`
 - **Screen:** [Sale details][Create2]
 - **Own:** `features/draft/DetailsStep*`, `draftDetails.json`, `e2e/draft-details.spec.ts`
 - **Needs:** UI-1, UI-2, DATA-2
@@ -1288,6 +1372,7 @@ Applies to every staff task:
 
 #### STAFF-5 · Create a sale, step 3: check and open · M
 
+- **Branch:** `staff-5-create-check`
 - **Screen:** [Check and open][Check]
 - **Own:** `features/draft/CheckStep*`, `draftCheck.json`, `e2e/draft-check.spec.ts`
 - **Needs:** UI-1, UI-3, UI-6, UI-9, DATA-2
@@ -1314,6 +1399,7 @@ Applies to every staff task:
 
 #### STAFF-6 · Delete a draft · S
 
+- **Branch:** `staff-6-delete-draft`
 - **Screen:** not drawn. Layout below
 - **Own:** `features/draft/DraftMenu*`, `draftMenu.json`, `e2e/draft-delete.spec.ts`
 - **Needs:** UI-1, UI-6, DATA-2
@@ -1332,6 +1418,7 @@ Applies to every staff task:
 
 #### STAFF-7 · Open sale · M
 
+- **Branch:** `staff-7-open-sale`
 - **Screen:** [Open sale][Open]
 - **Own:** `features/sale-open/`, `saleOpen.json`, `e2e/sale-open.spec.ts`
 - **Needs:** UI-1, UI-7, UI-9, DATA-2
@@ -1350,6 +1437,7 @@ Applies to every staff task:
 
 #### STAFF-8 · Change the closing time · S
 
+- **Branch:** `staff-8-closing-time`
 - **Screen:** [Change closing time][CloseTime]
 - **Own:** `features/closing/`, `closing.json`, `e2e/closing.spec.ts`
 - **Needs:** UI-6, UI-8, DATA-2
@@ -1368,6 +1456,7 @@ Applies to every staff task:
 
 #### STAFF-9 · Closed and completed sale · M
 
+- **Branch:** `staff-9-closed-sale`
 - **Screen:** [Closed sale][Closed]. A completed sale uses the same screen, without the first card
 - **Own:** `features/sale-closed/`, `saleClosed.json`, `e2e/sale-closed.spec.ts`
 - **Needs:** UI-1, UI-3, UI-7, DATA-2, DATA-3
@@ -1386,6 +1475,7 @@ Applies to every staff task:
 
 #### STAFF-10 · Orders by item and by buyer · M
 
+- **Branch:** `staff-10-orders`
 - **Screens:** [By item][OrdersItem], [By buyer][OrdersBuyer]
 - **Own:** `features/orders/`, `orders.json`, `e2e/orders.spec.ts`
 - **Needs:** UI-3, UI-5, UI-7, UI-10, DATA-2, DATA-3
@@ -1405,6 +1495,7 @@ Applies to every staff task:
 
 #### STAFF-11 · Sort by buyer · S
 
+- **Branch:** `staff-11-sorting-list`
 - **Screen:** [Sort by buyer][SortList]
 - **Own:** `features/sorting/`, `sorting.json`, `e2e/sorting.spec.ts`
 - **Needs:** UI-1, UI-5, DATA-2, DATA-3
@@ -1423,6 +1514,7 @@ Applies to every staff task:
 
 #### STAFF-12 · Item list · S
 
+- **Branch:** `staff-12-item-list`
 - **Screen:** [Items][Items]
 - **Own:** `features/items/ItemsScreen*`, `itemList.json`, `e2e/items-list.spec.ts`
 - **Needs:** UI-3, UI-4, UI-10, DATA-1
@@ -1441,6 +1533,7 @@ Applies to every staff task:
 
 #### STAFF-13 · Add and edit an item · M
 
+- **Branch:** `staff-13-item-form`
 - **Screens:** [Add item][ItemAdd], [Edit item][ItemEdit]
 - **Own:** `features/items/ItemForm*`, `itemForm.json`, `e2e/item-form.spec.ts`
 - **Needs:** UI-1, UI-2, UI-6, UI-9, UI-11, DATA-1
@@ -1462,6 +1555,7 @@ Applies to every staff task:
 
 #### STAFF-14 · Delivery tab · M
 
+- **Branch:** `staff-14-delivery-tab`
 - **Screens:** [Distributor][Delivery], [Drop-off staff][DropHome]
 - **Own:** `features/deliveries/`, `deliveries.json`, `e2e/deliveries.spec.ts`
 - **Needs:** UI-1, UI-7, UI-9, UI-10, DATA-4
@@ -1484,6 +1578,7 @@ Applies to every staff task:
 
 #### STAFF-15 · Delivery progress · S
 
+- **Branch:** `staff-15-delivery-progress`
 - **Screen:** [Progress][Progress]
 - **Own:** `features/progress/`, `progress.json`, `e2e/progress.spec.ts`
 - **Needs:** UI-1, UI-7, DATA-2, DATA-4
@@ -1502,6 +1597,7 @@ Applies to every staff task:
 
 #### STAFF-16 · Count packs and press Arrived · M
 
+- **Branch:** `staff-16-arrived`
 - **Screens:** [Count packs][Arrive], [Confirm][ArriveOk]
 - **Own:** `features/arrive/`, `arrive.json`, `e2e/arrive.spec.ts`
 - **Needs:** UI-2, UI-3, UI-6, UI-9, DATA-4
@@ -1523,6 +1619,7 @@ Applies to every staff task:
 
 #### STAFF-17 · Pickup list · M
 
+- **Branch:** `staff-17-pickup-list`
 - **Screen:** [Pickup list][Pickup]
 - **Own:** `features/pickup/`, `pickup.json`, `e2e/pickup.spec.ts`
 - **Needs:** UI-1, UI-4, UI-7, UI-9, UI-10, DATA-5
@@ -1543,6 +1640,7 @@ Applies to every staff task:
 
 #### STAFF-18 · Scan a buyer's code · M
 
+- **Branch:** `staff-18-scan-code`
 - **Screen:** not drawn. Layout and text below
 - **Own:** `features/scan/`, `scan.json`, `e2e/scan.spec.ts`
 - **Needs:** UI-1, UI-2, UI-6, UI-9, UI-13, DATA-5
@@ -1576,6 +1674,7 @@ ScanSheet: { open: boolean; pointId: string; onClose(): void }   // the props ar
 
 #### STAFF-19 · Take payment and hand over · L
 
+- **Branch:** `staff-19-handover`
 - **Screens:** [Choose payment][Handover], [KHQR chosen][HandoverKhqr]
 - **Own:** `features/handover/`, `handover.json`, `e2e/handover.spec.ts`
 - **Needs:** UI-1, UI-3, UI-7, UI-8, UI-9, DATA-5
@@ -1607,6 +1706,7 @@ ScanSheet: { open: boolean; pointId: string; onClose(): void }   // the props ar
 
 #### STAFF-20 · Finish pickup · M
 
+- **Branch:** `staff-20-finish-pickup`
 - **Screen:** [Finish pickup][Finish]
 - **Own:** `features/finish/`, `finish.json`, `e2e/finish.spec.ts`
 - **Needs:** UI-1, UI-6, UI-7, UI-9, DATA-5
@@ -1626,6 +1726,7 @@ ScanSheet: { open: boolean; pointId: string; onClose(): void }   // the props ar
 
 #### STAFF-21 · Account · S
 
+- **Branch:** `staff-21-account`
 - **Screens:** [Distributor][Account], [Drop-off staff][DropAccount]
 - **Own:** `features/account/`, `account.json`, `e2e/account.spec.ts`
 - **Needs:** UI-1, UI-6, UI-9
@@ -1655,6 +1756,7 @@ Applies to every buyer task:
 
 #### BUYER-1 · Sign in and opening from a post · M
 
+- **Branch:** `buyer-1-sign-in`
 - **Screen:** [Sign in][BSignIn]
 - **Own:** `features/session/`, `session.json`, `e2e/session.spec.ts`
 - **Needs:** UI-1, UI-9, DATA-6
@@ -1674,6 +1776,7 @@ Applies to every buyer task:
 
 #### BUYER-2 · Open sales · M
 
+- **Branch:** `buyer-2-open-sales`
 - **Screens:** [Open sales][BSales], [With a basket][BSalesBasket], [No sales][BNoSales]
 - **Own:** `features/sales/`, `features/basket/FloatingBasket.tsx`, `salesList.json`, `e2e/sales-list.spec.ts`
 - **Needs:** UI-1, UI-10, DATA-7, DATA-9
@@ -1692,6 +1795,7 @@ Applies to every buyer task:
 
 #### BUYER-3 · Choose goods · M
 
+- **Branch:** `buyer-3-choose-goods`
 - **Screens:** [Choose goods][BShop], [Second sale][BShop2], [Sold out][BSoldOut], [Closed][BClosed]
 - **Own:** `features/sale/`, `sale.json`, `e2e/sale.spec.ts`
 - **Needs:** UI-1, UI-7, DATA-7, DATA-9
@@ -1712,6 +1816,7 @@ Applies to every buyer task:
 
 #### BUYER-4 · Basket: goods from many sales · M
 
+- **Branch:** `buyer-4-basket-goods`
 - **Screens:** [Basket][BBasket], [Change quantity][BQuantity], [Remove][BRemove], [Empty][BEmpty]
 - **Own:** `features/basket/BasketGoods*`, `features/basket/EmptyBasket*`, `basketGoods.json`, `e2e/basket-goods.spec.ts`
 - **Needs:** UI-3, UI-6, DATA-7, DATA-9
@@ -1735,6 +1840,7 @@ BasketGoods: { groups: BasketGroup[]; locked: boolean }   // the props are fixed
 
 #### BUYER-5 · Basket: pickup point, phone and order · L
 
+- **Branch:** `buyer-5-checkout`
 - **Screens:** [Basket][BBasket], [Missing details][BErrors], [Goods ran out][BRanOut], [A sale closed][BSaleShut]
 - **Own:** `features/checkout/`, `checkout.json`, `e2e/checkout.spec.ts`
 - **Needs:** UI-1, UI-2, UI-9, DATA-6, DATA-8, DATA-9
@@ -1760,6 +1866,7 @@ CheckoutForm: { groups: BasketGroup[]; onSending(sending: boolean): void }   // 
 
 #### BUYER-6 · Order details · L
 
+- **Branch:** `buyer-6-order-details`
 - **Screens:** [Order placed][BPlaced], [Partly ready][BPart], [Ready][BReady], [Paid][BDone]
 - **Own:** `features/order/`, `order.json`, `e2e/order.spec.ts`
 - **Needs:** UI-1, UI-7, DATA-8
@@ -1780,6 +1887,7 @@ CheckoutForm: { groups: BasketGroup[]; onSending(sending: boolean): void }   // 
 
 #### BUYER-7 · Pickup code · S
 
+- **Branch:** `buyer-7-pickup-code`
 - **Screens:** [Pickup code][BCode], [Not ready yet][BNotReady]
 - **Own:** `features/pickup/`, `pickup.json`, `e2e/pickup.spec.ts`
 - **Needs:** UI-1, DATA-8
@@ -1800,6 +1908,7 @@ CheckoutForm: { groups: BasketGroup[]; onSending(sending: boolean): void }   // 
 
 #### BUYER-8 · My orders · S
 
+- **Branch:** `buyer-8-my-orders`
 - **Screen:** [My orders][BOrders]
 - **Own:** `features/orders/`, `ordersList.json`, `e2e/orders-list.spec.ts`
 - **Needs:** UI-1, UI-7, UI-10, DATA-8
@@ -1818,6 +1927,7 @@ CheckoutForm: { groups: BasketGroup[]; onSending(sending: boolean): void }   // 
 
 #### BUYER-9 · Menu and profile · S
 
+- **Branch:** `buyer-9-menu-profile`
 - **Screens:** [Menu][BMenu], [Profile][BProfile]
 - **Own:** `features/menu/`, `features/profile/`, `profile.json`, `e2e/profile.spec.ts`
 - **Needs:** UI-2, UI-6, DATA-6
@@ -1836,6 +1946,7 @@ CheckoutForm: { groups: BasketGroup[]; onSending(sending: boolean): void }   // 
 
 #### BUYER-10 · Demo channel, bot and panel · M
 
+- **Branch:** `buyer-10-demo-pages`
 - **Screens:** [Channel][BChannel], [Ready message][BBot], [Paid message][BBotPaid]
 - **Own:** `features/demo/`, `demo.json`, `e2e/demo.spec.ts`
 - **Needs:** UI-1, UI-6, UI-7
@@ -1857,10 +1968,11 @@ CheckoutForm: { groups: BasketGroup[]; onSending(sending: boolean): void }   // 
 
 ## 9. Wave 3: Whole-app checks
 
-All tasks here run side by side, after wave 2. Each one fixes the problems it finds in small pull requests.
+All tasks here run side by side, after wave 2. Fix the problems you find in the same branch, with one commit for each. If a fix is large, tell the reviewer first.
 
 #### QA-1 · Every button follows its permission · M
 
+- **Branch:** `qa-1-permissions`
 - **Own:** `apps/staff/e2e/permissions.spec.ts`
 - **Needs:** all STAFF tasks
 
@@ -1871,6 +1983,7 @@ All tasks here run side by side, after wave 2. Each one fixes the problems it fi
 
 #### QA-2 · Full cycle in both apps · L
 
+- **Branch:** `qa-2-full-cycle`
 - **Own:** `e2e/full-cycle.spec.ts` at the root
 - **Needs:** all STAFF, BUYER and MOCK tasks
 
@@ -1886,6 +1999,7 @@ All tasks here run side by side, after wave 2. Each one fixes the problems it fi
 
 #### QA-3 · Touch and gestures on real phones · M
 
+- **Branch:** `qa-3-device-check`
 - **Own:** `docs/device-check.md`
 - **Needs:** all STAFF and BUYER tasks
 
@@ -1896,6 +2010,7 @@ All tasks here run side by side, after wave 2. Each one fixes the problems it fi
 
 #### QA-4 · Slow and lost connections · M
 
+- **Branch:** `qa-4-connection`
 - **Own:** `apps/*/e2e/connection.spec.ts`
 - **Needs:** all STAFF and BUYER tasks
 
@@ -1906,6 +2021,7 @@ All tasks here run side by side, after wave 2. Each one fixes the problems it fi
 
 #### QA-5 · Accessibility and Khmer · M
 
+- **Branch:** `qa-5-accessibility`
 - **Own:** `apps/*/e2e/accessibility.spec.ts`
 - **Needs:** all STAFF and BUYER tasks
 
@@ -1918,6 +2034,7 @@ All tasks here run side by side, after wave 2. Each one fixes the problems it fi
 
 #### QA-6 · Speed · S
 
+- **Branch:** `qa-6-speed`
 - **Own:** `docs/performance.md`
 - **Needs:** all STAFF and BUYER tasks
 
@@ -1956,101 +2073,101 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 
 ## 11. Task board
 
-Tick tasks as they are merged.
+Tick a task when its pull request is merged. **Create PR** works once the branch has been pushed. Before that, GitHub says there is nothing to compare.
 
 ### Wave 0: Foundation
 
-| Done | Task | Name | Size | Needs |
-|:-:|---|---|:-:|---|
-| ☐ | FND-1 | Move the demo into `apps/buyer` | S | nothing |
-| ☐ | FND-2 | Packages, lint rules and checks | M | FND-1 |
-| ☐ | FND-3 | `@agri/api`: types and client | M | FND-2 |
-| ☐ | FND-4 | Mock API with a fixture for every endpoint | L | FND-3 |
-| ☐ | FND-5 | `@agri/shared`: format, clock, language, storage | M | FND-2 |
-| ☐ | FND-6 | `@agri/ui`: styles, layout and first components | L | FND-2 |
-| ☐ | FND-7 | `@agri/access`: the permission hook | M | FND-3, FND-6 |
-| ☐ | FND-8 | Staff app shell | L | FND-3 to FND-7 |
-| ☐ | FND-9 | Buyer app shell on the new endpoints | L | FND-3 to FND-7 |
+| Done | Task | Name | Size | Needs | Branch | Pull request |
+|:-:|---|---|:-:|---|---|---|
+| ☐ | FND-1 | Move the demo into `apps/buyer` | S | nothing | `fnd-1-move-demo` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-1-move-demo?quick_pull=1&title=FND-1%3A%20Move%20the%20demo%20into%20apps%2Fbuyer) |
+| ☐ | FND-2 | Packages, lint rules and checks | M | FND-1 | `fnd-2-packages-and-checks` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-2-packages-and-checks?quick_pull=1&title=FND-2%3A%20Packages%2C%20lint%20rules%20and%20checks) |
+| ☐ | FND-3 | `@agri/api`: types and client | M | FND-2 | `fnd-3-api-client` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-3-api-client?quick_pull=1&title=FND-3%3A%20%40agri%2Fapi%3A%20types%20and%20client) |
+| ☐ | FND-4 | Mock API with a fixture for every endpoint | L | FND-3 | `fnd-4-mock-api` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-4-mock-api?quick_pull=1&title=FND-4%3A%20Mock%20API%20with%20a%20fixture%20for%20every%20endpoint) |
+| ☐ | FND-5 | `@agri/shared`: format, clock, language, storage | M | FND-2 | `fnd-5-shared-package` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-5-shared-package?quick_pull=1&title=FND-5%3A%20%40agri%2Fshared%3A%20format%2C%20clock%2C%20language%2C%20storage) |
+| ☐ | FND-6 | `@agri/ui`: styles, layout and first components | L | FND-2 | `fnd-6-ui-package` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-6-ui-package?quick_pull=1&title=FND-6%3A%20%40agri%2Fui%3A%20styles%2C%20layout%20and%20first%20components) |
+| ☐ | FND-7 | `@agri/access`: the permission hook | M | FND-3, FND-6 | `fnd-7-access-hook` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-7-access-hook?quick_pull=1&title=FND-7%3A%20%40agri%2Faccess%3A%20the%20permission%20hook) |
+| ☐ | FND-8 | Staff app shell | L | FND-3 to FND-7 | `fnd-8-staff-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-8-staff-shell?quick_pull=1&title=FND-8%3A%20Staff%20app%20shell) |
+| ☐ | FND-9 | Buyer app shell on the new endpoints | L | FND-3 to FND-7 | `fnd-9-buyer-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-9-buyer-shell?quick_pull=1&title=FND-9%3A%20Buyer%20app%20shell%20on%20the%20new%20endpoints) |
 
 ### Wave 1: Building blocks
 
-| Done | Task | Name | Size | Needs |
-|:-:|---|---|:-:|---|
-| ☐ | UI-1 | Button states | S | FND-6 |
-| ☐ | UI-2 | Form fields | M | FND-6 |
-| ☐ | UI-3 | Item rows | S | FND-6 |
-| ☐ | UI-4 | Search field | S | FND-6 |
-| ☐ | UI-5 | Segmented tabs | S | FND-6 |
-| ☐ | UI-6 | Sheet gestures and confirm sheet | M | FND-6 |
-| ☐ | UI-7 | Status chip and progress bar | S | FND-6 |
-| ☐ | UI-8 | Option buttons | S | FND-6 |
-| ☐ | UI-9 | Notice and offline bar | S | FND-6 |
-| ☐ | UI-10 | Pull to refresh | M | FND-6 |
-| ☐ | UI-11 | Photo picker | M | FND-6 |
-| ☐ | UI-12 | Keyboard and bottom buttons | M | FND-6 |
-| ☐ | UI-13 | Code scanner | M | FND-6 |
-| ☐ | DATA-1 | Staff: items | S | FND-8 |
-| ☐ | DATA-2 | Staff: sales | M | FND-8 |
-| ☐ | DATA-3 | Staff: orders and exports | S | FND-8 |
-| ☐ | DATA-4 | Staff: deliveries | S | FND-8 |
-| ☐ | DATA-5 | Staff: pickup and payment | M | FND-8 |
-| ☐ | DATA-6 | Buyer: session, profile and points | M | FND-9 |
-| ☐ | DATA-7 | Buyer: sales | S | FND-9 |
-| ☐ | DATA-8 | Buyer: orders | S | FND-9 |
-| ☐ | DATA-9 | Buyer: basket for many sales | M | FND-9 |
-| ☐ | MOCK-1 | Items | S | FND-4 |
-| ☐ | MOCK-2 | Sales | M | FND-4 |
-| ☐ | MOCK-3 | Placing orders | M | FND-4 |
-| ☐ | MOCK-4 | Deliveries | M | FND-4 |
-| ☐ | MOCK-5 | Scan and payment | M | FND-4 |
-| ☐ | MOCK-6 | Exports and Telegram pages | S | FND-4 |
+| Done | Task | Name | Size | Needs | Branch | Pull request |
+|:-:|---|---|:-:|---|---|---|
+| ☐ | UI-1 | Button states | S | FND-6 | `ui-1-button` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-1-button?quick_pull=1&title=UI-1%3A%20Button%20states) |
+| ☐ | UI-2 | Form fields | M | FND-6 | `ui-2-form-fields` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-2-form-fields?quick_pull=1&title=UI-2%3A%20Form%20fields) |
+| ☐ | UI-3 | Item rows | S | FND-6 | `ui-3-item-rows` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-3-item-rows?quick_pull=1&title=UI-3%3A%20Item%20rows) |
+| ☐ | UI-4 | Search field | S | FND-6 | `ui-4-search-field` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-4-search-field?quick_pull=1&title=UI-4%3A%20Search%20field) |
+| ☐ | UI-5 | Segmented tabs | S | FND-6 | `ui-5-segmented-tabs` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-5-segmented-tabs?quick_pull=1&title=UI-5%3A%20Segmented%20tabs) |
+| ☐ | UI-6 | Sheet gestures and confirm sheet | M | FND-6 | `ui-6-sheet-gestures` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-6-sheet-gestures?quick_pull=1&title=UI-6%3A%20Sheet%20gestures%20and%20confirm%20sheet) |
+| ☐ | UI-7 | Status chip and progress bar | S | FND-6 | `ui-7-status-chip` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-7-status-chip?quick_pull=1&title=UI-7%3A%20Status%20chip%20and%20progress%20bar) |
+| ☐ | UI-8 | Option buttons | S | FND-6 | `ui-8-option-buttons` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-8-option-buttons?quick_pull=1&title=UI-8%3A%20Option%20buttons) |
+| ☐ | UI-9 | Notice and offline bar | S | FND-6 | `ui-9-notice` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-9-notice?quick_pull=1&title=UI-9%3A%20Notice%20and%20offline%20bar) |
+| ☐ | UI-10 | Pull to refresh | M | FND-6 | `ui-10-pull-to-refresh` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-10-pull-to-refresh?quick_pull=1&title=UI-10%3A%20Pull%20to%20refresh) |
+| ☐ | UI-11 | Photo picker | M | FND-6 | `ui-11-photo-picker` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-11-photo-picker?quick_pull=1&title=UI-11%3A%20Photo%20picker) |
+| ☐ | UI-12 | Keyboard and bottom buttons | M | FND-6 | `ui-12-keyboard-layout` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-12-keyboard-layout?quick_pull=1&title=UI-12%3A%20Keyboard%20and%20bottom%20buttons) |
+| ☐ | UI-13 | Code scanner | M | FND-6 | `ui-13-qr-scanner` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-13-qr-scanner?quick_pull=1&title=UI-13%3A%20Code%20scanner) |
+| ☐ | DATA-1 | Staff: items | S | FND-8 | `data-1-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-1-items?quick_pull=1&title=DATA-1%3A%20Staff%3A%20items) |
+| ☐ | DATA-2 | Staff: sales | M | FND-8 | `data-2-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-2-sales?quick_pull=1&title=DATA-2%3A%20Staff%3A%20sales) |
+| ☐ | DATA-3 | Staff: orders and exports | S | FND-8 | `data-3-orders-exports` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-3-orders-exports?quick_pull=1&title=DATA-3%3A%20Staff%3A%20orders%20and%20exports) |
+| ☐ | DATA-4 | Staff: deliveries | S | FND-8 | `data-4-deliveries` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-4-deliveries?quick_pull=1&title=DATA-4%3A%20Staff%3A%20deliveries) |
+| ☐ | DATA-5 | Staff: pickup and payment | M | FND-8 | `data-5-pickup-payment` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-5-pickup-payment?quick_pull=1&title=DATA-5%3A%20Staff%3A%20pickup%20and%20payment) |
+| ☐ | DATA-6 | Buyer: session, profile and points | M | FND-9 | `data-6-buyer-session` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-6-buyer-session?quick_pull=1&title=DATA-6%3A%20Buyer%3A%20session%2C%20profile%20and%20points) |
+| ☐ | DATA-7 | Buyer: sales | S | FND-9 | `data-7-buyer-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-7-buyer-sales?quick_pull=1&title=DATA-7%3A%20Buyer%3A%20sales) |
+| ☐ | DATA-8 | Buyer: orders | S | FND-9 | `data-8-buyer-orders` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-8-buyer-orders?quick_pull=1&title=DATA-8%3A%20Buyer%3A%20orders) |
+| ☐ | DATA-9 | Buyer: basket for many sales | M | FND-9 | `data-9-basket-store` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-9-basket-store?quick_pull=1&title=DATA-9%3A%20Buyer%3A%20basket%20for%20many%20sales) |
+| ☐ | MOCK-1 | Items | S | FND-4 | `mock-1-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-1-items?quick_pull=1&title=MOCK-1%3A%20Items) |
+| ☐ | MOCK-2 | Sales | M | FND-4 | `mock-2-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-2-sales?quick_pull=1&title=MOCK-2%3A%20Sales) |
+| ☐ | MOCK-3 | Placing orders | M | FND-4 | `mock-3-place-order` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-3-place-order?quick_pull=1&title=MOCK-3%3A%20Placing%20orders) |
+| ☐ | MOCK-4 | Deliveries | M | FND-4 | `mock-4-deliveries` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-4-deliveries?quick_pull=1&title=MOCK-4%3A%20Deliveries) |
+| ☐ | MOCK-5 | Scan and payment | M | FND-4 | `mock-5-scan-payment` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-5-scan-payment?quick_pull=1&title=MOCK-5%3A%20Scan%20and%20payment) |
+| ☐ | MOCK-6 | Exports and Telegram pages | S | FND-4 | `mock-6-exports-telegram` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-6-exports-telegram?quick_pull=1&title=MOCK-6%3A%20Exports%20and%20Telegram%20pages) |
 
 ### Wave 2: Screens
 
-| Done | Task | Name | Size | Needs |
-|:-:|---|---|:-:|---|
-| ☐ | STAFF-1 | Sign in | S | UI-1, UI-9 |
-| ☐ | STAFF-2 | Sales list | M | UI-5, UI-7, UI-10, DATA-2, DATA-3 |
-| ☐ | STAFF-3 | Create a sale, step 1: items | L | UI-2, UI-3, UI-4, DATA-1, DATA-2 |
-| ☐ | STAFF-4 | Create a sale, step 2: details | M | UI-1, UI-2, DATA-2 |
-| ☐ | STAFF-5 | Create a sale, step 3: check and open | M | UI-1, UI-3, UI-6, UI-9, DATA-2 |
-| ☐ | STAFF-6 | Delete a draft | S | UI-1, UI-6, DATA-2 |
-| ☐ | STAFF-7 | Open sale | M | UI-1, UI-7, UI-9, DATA-2 |
-| ☐ | STAFF-8 | Change the closing time | S | UI-6, UI-8, DATA-2 |
-| ☐ | STAFF-9 | Closed and completed sale | M | UI-1, UI-3, UI-7, DATA-2, DATA-3 |
-| ☐ | STAFF-10 | Orders by item and by buyer | M | UI-3, UI-5, UI-7, UI-10, DATA-2, DATA-3 |
-| ☐ | STAFF-11 | Sort by buyer | S | UI-1, UI-5, DATA-2, DATA-3 |
-| ☐ | STAFF-12 | Item list | S | UI-3, UI-4, UI-10, DATA-1 |
-| ☐ | STAFF-13 | Add and edit an item | M | UI-1, UI-2, UI-6, UI-9, UI-11, DATA-1 |
-| ☐ | STAFF-14 | Delivery tab | M | UI-1, UI-7, UI-9, UI-10, DATA-4 |
-| ☐ | STAFF-15 | Delivery progress | S | UI-1, UI-7, DATA-2, DATA-4 |
-| ☐ | STAFF-16 | Count packs and press Arrived | M | UI-2, UI-3, UI-6, UI-9, DATA-4 |
-| ☐ | STAFF-17 | Pickup list | M | UI-1, UI-4, UI-7, UI-9, UI-10, DATA-5 |
-| ☐ | STAFF-18 | Scan a buyer's code | M | UI-1, UI-2, UI-6, UI-9, UI-13, DATA-5 |
-| ☐ | STAFF-19 | Take payment and hand over | L | UI-1, UI-3, UI-7, UI-8, UI-9, DATA-5 |
-| ☐ | STAFF-20 | Finish pickup | M | UI-1, UI-6, UI-7, UI-9, DATA-5 |
-| ☐ | STAFF-21 | Account | S | UI-1, UI-6, UI-9 |
-| ☐ | BUYER-1 | Sign in and opening from a post | M | UI-1, UI-9, DATA-6 |
-| ☐ | BUYER-2 | Open sales | M | UI-1, UI-10, DATA-7, DATA-9 |
-| ☐ | BUYER-3 | Choose goods | M | UI-1, UI-7, DATA-7, DATA-9 |
-| ☐ | BUYER-4 | Basket: goods from many sales | M | UI-3, UI-6, DATA-7, DATA-9 |
-| ☐ | BUYER-5 | Basket: pickup point, phone and order | L | UI-1, UI-2, UI-9, DATA-6, DATA-8, DATA-9 |
-| ☐ | BUYER-6 | Order details | L | UI-1, UI-7, DATA-8 |
-| ☐ | BUYER-7 | Pickup code | S | UI-1, DATA-8 |
-| ☐ | BUYER-8 | My orders | S | UI-1, UI-7, UI-10, DATA-8 |
-| ☐ | BUYER-9 | Menu and profile | S | UI-2, UI-6, DATA-6 |
-| ☐ | BUYER-10 | Demo channel, bot and panel | M | UI-1, UI-6, UI-7 |
+| Done | Task | Name | Size | Needs | Branch | Pull request |
+|:-:|---|---|:-:|---|---|---|
+| ☐ | STAFF-1 | Sign in | S | UI-1, UI-9 | `staff-1-sign-in` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-1-sign-in?quick_pull=1&title=STAFF-1%3A%20Sign%20in) |
+| ☐ | STAFF-2 | Sales list | M | UI-5, UI-7, UI-10, DATA-2, DATA-3 | `staff-2-sales-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-2-sales-list?quick_pull=1&title=STAFF-2%3A%20Sales%20list) |
+| ☐ | STAFF-3 | Create a sale, step 1: items | L | UI-2, UI-3, UI-4, DATA-1, DATA-2 | `staff-3-create-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-3-create-items?quick_pull=1&title=STAFF-3%3A%20Create%20a%20sale%2C%20step%201%3A%20items) |
+| ☐ | STAFF-4 | Create a sale, step 2: details | M | UI-1, UI-2, DATA-2 | `staff-4-create-details` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-4-create-details?quick_pull=1&title=STAFF-4%3A%20Create%20a%20sale%2C%20step%202%3A%20details) |
+| ☐ | STAFF-5 | Create a sale, step 3: check and open | M | UI-1, UI-3, UI-6, UI-9, DATA-2 | `staff-5-create-check` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-5-create-check?quick_pull=1&title=STAFF-5%3A%20Create%20a%20sale%2C%20step%203%3A%20check%20and%20open) |
+| ☐ | STAFF-6 | Delete a draft | S | UI-1, UI-6, DATA-2 | `staff-6-delete-draft` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-6-delete-draft?quick_pull=1&title=STAFF-6%3A%20Delete%20a%20draft) |
+| ☐ | STAFF-7 | Open sale | M | UI-1, UI-7, UI-9, DATA-2 | `staff-7-open-sale` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-7-open-sale?quick_pull=1&title=STAFF-7%3A%20Open%20sale) |
+| ☐ | STAFF-8 | Change the closing time | S | UI-6, UI-8, DATA-2 | `staff-8-closing-time` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-8-closing-time?quick_pull=1&title=STAFF-8%3A%20Change%20the%20closing%20time) |
+| ☐ | STAFF-9 | Closed and completed sale | M | UI-1, UI-3, UI-7, DATA-2, DATA-3 | `staff-9-closed-sale` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-9-closed-sale?quick_pull=1&title=STAFF-9%3A%20Closed%20and%20completed%20sale) |
+| ☐ | STAFF-10 | Orders by item and by buyer | M | UI-3, UI-5, UI-7, UI-10, DATA-2, DATA-3 | `staff-10-orders` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-10-orders?quick_pull=1&title=STAFF-10%3A%20Orders%20by%20item%20and%20by%20buyer) |
+| ☐ | STAFF-11 | Sort by buyer | S | UI-1, UI-5, DATA-2, DATA-3 | `staff-11-sorting-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-11-sorting-list?quick_pull=1&title=STAFF-11%3A%20Sort%20by%20buyer) |
+| ☐ | STAFF-12 | Item list | S | UI-3, UI-4, UI-10, DATA-1 | `staff-12-item-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-12-item-list?quick_pull=1&title=STAFF-12%3A%20Item%20list) |
+| ☐ | STAFF-13 | Add and edit an item | M | UI-1, UI-2, UI-6, UI-9, UI-11, DATA-1 | `staff-13-item-form` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-13-item-form?quick_pull=1&title=STAFF-13%3A%20Add%20and%20edit%20an%20item) |
+| ☐ | STAFF-14 | Delivery tab | M | UI-1, UI-7, UI-9, UI-10, DATA-4 | `staff-14-delivery-tab` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-14-delivery-tab?quick_pull=1&title=STAFF-14%3A%20Delivery%20tab) |
+| ☐ | STAFF-15 | Delivery progress | S | UI-1, UI-7, DATA-2, DATA-4 | `staff-15-delivery-progress` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-15-delivery-progress?quick_pull=1&title=STAFF-15%3A%20Delivery%20progress) |
+| ☐ | STAFF-16 | Count packs and press Arrived | M | UI-2, UI-3, UI-6, UI-9, DATA-4 | `staff-16-arrived` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-16-arrived?quick_pull=1&title=STAFF-16%3A%20Count%20packs%20and%20press%20Arrived) |
+| ☐ | STAFF-17 | Pickup list | M | UI-1, UI-4, UI-7, UI-9, UI-10, DATA-5 | `staff-17-pickup-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-17-pickup-list?quick_pull=1&title=STAFF-17%3A%20Pickup%20list) |
+| ☐ | STAFF-18 | Scan a buyer's code | M | UI-1, UI-2, UI-6, UI-9, UI-13, DATA-5 | `staff-18-scan-code` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-18-scan-code?quick_pull=1&title=STAFF-18%3A%20Scan%20a%20buyer%27s%20code) |
+| ☐ | STAFF-19 | Take payment and hand over | L | UI-1, UI-3, UI-7, UI-8, UI-9, DATA-5 | `staff-19-handover` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-19-handover?quick_pull=1&title=STAFF-19%3A%20Take%20payment%20and%20hand%20over) |
+| ☐ | STAFF-20 | Finish pickup | M | UI-1, UI-6, UI-7, UI-9, DATA-5 | `staff-20-finish-pickup` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-20-finish-pickup?quick_pull=1&title=STAFF-20%3A%20Finish%20pickup) |
+| ☐ | STAFF-21 | Account | S | UI-1, UI-6, UI-9 | `staff-21-account` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-21-account?quick_pull=1&title=STAFF-21%3A%20Account) |
+| ☐ | BUYER-1 | Sign in and opening from a post | M | UI-1, UI-9, DATA-6 | `buyer-1-sign-in` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-1-sign-in?quick_pull=1&title=BUYER-1%3A%20Sign%20in%20and%20opening%20from%20a%20post) |
+| ☐ | BUYER-2 | Open sales | M | UI-1, UI-10, DATA-7, DATA-9 | `buyer-2-open-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-2-open-sales?quick_pull=1&title=BUYER-2%3A%20Open%20sales) |
+| ☐ | BUYER-3 | Choose goods | M | UI-1, UI-7, DATA-7, DATA-9 | `buyer-3-choose-goods` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-3-choose-goods?quick_pull=1&title=BUYER-3%3A%20Choose%20goods) |
+| ☐ | BUYER-4 | Basket: goods from many sales | M | UI-3, UI-6, DATA-7, DATA-9 | `buyer-4-basket-goods` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-4-basket-goods?quick_pull=1&title=BUYER-4%3A%20Basket%3A%20goods%20from%20many%20sales) |
+| ☐ | BUYER-5 | Basket: pickup point, phone and order | L | UI-1, UI-2, UI-9, DATA-6, DATA-8, DATA-9 | `buyer-5-checkout` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-5-checkout?quick_pull=1&title=BUYER-5%3A%20Basket%3A%20pickup%20point%2C%20phone%20and%20order) |
+| ☐ | BUYER-6 | Order details | L | UI-1, UI-7, DATA-8 | `buyer-6-order-details` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-6-order-details?quick_pull=1&title=BUYER-6%3A%20Order%20details) |
+| ☐ | BUYER-7 | Pickup code | S | UI-1, DATA-8 | `buyer-7-pickup-code` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-7-pickup-code?quick_pull=1&title=BUYER-7%3A%20Pickup%20code) |
+| ☐ | BUYER-8 | My orders | S | UI-1, UI-7, UI-10, DATA-8 | `buyer-8-my-orders` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-8-my-orders?quick_pull=1&title=BUYER-8%3A%20My%20orders) |
+| ☐ | BUYER-9 | Menu and profile | S | UI-2, UI-6, DATA-6 | `buyer-9-menu-profile` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-9-menu-profile?quick_pull=1&title=BUYER-9%3A%20Menu%20and%20profile) |
+| ☐ | BUYER-10 | Demo channel, bot and panel | M | UI-1, UI-6, UI-7 | `buyer-10-demo-pages` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-10-demo-pages?quick_pull=1&title=BUYER-10%3A%20Demo%20channel%2C%20bot%20and%20panel) |
 
 ### Wave 3: Whole-app checks
 
-| Done | Task | Name | Size | Needs |
-|:-:|---|---|:-:|---|
-| ☐ | QA-1 | Every button follows its permission | M | Wave 2 |
-| ☐ | QA-2 | Full cycle in both apps | L | Wave 2 |
-| ☐ | QA-3 | Touch and gestures on real phones | M | Wave 2 |
-| ☐ | QA-4 | Slow and lost connections | M | Wave 2 |
-| ☐ | QA-5 | Accessibility and Khmer | M | Wave 2 |
-| ☐ | QA-6 | Speed | S | Wave 2 |
+| Done | Task | Name | Size | Needs | Branch | Pull request |
+|:-:|---|---|:-:|---|---|---|
+| ☐ | QA-1 | Every button follows its permission | M | Wave 2 | `qa-1-permissions` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-1-permissions?quick_pull=1&title=QA-1%3A%20Every%20button%20follows%20its%20permission) |
+| ☐ | QA-2 | Full cycle in both apps | L | Wave 2 | `qa-2-full-cycle` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-2-full-cycle?quick_pull=1&title=QA-2%3A%20Full%20cycle%20in%20both%20apps) |
+| ☐ | QA-3 | Touch and gestures on real phones | M | Wave 2 | `qa-3-device-check` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-3-device-check?quick_pull=1&title=QA-3%3A%20Touch%20and%20gestures%20on%20real%20phones) |
+| ☐ | QA-4 | Slow and lost connections | M | Wave 2 | `qa-4-connection` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-4-connection?quick_pull=1&title=QA-4%3A%20Slow%20and%20lost%20connections) |
+| ☐ | QA-5 | Accessibility and Khmer | M | Wave 2 | `qa-5-accessibility` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-5-accessibility?quick_pull=1&title=QA-5%3A%20Accessibility%20and%20Khmer) |
+| ☐ | QA-6 | Speed | S | Wave 2 | `qa-6-speed` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-6-speed?quick_pull=1&title=QA-6%3A%20Speed) |
 
 ---
 
