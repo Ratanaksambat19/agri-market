@@ -334,7 +334,8 @@ test.describe("inside Telegram", () => {
     await page.getByRole("link", { name: "Profile Sokha Chan" }).click();
     await expect(page.getByRole("heading", { name: "Sokha Chan" })).toBeVisible();
     await expect(page.getByText("@sokha_c")).toBeVisible();
-    await expect(page.locator('main img[src="/products/pumpkin.webp"]')).toBeVisible();
+    // The sale screen is still in the page, but hidden, and it shows the same picture as a product.
+    await expect(page.locator('main img[src="/products/pumpkin.webp"]').filter({ visible: true })).toBeVisible();
   });
 
   test("uses the link, back button, haptics and closing confirmation", async ({ page }) => {
