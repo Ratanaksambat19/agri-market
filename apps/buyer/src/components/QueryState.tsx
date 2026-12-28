@@ -23,7 +23,7 @@ export function QueryState<T>({ query, notFoundTitle, skeleton, children }: Prop
   if (query.isPending) return <Skeleton blocks={skeleton} />;
   if (notFoundTitle && query.error instanceof ApiError && query.error.code === "NOT_FOUND") {
     return (
-      <Message icon={<AlertIcon className="size-12" />} title={notFoundTitle} text={t("error.notFoundText")}>
+      <Message icon={<AlertIcon className="size-12" />} title={notFoundTitle} text={t("notFound.text")}>
         <ButtonLink href="/sales" {...GO_BACK}>{t("sale.seeAll")}</ButtonLink>
       </Message>
     );
@@ -31,7 +31,7 @@ export function QueryState<T>({ query, notFoundTitle, skeleton, children }: Prop
   return (
     <div role="alert">
       <Message icon={<AlertIcon className="size-12" />} title={t("error.title")} text={t("error.text")}>
-        <Button onClick={() => query.refetch()}>{t("error.retry")}</Button>
+        <Button onClick={() => query.refetch()}>{t("common.tryAgain")}</Button>
       </Message>
     </div>
   );

@@ -39,8 +39,8 @@ export function WelcomeScreen() {
 
   return (
     <Screen
-      title={t("appName")}
-      subtitle={t("miniService")}
+      title={t("app.name")}
+      subtitle={t("app.miniService")}
       first
       back={DEMO ? "/demo/channel" : undefined}
       backIcon="close"

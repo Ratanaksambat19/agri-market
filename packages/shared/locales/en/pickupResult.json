@@ -1,0 +1,9 @@
+{
+  "WRONG_POINT": "This order is for {{point}}",
+  "NOT_READY": "The goods have not arrived yet",
+  "ALREADY_PAID": "Already paid and collected at {{time}}",
+  "PICKUP_FINISHED": "Pickup has finished for this order",
+  "CODE_NOT_FOUND": "Code not recognised. Try the order number",
+  "NOT_FOUND": "We cannot find this order",
+  "CAMERA_NOT_ALLOWED": "Allow the camera in your browser settings, or type the order number"
+}

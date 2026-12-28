@@ -29,5 +29,5 @@ export function Chip({ tone, children }: { tone: keyof typeof tones; children: R
 }
 
 export const StatusChip = ({ status }: { status: OrderStatus }) => (
-  <Chip tone={statusTone[status]}>{t(`status.${status}`)}</Chip>
+  <Chip tone={statusTone[status]}>{t(`orderStatus.${status}`)}</Chip>
 );

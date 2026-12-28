@@ -1,0 +1,9 @@
+{
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "yesterday": "Yesterday",
+  "dayAndTime": "{{day}}, {{time}}",
+  "dayFromTime": "{{day}}, from {{time}}",
+  "leftHours": "{{hours}} h {{minutes}} min left",
+  "leftMinutes": "{{minutes}} min left"
+}

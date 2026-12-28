@@ -9,8 +9,8 @@ import { t } from "@/lib/i18n";
 
 export default function NotFound() {
   return (
-    <Screen title={t("appName")} subtitle={t("miniService")} back="/sales">
-      <Message icon={<AlertIcon className="size-12" />} title={t("error.pageNotFound")} text={t("error.notFoundText")}>
+    <Screen title={t("app.name")} subtitle={t("app.miniService")} back="/sales">
+      <Message icon={<AlertIcon className="size-12" />} title={t("notFound.page")} text={t("notFound.text")}>
         <ButtonLink href="/sales" {...GO_BACK}>{t("sale.seeAll")}</ButtonLink>
       </Message>
     </Screen>

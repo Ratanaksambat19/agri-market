@@ -12,9 +12,8 @@ import { QueryState } from "@/components/QueryState";
 import { Screen } from "@/components/Screen";
 import { showToast } from "@/components/Toast";
 import { useOrder, useStartPayment } from "@/lib/api/hooks";
-import { useNow } from "@/lib/clock";
+import { formatCountdown, formatRiel, useNow } from "@agri/shared";
 import { t } from "@/lib/i18n";
-import { formatCountdown, formatRiel } from "@/lib/format";
 import { confirmClosing, hapticSuccess, isTelegram } from "@/lib/telegram";
 
 // Plain text on purpose. This must never become a valid KHQR code.
@@ -53,7 +52,7 @@ export function PayScreen() {
   return (
     <Screen
       title={t("pay.title")}
-      subtitle={order?.saleName ?? t("miniService")}
+      subtitle={order?.saleName ?? t("app.miniService")}
       back="/orders"
       bottom={
         isPending ? (
@@ -74,7 +73,7 @@ export function PayScreen() {
         ) : undefined
       }
     >
-      <QueryState query={query} notFoundTitle={t("error.orderNotFound")} skeleton={["h-94", "h-11"]}>
+      <QueryState query={query} notFoundTitle={t("notFound.order")} skeleton={["h-94", "h-11"]}>
         {(data) =>
           data.status === "expired" ? (
             <Message icon={<ClockIcon className="size-14" />} title={t("pay.expiredTitle")} text={t("pay.expiredText")} />

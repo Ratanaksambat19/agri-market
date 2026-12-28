@@ -1,4 +1,4 @@
-import { atTime } from "../clock";
+import { atTime } from "@agri/shared";
 import type { Buyer, OrderStatus } from "./types";
 
 /** Text the server keeps in both languages. */

@@ -1,0 +1,21 @@
+{
+  "label": "Demo",
+  "title": "Demo controls",
+  "intro": "Plays the staff side. Buyers never see this.",
+  "nextStatus": "Next status",
+  "markReady": "Mark ready for pickup",
+  "paymentArrives": "Payment arrives",
+  "holdEnds": "Hold ends",
+  "closeSale": "Close this sale ({{sale}})",
+  "closeSaleNone": "Close this sale",
+  "sellOut": "Sell out a product ({{sale}})",
+  "sellOutNone": "Sell out a product",
+  "openChannel": "Open channel",
+  "openBot": "Open bot",
+  "reset": "Reset demo",
+  "orderMoved": "Order {{number}}: {{status}}",
+  "noOrder": "No order can do this now.",
+  "saleClosed": "{{sale}} is closed.",
+  "soldOut": "{{product}} is sold out.",
+  "nothingLeft": "Nothing is left to sell out."
+}

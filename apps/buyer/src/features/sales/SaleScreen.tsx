@@ -16,9 +16,8 @@ import { basketLines, useBasket, useQuantities, type Quantities } from "@/featur
 import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
 import { useOpenSales, useSale } from "@/lib/api/hooks";
 import type { Sale, SaleProduct } from "@/lib/api/types";
-import { daysBetween, useNow } from "@/lib/clock";
+import { daysBetween, formatKg, formatRiel, formatShortDay, formatTime, formatTimeLeft, useNow } from "@agri/shared";
 import { t } from "@/lib/i18n";
-import { formatKg, formatRiel, formatShortDay, formatTime, formatTimeLeft } from "@/lib/format";
 import { SaleCards } from "./SaleCard";
 
 export function SaleScreen() {
@@ -63,8 +62,8 @@ export function SaleScreen() {
   }
 
   return (
-    <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? t("miniService")} back="/sales" bottom={bottom}>
-      <QueryState query={query} notFoundTitle={t("error.saleNotFound")} skeleton={["h-8", "h-51", "h-51"]}>
+    <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? t("app.miniService")} back="/sales" bottom={bottom}>
+      <QueryState query={query} notFoundTitle={t("notFound.sale")} skeleton={["h-8", "h-51", "h-51"]}>
         {(data) =>
           isOpen ? (
             <>
@@ -114,7 +113,7 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
           </div>
         </div>
         <h2 className="mt-1.5 leading-[22px] font-semibold">{product.name}</h2>
-        <p className="text-[15px] leading-[22px] font-medium">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
+        <p className="text-[15px] leading-[22px] font-medium">{t("common.pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
         <p className="text-sm text-muted">{t("sale.left", { kg: formatKg(product.leftKg) })}</p>
       </Card>
     </li>

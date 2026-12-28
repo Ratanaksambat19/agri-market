@@ -1,0 +1,11 @@
+{
+  "title": "Pickup code",
+  "qrLabel": "Pickup QR code",
+  "show": "Show this to the staff",
+  "notReadyTitle": "Not ready for pickup yet",
+  "notReadyText": "Your pickup code appears here when the order is ready.",
+  "finishedTitle": "This order is finished",
+  "finishedText": "The pickup code no longer works.",
+  "viewOrder": "View order",
+  "openInMaps": "Open in maps"
+}

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { Sale, SaleProduct } from "@/lib/api/types";
-import { safeStorage } from "@/lib/storage";
+import { safeStorage } from "@agri/shared";
 
 /** Product id to kg. Products with 0 kg are left out. */
 export type Quantities = Record<string, number>;

@@ -1,0 +1,9 @@
+{
+  "today": "ថ្ងៃនេះ",
+  "tomorrow": "ថ្ងៃស្អែក",
+  "yesterday": "ម្សិលមិញ",
+  "dayAndTime": "{{day}} ម៉ោង {{time}}",
+  "dayFromTime": "{{day}} ចាប់ពីម៉ោង {{time}}",
+  "leftHours": "នៅសល់ {{hours}} ម៉ោង {{minutes}} នាទី",
+  "leftMinutes": "នៅសល់ {{minutes}} នាទី"
+}

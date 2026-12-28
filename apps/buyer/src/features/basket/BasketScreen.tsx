@@ -14,9 +14,8 @@ import { Sheet } from "@/components/Sheet";
 import { showToast } from "@/components/Toast";
 import { useBuyer, useCreateOrder, useSale } from "@/lib/api/hooks";
 import { ApiError, type QuantityChange } from "@/lib/api/types";
-import { useNow } from "@/lib/clock";
+import { formatKg, formatLongDay, formatRiel, isValidPhone, useNow } from "@agri/shared";
 import { t } from "@/lib/i18n";
-import { formatKg, formatLongDay, formatRiel, isValidPhone } from "@/lib/format";
 import { PhoneField, PointField } from "./ContactFields";
 import { QuantityChip } from "./QuantityChip";
 import { basketLines, useBasket } from "./store";
@@ -74,7 +73,7 @@ function Basket({ onRemove }: { onRemove: (product: Product) => void }) {
     return (
       <Screen
         title={t("basket.title")}
-        subtitle={t("miniService")}
+        subtitle={t("app.miniService")}
         back="/sales"
         bottom={<ButtonLink href="/sales" {...GO_BACK}>{t("basket.seeSales")}</ButtonLink>}
       >
@@ -124,7 +123,7 @@ function Basket({ onRemove }: { onRemove: (product: Product) => void }) {
   return (
     <Screen
       title={t("basket.title")}
-      subtitle={sale?.name ?? t("miniService")}
+      subtitle={sale?.name ?? t("app.miniService")}
       back={`/sales/${basket.saleNumber}`}
       bottom={
         isClosed ? (
@@ -148,7 +147,7 @@ function Basket({ onRemove }: { onRemove: (product: Product) => void }) {
         )
       }
     >
-      <QueryState query={saleQuery} notFoundTitle={t("error.saleNotFound")} skeleton={["h-80", "h-16", "h-16", "h-12"]}>
+      <QueryState query={saleQuery} notFoundTitle={t("notFound.sale")} skeleton={["h-80", "h-16", "h-16", "h-12"]}>
         {(data) => (
           <>
             {isClosed && <Notice><p>{t("basket.closed")}</p></Notice>}
@@ -162,7 +161,7 @@ function Basket({ onRemove }: { onRemove: (product: Product) => void }) {
                       <ProductPicture image={product.image} size="large" />
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{product.name}</p>
-                        <p className="text-sm text-muted">{t("pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
+                        <p className="text-sm text-muted">{t("common.pricePerKg", { price: formatRiel(product.pricePerKg) })}</p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end">
                         <div className="flex items-center">

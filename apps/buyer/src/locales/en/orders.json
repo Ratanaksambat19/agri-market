@@ -1,0 +1,9 @@
+{
+  "title": "My orders",
+  "current": "Current",
+  "past": "Past",
+  "line": "Order {{number}}, {{point}}, {{date}}",
+  "emptyTitle": "No orders yet",
+  "emptyText": "Your orders appear here after you order from a sale.",
+  "seeSales": "See open sales"
+}

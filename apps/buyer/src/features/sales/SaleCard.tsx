@@ -10,7 +10,7 @@ import { useBasket } from "@/features/basket/store";
 import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
 import type { Sale } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import { formatKg, formatShortDay, formatTime } from "@/lib/format";
+import { formatKg, formatShortDay, formatTime } from "@agri/shared";
 
 function SaleCard({ sale, onView }: { sale: Sale; onView: () => void }) {
   const available = sale.products.reduce((sum, product) => sum + product.leftKg, 0);
@@ -19,7 +19,7 @@ function SaleCard({ sale, onView }: { sale: Sale; onView: () => void }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 id={`${sale.number}-name`} className="text-lg leading-6 font-bold">{sale.name}</h2>
-          <p className="text-[15px] leading-5 text-muted">{t("fromProvince", { province: sale.province })}</p>
+          <p className="text-[15px] leading-5 text-muted">{t("sale.fromProvince", { province: sale.province })}</p>
         </div>
         <Chip tone="waiting">{t("sales.closes", { time: formatTime(sale.closesAt) })}</Chip>
       </div>
