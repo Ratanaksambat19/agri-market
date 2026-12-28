@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "@agri/ui/styles/base.css";
+
+/* Tailwind only looks inside this app. Without these lines it drops the packages' styles. */
+@source "../../../../packages/access";
+/* For /dev/ui. */
+@source "../../../../packages/ui/gallery";
