@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { showToast } from "@agri/ui";
+import { forgetTabs, showToast } from "@agri/ui";
 import { mockAuth, TEST_PEOPLE } from "./mock";
 import type { Auth } from "./types";
 
@@ -44,6 +44,7 @@ export const endSession = () => leave(true);
 
 function leave(comeBack: boolean): void {
   auth.signOut();
+  forgetTabs();
   showToast(""); // The last message can name an order. An empty one hides it.
   useSession.setState(({ visit }) => ({ signedIn: false, visit: visit + 1, comeBack }));
 }
