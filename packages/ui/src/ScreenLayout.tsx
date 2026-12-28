@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { OfflineBar } from "./OfflineBar";
 import { BackLink, HeaderBar, HeaderSlot, HeaderTitle } from "./ScreenHeader";
 import { ScreenTransition } from "./ScreenTransition";
 import { useSwipeBack } from "./useSwipeBack";
@@ -62,6 +63,8 @@ export function ScreenLayout({
             </HeaderBar>
           )}
         </header>
+        {/* Takes no room while the phone is online. */}
+        <OfflineBar />
         <main
           // Read by useSwipeBack, because a hidden screen reports no scroll position.
           onScroll={(event) => event.currentTarget.setAttribute("data-scroll", String(event.currentTarget.scrollTop))}

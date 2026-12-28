@@ -4,6 +4,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "@agri/shared";
 import { CloseIcon } from "./icons";
 
+/** Longer than any closing animation. Then the sheet closes anyway, because while open it blocks the whole app. */
+const CLOSE_LIMIT = 1000;
+
+/** A Spinner or a Skeleton never ends, so nothing may wait for one. */
+const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
+
 interface Props {
   open: boolean;
   title: string;
@@ -16,6 +22,7 @@ interface Props {
 /** A bottom sheet or side drawer on the native dialog element, which handles focus and Escape. */
 export function Sheet({ open, title, onClose, drawer = false, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const limit = useRef<ReturnType<typeof setTimeout>>(undefined);
   const titleId = useId();
   // While it slides away, keep showing what was there, even if the reason for asking is gone.
   const [last, setLast] = useState({ title, children });
@@ -25,15 +32,22 @@ export function Sheet({ open, title, onClose, drawer = false, children }: Props)
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
+    clearTimeout(limit.current);
     delete dialog.dataset.closing;
     if (!dialog.open) dialog.showModal();
     return () => {
       dialog.dataset.closing = "";
-      // Closes after the closing animation, or at once when there is none.
-      void Promise.allSettled(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => {
+      const close = () => {
         // Opening again in the meantime removes the mark.
-        if ("closing" in dialog.dataset) dialog.close();
-      });
+        if (!("closing" in dialog.dataset)) return;
+        clearTimeout(limit.current);
+        dialog.close();
+      };
+      // Closes after the closing animation, or at once when there is none.
+      const running = dialog.getAnimations({ subtree: true }).filter(ends);
+      void Promise.allSettled(running.map((animation) => animation.finished)).then(close);
+      // A paused animation never finishes.
+      limit.current = setTimeout(close, CLOSE_LIMIT);
     };
   }, [open]);
 

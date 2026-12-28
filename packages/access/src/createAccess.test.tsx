@@ -2,7 +2,7 @@
 import { createClient, staffApi, type StaffMe } from "@agri/api";
 import { setLocale } from "@agri/shared";
 import { Button } from "@agri/ui";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,6 +28,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   queries.clear();
+  onlineManager.setOnline(true);
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -170,6 +171,27 @@ describe("useActionMutation", () => {
     tap();
     await until(() => expect(text()).toBe("Not allowed: delivery.arrive"));
     expect(send).not.toHaveBeenCalled();
+  });
+
+  // A payment that waits for the connection would go out minutes later, when nobody expects it.
+  it("fails at once on an offline phone, and sends nothing later", async () => {
+    onlineManager.setOnline(false);
+    const send = vi.fn(async () => {
+      throw new Error("NETWORK");
+    });
+    // Not even an app that asks for waiting gets it.
+    queries.setDefaultOptions({ mutations: { networkMode: "online" } });
+    const waits = { networkMode: "online" } as object;
+    function Pay() {
+      const pay = useActionMutation("delivery.arrive", waiting, { ...waits, mutationFn: send });
+      return <Button onClick={() => pay.mutate()}>{pay.error?.message ?? (pay.isPaused ? "waiting" : pay.status)}</Button>;
+    }
+    showAs(STAFF["dropoff-sen-sok"], <Pay />);
+    tap();
+    await until(() => expect(text()).toBe("NETWORK"));
+    onlineManager.setOnline(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(send).toHaveBeenCalledOnce();
   });
 
   it("a button that is sending cannot be tapped again", async () => {

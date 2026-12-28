@@ -48,8 +48,9 @@ const withState = createMiddleware<Env>(async (c, next) => {
 const testControls = createMiddleware(async (c, next) => {
   const current = session(c);
   const { fail, delay } = current;
-  current.fail = null;
-  if (fail) {
+  const fits = fail && (fail.path ?? c.req.path) === c.req.path && (fail.method ?? c.req.method) === c.req.method;
+  if (fits) {
+    current.fail = null;
     const { status, code, details } = fail;
     c.res = Response.json({ code, details, message: "Asked for with /__mock/next", requestId: requestId() }, { status });
   } else {

@@ -17,8 +17,9 @@ const SS = "sen_sok";
 const PP = "phnom_penh";
 const PHONE = "+85512345678";
 
-const pay = (staff: Api, pointId: string, order: string) =>
-  staff.handover(pointId, order, { method: "CASH", partIds: [`op_${order}_0032`], expectedAmount: 1 }, newKey());
+/** The part of SO-0032, the only one that is ready on day2. The amount is the real one, because MOCK-5 checks it. */
+const pay = (staff: Api, pointId: string, order: string, expectedAmount: number) =>
+  staff.handover(pointId, order, { method: "CASH", partIds: [`op_${order}_0032`], expectedAmount }, newKey());
 
 const TOKENS = ["distributor", "distributor-sen-sok", "dropoff-sen-sok", "dropoff-both", "viewer"] as const;
 
@@ -34,7 +35,7 @@ const TABLE: Row[] = [
   ["GET /sales", "day1", (s) => s.getSales({ group: "active" }), ok, ok, NO, NO, ok],
   ["GET /sales/:number", "day1", (s) => s.getSale("SO-0031"), ok, ok, NO, NO, ok],
   ["POST /sales", "day1", (s) => s.createDraft({}), ok, ok, NO, NO, NO],
-  ["PATCH /sales/:number", "day1", (s) => s.updateDraft("SO-0033", {}), ok, ok, NO, NO, NO],
+  ["PATCH /sales/:number", "day1", (s) => s.updateDraft("SO-0033", { version: 1 }), ok, ok, NO, NO, NO],
   ["DELETE /sales/:number", "day1", (s) => s.deleteDraft("SO-0033"), ok, ok, NO, NO, NO],
   ["POST /sales/:number/publish", "day1", (s) => s.publishSale("SO-0033", { version: 1 }), ok, ok, NO, NO, NO],
   ["PATCH /sales/:number/closing-time", "day1", (s) => s.setClosingTime("SO-0031", { closingTime: "16:00" }), ok, ok, NO, NO, NO],
@@ -54,8 +55,8 @@ const TABLE: Row[] = [
   ["POST /points/:pointId/scan", "day2", (s) => s.scan(PP, { token: "mock-pickup-0129" }), PT, PT, PT, ok, NO],
   ["GET /points/:pointId/orders/:orderNumber/handover", "day2", (s) => s.getHandover(SS, "0147"), PT, ok, ok, ok, NO],
   ["GET /points/:pointId/orders/:orderNumber/handover", "day2", (s) => s.getHandover(PP, "0129"), PT, PT, PT, ok, NO],
-  ["POST /points/:pointId/orders/:orderNumber/handover", "day2", (s) => pay(s, SS, "0147"), PT, ok, ok, ok, NO],
-  ["POST /points/:pointId/orders/:orderNumber/handover", "day2", (s) => pay(s, PP, "0129"), PT, PT, PT, ok, NO],
+  ["POST /points/:pointId/orders/:orderNumber/handover", "day2", (s) => pay(s, SS, "0147", 6_800), PT, ok, ok, ok, NO],
+  ["POST /points/:pointId/orders/:orderNumber/handover", "day2", (s) => pay(s, PP, "0129", 9_900), PT, PT, PT, ok, NO],
   ["GET /deliveries/:saleNumber/:pointId/summary", "day2", (s) => s.getPickupSummary("SO-0032", SS), PT, ok, ok, ok, NO],
   ["GET /deliveries/:saleNumber/:pointId/summary", "day2", (s) => s.getPickupSummary("SO-0032", PP), PT, PT, PT, ok, NO],
   ["POST /deliveries/:saleNumber/:pointId/finish", "day2", (s) => s.finishPickup("SO-0032", SS), PT, ok, ok, ok, NO],

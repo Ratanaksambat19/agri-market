@@ -3,7 +3,10 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { describedBy, FieldError, fieldBox, FieldFrame } from "./FieldError";
 
-/** Keeps the digits, also Khmer ones. Null when there are none: "3 000៛" is 3000, and "" is null. */
+/**
+ * Keeps the digits, also Khmer ones. Null when there are none: "3 000៛" is 3000, and "" is null.
+ * UI-2: a decimal point is dropped like any other character, so "2.5" becomes 25. Decide what it should do.
+ */
 export function parseNumber(text: string): number | null {
   const digits = text.replace(/[០-៩]/g, (digit) => String(digit.charCodeAt(0) - "០".charCodeAt(0))).replace(/\D/g, "");
   return digits === "" ? null : Number(digits);
@@ -41,6 +44,7 @@ export function NumberField({ label, value, onChange, error, suffix, max = Infin
         value={value === null ? "" : focused ? String(value) : value.toLocaleString("en-US")}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
+        // UI-2: after a Khmer digit the cursor jumps to the end, because the text in the box is not what was typed.
         onChange={(event) => {
           const next = parseNumber(event.target.value);
           onChange(next === null ? null : Math.min(next, max));
