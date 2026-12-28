@@ -85,16 +85,6 @@ const eslintConfig = defineConfig([
   { files: ["packages/shared/**"], rules: { "no-restricted-properties": "off", "no-restricted-syntax": "off" } },
   // The mock is the server, so this is the clock that now() follows.
   { files: ["apps/mock-api/src/clock.ts"], rules: { "no-restricted-properties": "off", "no-restricted-syntax": "off" } },
-
-  // Code from before these rules. The named task moves or replaces the file, and removes its line here.
-  // FND-9: the hooks move to src/queries, and the payment screen goes away.
-  {
-    files: ["apps/buyer/src/lib/api/hooks.ts", "apps/buyer/src/features/demo/hooks.ts"],
-    rules: { "no-restricted-imports": "off" },
-  },
-  { files: ["apps/buyer/src/features/payment/PayScreen.tsx"], rules: { "no-restricted-syntax": ["error", CLOCK] } },
-  // FND-9: the browser tests are split. This one times a real wait.
-  { files: ["apps/buyer/e2e/details.spec.ts"], rules: { "no-restricted-properties": "off" } },
 ]);
 
 export default eslintConfig;

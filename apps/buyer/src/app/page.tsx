@@ -1,4 +1,4 @@
-import { EntryRedirect } from "@/features/sales/EntryRedirect";
+import { EntryRedirect } from "@/features/session/EntryRedirect";
 
 export default function Page() {
   return <EntryRedirect />;

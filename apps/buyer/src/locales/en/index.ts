@@ -1,40 +1,28 @@
 // Each file is one top-level key. A new file needs a line here, in both languages.
 import app from "./app.json";
-import basket from "./basket.json";
-import bot from "./bot.json";
-import channel from "./channel.json";
+import basketGoods from "./basketGoods.json";
+import checkout from "./checkout.json";
 import demo from "./demo.json";
-import menu from "./menu.json";
-import notFound from "./notFound.json";
 import order from "./order.json";
-import orderStatus from "./orderStatus.json";
-import orders from "./orders.json";
-import pay from "./pay.json";
+import ordersList from "./ordersList.json";
 import pickup from "./pickup.json";
 import profile from "./profile.json";
 import sale from "./sale.json";
-import sales from "./sales.json";
-import switchSale from "./switchSale.json";
+import salesList from "./salesList.json";
+import session from "./session.json";
 import tabs from "./tabs.json";
-import welcome from "./welcome.json";
 
 export const en = {
   app,
-  basket,
-  bot,
-  channel,
+  basketGoods,
+  checkout,
   demo,
-  menu,
-  notFound,
   order,
-  orderStatus,
-  orders,
-  pay,
+  ordersList,
   pickup,
   profile,
   sale,
-  sales,
-  switchSale,
+  salesList,
+  session,
   tabs,
-  welcome,
 };
