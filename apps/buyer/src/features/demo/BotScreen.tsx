@@ -1,10 +1,6 @@
 "use client";
 
-import { Button, ButtonLink } from "@/components/Button";
-import { ChatIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { QueryState } from "@/components/QueryState";
-import { RichText } from "@/components/RichText";
+import { Button, ButtonLink, ChatIcon, Message, QueryState, RichText } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import type { BotMessage } from "@/lib/api/mock";
 import { t } from "@/lib/i18n";

@@ -1,8 +1,8 @@
 "use client";
 
-import { NO_SLIDE } from "@/components/ScreenTransition";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { NO_SLIDE } from "@agri/ui";
 import { ScreenSkeleton } from "@/components/Screen";
 import { usePreload } from "@/components/usePreload";
 import { useBuyer } from "@/lib/api/hooks";

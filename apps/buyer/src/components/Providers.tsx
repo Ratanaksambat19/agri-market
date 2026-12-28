@@ -2,10 +2,10 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { Toast } from "@agri/ui";
 import { DEMO } from "@/features/demo/config";
 import { DemoPanel } from "@/features/demo/DemoPanel";
 import { ApiError } from "@/lib/api/types";
-import { Toast } from "./Toast";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(

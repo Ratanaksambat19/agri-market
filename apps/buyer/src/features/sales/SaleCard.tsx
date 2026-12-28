@@ -2,10 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/Button";
-import { Card, Row } from "@/components/Card";
-import { ProductPicture } from "@/components/ProductPicture";
-import { Chip } from "@/components/StatusChip";
+import { Button, Card, Chip, ProductPicture, Row } from "@agri/ui";
 import { useBasket } from "@/features/basket/store";
 import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
 import type { Sale } from "@/lib/api/types";
@@ -25,7 +22,7 @@ function SaleCard({ sale, onView }: { sale: Sale; onView: () => void }) {
       </div>
       <div className="flex flex-wrap gap-[7px]">
         {sale.products.map((product) => (
-          <ProductPicture key={product.id} image={product.image} />
+          <ProductPicture key={product.id} photoUrl={product.image} />
         ))}
       </div>
       <Row label={t("sales.pickup")} value={formatShortDay(sale.pickupDate)} />

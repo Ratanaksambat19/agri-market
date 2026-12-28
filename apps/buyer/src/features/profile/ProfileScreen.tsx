@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { Card } from "@/components/Card";
+import { Card } from "@agri/ui";
 import { Screen } from "@/components/Screen";
 import { PhoneField, PointField } from "@/features/basket/ContactFields";
 import { useBasket } from "@/features/basket/store";

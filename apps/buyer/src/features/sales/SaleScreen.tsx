@@ -1,17 +1,21 @@
 "use client";
 
-import { GO_BACK } from "@/components/ScreenTransition";
 import { useParams, useRouter } from "next/navigation";
-import { Button, ButtonLink } from "@/components/Button";
-import { Card } from "@/components/Card";
-import { ClockIcon } from "@/components/icons";
-import { Message } from "@/components/Message";
-import { ProductPicture } from "@/components/ProductPicture";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Chip,
+  ClockIcon,
+  GO_BACK,
+  Message,
+  ProductPicture,
+  QueryState,
+  RichText,
+} from "@agri/ui";
 import { QuantityControl } from "@/components/QuantityControl";
-import { QueryState } from "@/components/QueryState";
-import { RichText } from "@/components/RichText";
+import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
-import { Chip } from "@/components/StatusChip";
 import { basketLines, useBasket, useQuantities, type Quantities } from "@/features/basket/store";
 import { SwitchSaleSheet } from "@/features/basket/SwitchSaleSheet";
 import { useOpenSales, useSale } from "@/lib/api/hooks";
@@ -63,7 +67,7 @@ export function SaleScreen() {
 
   return (
     <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? t("app.miniService")} back="/sales" bottom={bottom}>
-      <QueryState query={query} notFoundTitle={t("notFound.sale")} skeleton={["h-8", "h-51", "h-51"]}>
+      <QueryState query={query} notFound={notFound(t("notFound.sale"))} skeleton={["h-8", "h-51", "h-51"]}>
         {(data) =>
           isOpen ? (
             <>
@@ -103,7 +107,7 @@ function ProductCard({ product, kg, onChange }: { product: SaleProduct; kg: numb
     <li>
       <Card className="h-full p-2 pb-2.5">
         <div className="relative flex h-34 items-start justify-center rounded-[10px] bg-produce">
-          <span className={soldOut ? "opacity-40" : undefined}><ProductPicture image={product.image} size="card" /></span>
+          <span className={soldOut ? "opacity-40" : undefined}><ProductPicture photoUrl={product.image} size="card" /></span>
           <div className="absolute right-0 bottom-0">
             {soldOut ? (
               <span className="block p-1.5"><Chip tone="neutral">{t("sale.soldOut")}</Chip></span>
