@@ -3,5 +3,6 @@
   "text": "Check your connection and try again.",
   "noAccess": "You cannot open this page",
   "NETWORK": "We did not get an answer, so this may not be saved yet. Check your connection and try again.",
-  "UNKNOWN": "This could not be done. Please try again later."
+  "UNKNOWN": "This could not be done. Please try again later.",
+  "offline": "You are offline"
 }
