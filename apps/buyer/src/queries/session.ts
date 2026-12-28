@@ -1,9 +1,10 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { create } from "zustand";
 import { ApiError, buyerApi, createClient, type BuyerApi, type BuyerMe, type BuyerMeInput } from "@agri/api";
-import { getLocale, setServerTime } from "@agri/shared";
+import { setServerTime } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
 import { DEMO } from "@/features/demo/config";
+import { getLocale } from "@/lib/i18n";
 import { getInitData } from "@/lib/telegram";
 
 // The buyer's session (SRS 3.2), and the API that every hook in this folder calls.
