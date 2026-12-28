@@ -1,5 +1,12 @@
 {
   "name": "Community goods",
   "description": "Vegetables direct from the community",
-  "miniService": "Mini service"
+  "miniService": "Mini service",
+  "notFound": {
+    "page": "We cannot find this page",
+    "sale": "We cannot find this sale",
+    "order": "We cannot find this order",
+    "text": "The link may be old or incomplete.",
+    "seeSales": "See all open sales"
+  }
 }

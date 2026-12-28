@@ -41,7 +41,8 @@ const STAFF: Calls<StaffApi> = {
   getHandover: ["day2", () => staff.getHandover("sen_sok", "0147")],
   handover: [
     "day2-pickup",
-    () => staff.handover("sen_sok", "0147", { method: "CASH", partIds: ["op_0147_0031"], expectedAmount: 15_500 }, newKey()),
+    // Everything that is ready, because paying for less can be refused with AMOUNT_CHANGED (SRS 8.5).
+    () => staff.handover("sen_sok", "0147", { method: "CASH", partIds: ["op_0147_0031", "op_0147_0032"], expectedAmount: 22_300 }, newKey()),
   ],
   getPickupSummary: ["day2-finish", () => staff.getPickupSummary(...SO31)],
   finishPickup: ["day2-finish", () => staff.finishPickup(...SO31)],

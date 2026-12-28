@@ -1,0 +1,27 @@
+"use client";
+
+import { QueryState, ScreenLayout } from "@agri/ui";
+import { ActionLink } from "@/access";
+import { t } from "@/lib/i18n";
+import { useSales } from "@/queries/sales";
+import { StaffTabs } from "@/shell/StaffTabs";
+import { StubLinks, StubNote } from "@/shell/StubNote";
+
+export function SalesScreen() {
+  const active = useSales("active");
+  const completed = useSales("completed");
+  return (
+    <ScreenLayout title={t("sales.title")} tabs={<StaffTabs current="sales" />}>
+      <StubNote task="STAFF-2">
+        <ActionLink action="sales.create" href="/sales/new">{t("draftItems.create")}</ActionLink>
+        {[active, completed].map((sales, index) => (
+          <QueryState key={index} query={sales}>
+            {(rows) => (
+              <StubLinks links={rows.map(({ number, name }) => ({ href: `/sales/${number}`, label: `${number} ${name}` }))} />
+            )}
+          </QueryState>
+        ))}
+      </StubNote>
+    </ScreenLayout>
+  );
+}

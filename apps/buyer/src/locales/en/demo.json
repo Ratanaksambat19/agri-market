@@ -2,10 +2,7 @@
   "label": "Demo",
   "title": "Demo controls",
   "intro": "Plays the staff side. Buyers never see this.",
-  "nextStatus": "Next status",
   "markReady": "Mark ready for pickup",
-  "paymentArrives": "Payment arrives",
-  "holdEnds": "Hold ends",
   "closeSale": "Close this sale ({{sale}})",
   "closeSaleNone": "Close this sale",
   "sellOut": "Sell out a product ({{sale}})",
@@ -13,9 +10,29 @@
   "openChannel": "Open channel",
   "openBot": "Open bot",
   "reset": "Reset demo",
-  "orderMoved": "Order {{number}}: {{status}}",
-  "noOrder": "No order can do this now.",
   "saleClosed": "{{sale}} is closed.",
   "soldOut": "{{product}} is sold out.",
-  "nothingLeft": "Nothing is left to sell out."
+  "nothingLeft": "Nothing is left to sell out.",
+  "channel": {
+    "subtitle": "Telegram channel",
+    "orderBefore": "Order before **{{time}} today**. Pick up tomorrow in Phnom Penh.",
+    "closed": "**Orders are closed.**",
+    "order": "Order from this sale",
+    "viewClosed": "View this sale",
+    "seeAll": "See all open sales",
+    "fromProvince": "From {{province}}",
+    "line": "{{product}}, {{kg}}"
+  },
+  "bot": {
+    "name": "Community goods bot",
+    "subtitle": "Telegram bot",
+    "readyTitle": "Ready for pickup",
+    "ready": "{{name}}, order {{number}} from **{{sale}}** is ready at **{{point}}**.",
+    "item": "{{product}} {{kg}}",
+    "showCodeToStaff": "Show your pickup code to the staff.",
+    "showCode": "Show pickup code",
+    "emptyTitle": "No messages yet",
+    "emptyText": "The bot writes to you when an order is paid, and when it is ready.",
+    "openInMaps": "Open in maps"
+  }
 }

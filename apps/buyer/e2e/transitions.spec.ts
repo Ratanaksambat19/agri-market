@@ -1,4 +1,4 @@
-import { button, expect, openSale, test } from "./fixtures";
+import { expect, test } from "./fixtures";
 
 test("screens slide forward and back, except with reduced motion", async ({ page }) => {
   // Records which slide each screen change plays on the new screen.
@@ -20,15 +20,17 @@ test("screens slide forward and back, except with reduced motion", async ({ page
   });
   const slides = () => page.evaluate(() => (window as unknown as { slides: string[] }).slides);
 
-  await openSale(page);
+  await page.goto("/sales");
+  const sale = page.getByRole("link", { name: /Mixed vegetables/ });
+  await sale.click();
   await expect.poll(async () => (await slides()).at(-1)).toBe("from-right");
   await page.getByRole("link", { name: "Back" }).click();
   await expect.poll(async () => (await slides()).at(-1)).toBe("from-left");
 
   const before = (await slides()).length;
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await button(page, "View goods").first().click();
-  await expect(page).toHaveURL(/\/sales\/SO-0024$/);
+  await sale.click();
+  await expect(page).toHaveURL(/\/sales\/SO-0031$/);
   await expect(page.getByText("22 kg left")).toBeVisible();
   expect(await slides()).toHaveLength(before);
 });

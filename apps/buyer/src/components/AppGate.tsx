@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
-import { startDemo } from "@/features/demo/reset";
+import { startDemo } from "@/features/demo/start";
 import { startLocale, useLocale } from "@/lib/i18n";
 import { startTelegram } from "@/lib/telegram";
 import { Providers } from "./Providers";

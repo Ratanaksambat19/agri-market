@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   BackLink,
   BasketIcon,
@@ -19,9 +19,10 @@ import {
 } from "@agri/ui";
 import { DEMO } from "@/features/demo/config";
 import { useLongPress } from "@/features/demo/useLongPress";
+import { AppMenu } from "@/features/menu/AppMenu";
 import { t } from "@/lib/i18n";
 import { hasTelegramMenu, isTelegram, showBackButton } from "@/lib/telegram";
-import { AppMenu } from "./AppMenu";
+import { BottomContext } from "./ScreenBottom";
 
 type Tab = "sales" | "orders";
 
@@ -37,8 +38,7 @@ interface ScreenProps {
   variant?: "app" | "chat";
   /** Set on the main screens, which show the bottom tabs. */
   tab?: Tab;
-  /** False before sign-in, when the buyer has no profile or messages yet. */
-  signedIn?: boolean;
+  /** Buttons that stay below the content. A component inside the content uses ScreenBottom. */
   bottom?: ReactNode;
   /** Stays above the bottom of the content while it scrolls. Position it with "absolute". */
   floating?: ReactNode;
@@ -53,12 +53,14 @@ export function Screen({
   first = false,
   variant = "app",
   tab,
-  signedIn = true,
   bottom,
   floating,
   children,
 }: ScreenProps) {
   const router = useRouter();
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const [used, setUsed] = useState(false);
+  const fromContent = useMemo(() => ({ box, setUsed }), [box]);
   const longPress = useLongPress();
   const inTelegram = isTelegram();
   const telegramHeader = hasTelegramMenu();
@@ -96,7 +98,7 @@ export function Screen({
     // The side space is for Telegram's own buttons.
     <div className="flex h-full items-center justify-center px-24 pt-(--header-top)">
       {heading}
-      {!chat && <AppMenu signedIn={signedIn} />}
+      {!chat && <AppMenu />}
     </div>
   ) : (
     <HeaderBar>
@@ -113,7 +115,7 @@ export function Screen({
       {heading}
       {!chat && (
         <HeaderSlot>
-          <AppMenu buttonClassName={headerButton} signedIn={signedIn} />
+          <AppMenu buttonClassName={headerButton} />
         </HeaderSlot>
       )}
     </HeaderBar>
@@ -129,11 +131,11 @@ export function Screen({
       background={chat ? "bg-chat" : "bg-page"}
       // Outside Telegram its script sets the variable to 100vh, which is too tall on phones.
       height={inTelegram ? "var(--tg-viewport-stable-height, 100dvh)" : "100dvh"}
-      bottom={bottom}
+      bottom={bottom || (used && <div ref={setBox} className="contents" />)}
       floating={floating}
       tabs={tab && <TabBar label={t("tabs.label")} tabs={tabs} current={tab} />}
     >
-      {children}
+      <BottomContext value={fromContent}>{children}</BottomContext>
     </ScreenLayout>
   );
 }

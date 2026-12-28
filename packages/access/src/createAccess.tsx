@@ -72,15 +72,22 @@ export function createAccess<const T extends Record<string, ActionRule>>(actions
     return useAccess().can(action, { pointId, status }) ? <ButtonLink {...props} /> : null;
   }
 
-  /** useMutation that refuses to send a request the person may not make. The mutation then fails with an error. */
+  /**
+   * useMutation that refuses to send a request the person may not make. The mutation then fails with an error.
+   * It also fails at once on an offline phone. React Query would wait and send it later, and a payment must never do that.
+   */
   function useActionMutation<A extends Action, Data, Variables = void>(
     action: A,
     context: ContextFor<T[A]>,
-    options: Omit<UseMutationOptions<Data, Error, Variables>, "mutationFn"> & { mutationFn: (variables: Variables) => Promise<Data> },
+    options: Omit<UseMutationOptions<Data, Error, Variables>, "mutationFn" | "networkMode"> & {
+      mutationFn: (variables: Variables) => Promise<Data>;
+      networkMode?: never;
+    },
   ) {
     const { can } = useAccess();
     return useMutation({
       ...options,
+      networkMode: "always",
       mutationFn: async (variables: Variables) => {
         if (!can(action, context)) throw new Error(`Not allowed: ${action}`);
         return options.mutationFn(variables);

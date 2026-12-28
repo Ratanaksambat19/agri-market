@@ -17,13 +17,14 @@ interface Props<T> {
   children: (data: T) => ReactNode;
 }
 
-// Reads only the code, because the buyer app still has its own ApiError until FND-9.
+// Reads only the code, so any error that has one works.
 const isNotFound = (error: Error | null) => error !== null && "code" in error && error.code === "NOT_FOUND";
 
 /** Loading, error and data for one query. Old data stays on screen if a refresh fails. */
 export function QueryState<T>({ query, notFound, skeleton, children }: Props<T>) {
   if (query.data !== undefined) return children(query.data);
-  if (query.isPending) return <Skeleton blocks={skeleton} />;
+  // A first load on an offline phone is paused, not failed. It goes on by itself when the connection returns.
+  if (query.isPending && !query.isPaused) return <Skeleton blocks={skeleton} />;
   if (notFound && isNotFound(query.error)) {
     return (
       <Message icon={<AlertIcon className="size-12" />} title={notFound.title} text={notFound.text}>

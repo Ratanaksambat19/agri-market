@@ -1,0 +1,17 @@
+{
+  "title": "កន្ត្រករបស់អ្នក",
+  "unit": "/គីឡូ",
+  "changeQuantity": "ប្ដូរបរិមាណ {{product}} {{kg}}",
+  "addOne": "បន្ថែម{{product}} 1 គីឡូ",
+  "removeOne": "ដក{{product}} 1 គីឡូ",
+  "chosen": "បានជ្រើស{{product}} {{kg}}",
+  "removeTitle": "ដក{{product}}ចេញឬ?",
+  "removeText": "ទំនិញនេះនឹងត្រូវដកចេញពីកន្ត្រករបស់អ្នក។",
+  "removeConfirm": "ដកចេញ",
+  "removeCancel": "រក្សាទុក",
+  "total": "សរុប",
+  "addMore": "បន្ថែមទំនិញ",
+  "emptyTitle": "កន្ត្រករបស់អ្នកទទេ",
+  "emptyText": "សូមជ្រើសរើសទំនិញពីការលក់ដែលកំពុងបើក ដើម្បីចាប់ផ្ដើមបញ្ជាទិញ។",
+  "seeSales": "មើលការលក់ដែលកំពុងបើក"
+}

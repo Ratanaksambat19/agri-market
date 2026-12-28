@@ -1,0 +1,15 @@
+{
+  "where": "Where will you pick up?",
+  "pointDetails": "{{address}}, {{hours}}",
+  "pointError": "Choose a drop-off point.",
+  "phone": "Phone number",
+  "phoneHelp": "Staff call this number only if a message cannot reach you.",
+  "phoneError": "Enter a phone number with 8 to 15 digits.",
+  "pickupDay": "Pickup is on {{day}}. We message you when it is ready.",
+  "pickupDayNoMessages": "Pickup is on {{day}}. Check My orders to see when it is ready.",
+  "order": "Order {{total}}",
+  "changedTitle": "Some goods ran out",
+  "changedSoldOut": "{{product}} is sold out, so we removed it.",
+  "changedLess": "{{product}} is now {{left}}. You chose {{wanted}}.",
+  "changedAction": "Check your basket, then order again."
+}

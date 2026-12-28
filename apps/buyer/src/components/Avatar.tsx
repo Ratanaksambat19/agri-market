@@ -1,7 +1,7 @@
-import type { Buyer } from "@/lib/api/types";
+import type { BuyerMe } from "@agri/api";
 
 /** The Telegram photo. The first letter of the name shows when there is no photo, or it does not load. */
-export function Avatar({ buyer, className }: { buyer: Buyer; className: string }) {
+export function Avatar({ buyer, className }: { buyer: BuyerMe; className: string }) {
   return (
     <span
       aria-hidden="true"

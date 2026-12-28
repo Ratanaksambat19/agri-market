@@ -7,6 +7,8 @@ import { readBody, type Env } from "../request";
 import { findPoint, findSale, requireStatus } from "../state";
 
 // MOCK-6: make a real Excel or PDF file. Until then the link gives a small text file.
+// No package is needed. An .xlsx file is a zip of five small XML files, and a zip without compression only needs
+// crc32 from node:zlib. A one-page PDF is plain text. Write it in English, because its built-in fonts have no Khmer.
 
 const TEN_MINUTES = 10 * 60_000;
 

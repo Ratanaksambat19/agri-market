@@ -1,19 +1,13 @@
 // The only file that touches window.Telegram.
 // Every call checks the version first and carries on quietly when a method is missing.
 import { setHaptics } from "@agri/shared";
-import type { Buyer } from "@/lib/api/types";
-
-interface TelegramUser {
-  id: number;
-  first_name: string;
-  last_name?: string;
-  username?: string;
-  photo_url?: string;
-}
 
 interface WebApp {
   platform: string;
-  initDataUnsafe: { user?: TelegramUser; start_param?: string };
+  /** Signed by Telegram. Only the server can check it. */
+  initData: string;
+  /** Not checked by anyone. */
+  initDataUnsafe: { start_param?: string };
   isVersionAtLeast(version: string): boolean;
   ready(): void;
   expand(): void;
@@ -22,8 +16,6 @@ interface WebApp {
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   setBottomBarColor?(color: string): void;
-  enableClosingConfirmation?(): void;
-  disableClosingConfirmation?(): void;
   disableVerticalSwipes?(): void;
   openLink?(url: string): void;
   requestWriteAccess?(callback: (allowed: boolean) => void): void;
@@ -95,20 +87,10 @@ export function startTelegram(): void {
   setHaptics((kind) => (kind === "success" ? hapticSuccess() : hapticTap()));
 }
 
-/**
- * Good enough to show a name in this demo. A real backend must validate the
- * signed `initData` string before trusting who the buyer is.
- */
-export function getTelegramUser(): Omit<Buyer, "canMessage"> | null {
-  const user = webApp()?.initDataUnsafe.user;
-  if (!user) return null;
-  return {
-    name: [user.first_name, user.last_name].filter(Boolean).join(" "),
-    username: user.username ?? null,
-    photoUrl: user.photo_url,
-  };
-}
+/** What the server needs to know who the buyer is, exactly as Telegram gives it. Null outside Telegram. */
+export const getInitData = () => webApp()?.initData ?? null;
 
+/** The sale in the link that opened the app. Anyone can change a link, so check it before using it. */
 export const getStartParam = () => webApp()?.initDataUnsafe.start_param ?? null;
 
 /** Asks to let the bot message the buyer. True when it cannot be asked. */
@@ -163,13 +145,7 @@ export function openLink(url: string): void {
   else window.open(url, "_blank", "noopener");
 }
 
-/** Asks before closing. Returns a function that turns it off again. */
-export function confirmClosing(): () => void {
-  run("6.2", (app) => app.enableClosingConfirmation?.());
-  return () => run("6.2", (app) => app.disableClosingConfirmation?.());
-}
-
-export const hapticTap = () =>
+const hapticTap = () =>
   run("6.1", (app) => app.HapticFeedback?.impactOccurred("light"));
-export const hapticSuccess = () =>
+const hapticSuccess = () =>
   run("6.1", (app) => app.HapticFeedback?.notificationOccurred("success"));

@@ -24,7 +24,7 @@ export { BackLink, HeaderBar, headerButton, HeaderSlot, HeaderTitle } from "./Sc
 export { ScreenLayout } from "./ScreenLayout";
 export { GO_BACK, NO_SLIDE, ScreenTransition } from "./ScreenTransition";
 export { matches, SearchField } from "./SearchField";
-export { SegmentedTabs, useTabParam } from "./SegmentedTabs";
+export { forgetTabs, SegmentedTabs, useTabParam } from "./SegmentedTabs";
 export { SelectField } from "./SelectField";
 export { Sheet } from "./Sheet";
 export { Skeleton } from "./Skeleton";

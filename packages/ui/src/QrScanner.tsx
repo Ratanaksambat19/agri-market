@@ -14,7 +14,11 @@ interface Props {
   onProblem: (problem: "denied" | "no-camera" | "insecure") => void;
 }
 
-/** The back camera, with a frame in the middle. UI-13 makes it read codes on phones without BarcodeDetector. */
+/**
+ * The back camera, with a frame in the middle. UI-13 makes it read codes on phones without BarcodeDetector.
+ * The package "qr" is installed for that. It is plain JavaScript, and has a class that works like the browser's own.
+ * Load it only when it is needed: const { BarcodeDetector } = await import("qr/decode.js");
+ */
 export function QrScanner({ active, onCode, onProblem }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const found = useEffectEvent(onCode);
