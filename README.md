@@ -114,7 +114,7 @@ Screens only use the hooks in `apps/buyer/src/lib/api/hooks.ts`, so they do not 
 
 The mock returns names in the chosen language. The real client should send the language with each request, for example in an `Accept-Language` header.
 
-Colours and shapes are at the top of `apps/buyer/src/app/globals.css`.
+Colours and shapes are at the top of `packages/ui/src/styles/base.css`.
 
 ## Product photos
 

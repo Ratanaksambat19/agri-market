@@ -36,7 +36,7 @@ export function TextField({ label, value, onChange, error, help, placeholder, ty
             if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
           }}
           onChange={(event) => onChange(event.target.value.replace(/\s*\n\s*/g, " "))}
-          className={`block min-h-12 resize-none py-[11px] leading-6 ${fieldBox}`}
+          className={`field-sizing-content block min-h-12 resize-none py-[11px] leading-6 ${fieldBox}`}
         />
       )}
     </FieldFrame>
