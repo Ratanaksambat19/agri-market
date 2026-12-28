@@ -34,6 +34,11 @@ export function DoesNotCompile() {
   useActionMutation("delivery.arrive", { status: "waiting_goods" }, { mutationFn: send });
   // @ts-expect-error unknown action
   useActionMutation("sales.nope", {}, { mutationFn: send });
+  // @ts-expect-error nobody may make a payment wait for the connection
+  useActionMutation("items.create", {}, { mutationFn: send, networkMode: "online" });
+  const waits = { mutationFn: send, networkMode: "online" as const };
+  // @ts-expect-error also not with options from somewhere else
+  useActionMutation("items.create", {}, waits);
   return (
     <>
       {/* @ts-expect-error pointId and status are missing */}
