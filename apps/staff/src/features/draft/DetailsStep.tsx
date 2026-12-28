@@ -1,0 +1,29 @@
+"use client";
+
+import type { SaleDetail } from "@agri/api";
+import { QueryState, ScreenLayout } from "@agri/ui";
+import { t } from "@/lib/i18n";
+import { useProvinces } from "@/queries/sales";
+import { StubLinks, StubNote } from "@/shell/StubNote";
+import { DraftMenu } from "./DraftMenu";
+
+/** Step 2. */
+export function DetailsStep({ sale }: { sale: SaleDetail }) {
+  const provinces = useProvinces();
+  return (
+    <ScreenLayout
+      title={t("draftDetails.title")}
+      subtitle={sale.number}
+      back={`/sales/${sale.number}/edit/items`}
+      end={<DraftMenu sale={sale} />}
+    >
+      <QueryState query={provinces}>
+        {() => (
+          <StubNote task="STAFF-4">
+            <StubLinks links={[{ href: `/sales/${sale.number}/edit/check`, label: t("draftCheck.title") }]} />
+          </StubNote>
+        )}
+      </QueryState>
+    </ScreenLayout>
+  );
+}
