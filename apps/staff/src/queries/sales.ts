@@ -26,22 +26,25 @@ export function useSales(group: "active" | "completed") {
   });
 }
 
-const isDraft = ({ state }: { state: { data?: SaleDetail } }) => state.data?.status === "draft";
-
-/** GET /staff/sales/:number */
+/**
+ * GET /staff/sales/:number. Also refreshes a draft, so everybody sees when someone else opens the sale.
+ * But a draft that someone else changed stays as it was until CHANGED. The new version would come in silently,
+ * below a form with the old values, and saving would then undo the other person's change.
+ */
 export function useSale(number: string) {
   const api = useApi();
+  const client = useQueryClient();
   const { can } = useAccess();
   return useQuery({
     queryKey: keys.sale(number),
-    queryFn: ({ signal }) => api.getSale(number, { signal }),
+    queryFn: async ({ signal }) => {
+      const sale = await api.getSale(number, { signal });
+      const known = client.getQueryData<SaleDetail>(keys.sale(number));
+      const isOtherDraft = known?.status === "draft" && sale.status === "draft" && sale.version !== known.version;
+      return isOtherDraft ? known : sale;
+    },
     enabled: can("sales.view"),
-    // None of these while it is a draft. A new version would come in silently, below a form with the old values,
-    // and saving would then undo someone else's change instead of giving CHANGED.
-    refetchInterval: (query) => !isDraft(query) && LIVE,
-    refetchOnMount: (query) => !isDraft(query),
-    refetchOnWindowFocus: (query) => !isDraft(query),
-    refetchOnReconnect: (query) => !isDraft(query),
+    refetchInterval: LIVE,
   });
 }
 
@@ -62,17 +65,20 @@ export function useProvinces() {
  * so show messages from the callbacks of mutate(). Those still come when this screen is about to go.
  */
 function useAfterChange(number?: string) {
+  const api = useApi();
   const client = useQueryClient();
+  const keep = (sale: SaleDetail) => {
+    // An answer that is still on its way has the old sale.
+    void client.cancelQueries({ queryKey: keys.sale(sale.number) });
+    client.setQueryData(keys.sale(sale.number), sale);
+  };
   return {
-    onSuccess: (sale: SaleDetail) => {
-      // An answer that is still on its way has the old sale.
-      void client.cancelQueries({ queryKey: keys.sale(sale.number) });
-      client.setQueryData(keys.sale(sale.number), sale);
-    },
+    onSuccess: keep,
     onError: async (error: Error) => {
       if (!number || !(error instanceof ApiError) || !["CHANGED", "INVALID_STATUS"].includes(error.code)) return;
       // The button stays busy until the new version is here, so the next tap cannot send the old one again.
-      await client.refetchQueries({ queryKey: keys.sale(number) });
+      // Not with a refresh, which leaves out the new version of a draft. If this fails, the next try does it again.
+      await api.getSale(number).then(keep, () => {});
     },
     // Also after an error, because a lost connection does not tell whether the change was made.
     onSettled: () => void client.invalidateQueries({ queryKey: keys.sales }),

@@ -268,7 +268,7 @@ describe("changing a sale", () => {
     expect(now().sale.closesAt).toBe("16:00");
   });
 
-  it("opens a new draft without loading it again", async () => {
+  it("opens a new draft without waiting for it", async () => {
     const { Probe, now } = probe(() => useCreateDraft());
     const show = visit();
     await show(createElement(Probe));
@@ -277,10 +277,9 @@ describe("changing a sale", () => {
     await pass();
     expect(done.mock.lastCall?.[0]).toMatchObject({ number: "SO-0003" });
     const next = saleRoute(() => ({}), "SO-0003");
-    requests = [];
+    instead["GET /staff/sales/SO-0003"] = () => new Promise(() => {});
     await show(next.page);
     expect(next.now().sale.name).toBe("New");
-    expect(requests).toEqual([]);
   });
 
   // The new status opens another screen. The old one must still hear that it worked, or its message never shows.
@@ -338,23 +337,48 @@ describe("when someone else was first", () => {
   });
 
   // With a silent new version, saving would undo the other person's change.
-  it("a draft never gets a new version by itself", async () => {
+  it("a draft never gets a new version by itself, also in the next step of the form", async () => {
     const show = visit();
     const first = saleRoute(() => ({}));
     await show(first.page);
     change("SO-0002", { name: "Theirs" });
     requests = [];
-    await pass(LIVE * 2);
+    await pass(LIVE);
     act(() => void window.dispatchEvent(new Event("visibilitychange")));
     act(() => void window.dispatchEvent(new Event("offline")));
     act(() => void window.dispatchEvent(new Event("online")));
     await pass();
     const next = saleRoute((data) => ({ save: useSaveDraft(data) }));
-    await show(next.page); // The next step of the form.
-    expect(requests).toEqual([]);
+    await show(next.page);
+    expect(count("GET /staff/sales/SO-0002")).toBeGreaterThan(1);
+    expect(next.now().sale).toMatchObject({ name: "Sale SO-0002", version: 1 });
     act(() => next.now().save.mutate({ name: "Mine" }));
     await pass();
     expect(next.now().save.error).toMatchObject({ code: "CHANGED" });
+    expect(next.now().sale.name).toBe("Theirs");
+  });
+
+  it("a draft that someone opens becomes an open sale, also when it was in the cache", async () => {
+    const show = visit(["SALES.VIEW"]);
+    const first = saleRoute(() => ({}));
+    await show(first.page);
+    // On the screen.
+    change("SO-0002", { status: "open" });
+    await pass(LIVE);
+    expect(first.now().sale.status).toBe("open");
+
+    // And after coming back to it, sooner or later.
+    for (const away of [100, 4 * 60_000]) {
+      sales = [sale("SO-0002"), sales[1]];
+      const next = visit(["SALES.VIEW"]);
+      await next(saleRoute(() => ({})).page);
+      await next("list");
+      change("SO-0002", { status: "open" });
+      await pass(away);
+      const again = saleRoute(() => ({}));
+      await next(again.page);
+      expect(again.now().sale.status).toBe("open");
+    }
   });
 
   it("an open sale refreshes by itself", async () => {
