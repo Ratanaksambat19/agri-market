@@ -34,6 +34,11 @@ const NAME_LIMIT = 5000;
 export interface Arrived extends ArriveResult {
   /** Who confirmed first. Null when that could not be loaded. */
   arrivedBy: string | null;
+  /**
+   * False when an earlier count was saved, and not the one that was just sent. It can also be this person's own first count,
+   * when its answer got lost: say "12 packs were saved before", because the correction to 121 was not.
+   */
+  savedAsSent: boolean;
 }
 
 /**
@@ -63,14 +68,17 @@ export function useArrive(delivery: DeliveryDetail) {
         const now = await load();
         if (now?.status !== "ready_for_pickup") throw error;
         const { status, expectedPacks, receivedPacks, orders, arrivedBy } = now;
-        return { status, expectedPacks, receivedPacks: receivedPacks ?? input.receivedPacks, buyersNotified: orders, arrivedBy };
+        const saved = receivedPacks ?? input.receivedPacks;
+        return {
+          status, expectedPacks, receivedPacks: saved, buyersNotified: orders, arrivedBy, savedAsSent: saved === input.receivedPacks,
+        };
       }
       // The answer is the same for the first person and for the second. Only the delivery has the name.
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), NAME_LIMIT);
       const now = await load(controller.signal);
       clearTimeout(timer);
-      return { ...result, arrivedBy: now?.arrivedBy ?? null };
+      return { ...result, arrivedBy: now?.arrivedBy ?? null, savedAsSent: result.receivedPacks === input.receivedPacks };
     },
     // Also after an error, which often means that the delivery is not what the screen shows.
     onSettled: () => {

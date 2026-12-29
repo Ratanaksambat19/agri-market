@@ -114,7 +114,7 @@ it("saves the count, tells the screen, and then the page becomes the pickup list
   const { press, heard } = await open();
   press(119);
   await pass();
-  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 119, buyersNotified: 29, arrivedBy: "Sophea" });
+  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 119, buyersNotified: 29, arrivedBy: "Sophea", savedAsSent: true });
   expect(text()).toBe("ready_for_pickup by Sophea");
 });
 
@@ -143,9 +143,24 @@ it("does not fail when someone else was first, and gives their name and count", 
   press(121);
   await pass();
   expect(heard.onError).not.toHaveBeenCalled();
-  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 120, arrivedBy: "Chenda" });
+  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 120, arrivedBy: "Chenda", savedAsSent: false });
   expect(text()).toBe("ready_for_pickup by Chenda");
   expect(messaged).toBe(1);
+});
+
+it("says that another count was saved, also when both answers got lost", async () => {
+  const { press, heard } = await open();
+  instead[ARRIVE] = () => {
+    arrive(12);
+    return lost();
+  };
+  instead[`GET ${PAGE}`] = lost;
+  press(12);
+  await pass();
+  delete instead[`GET ${PAGE}`];
+  press(121);
+  await pass();
+  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 12, savedAsSent: false });
 });
 
 it.each([
@@ -196,7 +211,7 @@ it.each([["the answer gets lost", lost], ["a proxy breaks", () => new Response("
     await pass();
     expect(heard.onError).not.toHaveBeenCalled();
     expect(heard.onSuccess.mock.lastCall?.[0]).toEqual({
-      status: "ready_for_pickup", expectedPacks: 121, receivedPacks: 119, buyersNotified: 29, arrivedBy: "Sophea",
+      status: "ready_for_pickup", expectedPacks: 121, receivedPacks: 119, buyersNotified: 29, arrivedBy: "Sophea", savedAsSent: true,
     });
     expect(count(ARRIVE)).toBe(1);
     expect(text()).toBe("ready_for_pickup by Sophea");
@@ -240,7 +255,8 @@ it("says that it is not saved when the phone has no connection at all, and a sec
   instead = {};
   press(100);
   await pass();
-  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 121 });
+  // The person corrected the count, but the first one was saved already.
+  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 121, arrivedBy: "Sophea", savedAsSent: false });
   expect(messaged).toBe(1);
 });
 
