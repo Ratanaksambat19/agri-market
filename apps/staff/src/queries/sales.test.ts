@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, createElement, useState, type ReactNode } from "react";
+import { act, createElement, useEffect, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Permission, SaleDetail } from "@agri/api";
@@ -186,6 +186,27 @@ describe("the list", () => {
     arrive();
     await pass();
     expect(rows(now())).toEqual(many);
+  });
+
+  it("asks once for a page that fails, with the condition for the end of the list", async () => {
+    const next = "GET /staff/sales?group=active&cursor=SO-0026";
+    instead[next] = () => refuse(429, "TOO_MANY_REQUESTS");
+    const list = probe(() => {
+      const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useSales("active");
+      // As in the comment of the hook.
+      useEffect(() => {
+        if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+      }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+      return { data, isFetchNextPageError, fetchNextPage };
+    });
+    await visit()(createElement(list.Probe));
+    await pass(LIVE - 1000);
+    expect(count(next)).toBe(1);
+    expect(list.now()).toMatchObject({ isFetchNextPageError: true, data: { length: 20 } });
+    instead = {};
+    act(() => void list.now().fetchNextPage()); // "Try again"
+    await pass();
+    expect(list.now().data).toHaveLength(45);
   });
 
   it("keeps the rows when a refresh or the next page fails", async () => {
