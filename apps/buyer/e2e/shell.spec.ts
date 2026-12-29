@@ -1,4 +1,4 @@
-import type { CDPSession } from "@playwright/test";
+import type { CDPSession, Locator } from "@playwright/test";
 import {
   button,
   choose,
@@ -176,6 +176,34 @@ test.describe("in Khmer", () => {
     await page.getByRole("radio", { name: "English" }).click();
     await signIn(page);
     await chooseFiveKg(page);
+  });
+});
+
+test.describe("a Khmer title", () => {
+  test.use({ language: "km" });
+
+  test("loses nothing below the line, nor does the name in the menu", async ({ page }) => {
+    await page.goto("/orders");
+    // Letters that hang far below the line, with signs above it.
+    const hard = "កន្ត្រក ខ្ញុំ ជញ្ជូន ស្ត្រី";
+    const cutsNothing = async (box: Locator, lines: Locator) => {
+      for (const line of await lines.all()) await line.evaluate((one, text) => (one.textContent = text), hard);
+      const shown = await box.screenshot({ animations: "disabled" });
+      for (const line of await lines.all()) await line.evaluate((one) => (one.style.overflow = "visible"));
+      return shown.equals(await box.screenshot({ animations: "disabled" }));
+    };
+    const header = page.locator("header").filter({ visible: true });
+    await expect(header.getByRole("heading", { level: 1 })).toBeVisible();
+    const lines = header.locator("h1, p > span:first-child");
+    await expect(lines).toHaveCount(2);
+    expect(await cutsNothing(header, lines)).toBe(true);
+    expect((await header.boundingBox())?.height).toBe(61);
+
+    await button(page, "ម៉ឺនុយ").click();
+    const link = page.getByRole("dialog").getByRole("link");
+    const name = link.locator("span > span").last();
+    await expect(name).toHaveText("Dara");
+    expect(await cutsNothing(link, name)).toBe(true);
   });
 });
 
