@@ -140,11 +140,12 @@ describe("Finish pickup", () => {
 
   it("completes the sale when every point has finished", async () => {
     await start("day2");
+    const { version } = await vichea.getSale("SO-0032");
     await chenda.finishPickup("SO-0032", PP);
-    expect(await vichea.getSale("SO-0032")).toMatchObject({ status: "closed", shownStatus: "ready_for_pickup", ordersNotCollected: 3 });
+    expect(await vichea.getSale("SO-0032")).toMatchObject({ version, status: "closed", shownStatus: "ready_for_pickup", ordersNotCollected: 3 });
     expect((await sophea.getDelivery("SO-0032", SS)).status).toBe("ready_for_pickup");
     await chenda.finishPickup("SO-0032", SS);
-    expect(await vichea.getSale("SO-0032")).toMatchObject({ status: "completed", ordersPaid: 34, ordersNotCollected: 6 });
+    expect(await vichea.getSale("SO-0032")).toMatchObject({ version: version + 1, status: "completed", ordersPaid: 34, ordersNotCollected: 6 });
     const completed = await vichea.getSales({ group: "completed" });
     expect(completed.items.map(({ number }) => number)).toContain("SO-0032");
     // The rest of an order in another sale is not touched.

@@ -58,7 +58,11 @@ function finish(state: State, delivery: StoredDelivery, by: string): void {
   Object.assign(delivery, { finishedAt: at, finishedBy: by });
 
   const all = state.deliveries.filter((one) => one.saleNumber === saleNumber);
-  if (all.every(({ status }) => status === "finished" || status === "skipped")) move("sale", findSale(state, saleNumber), "completed");
+  if (all.every(({ status }) => status === "finished" || status === "skipped")) {
+    const sale = findSale(state, saleNumber);
+    move("sale", sale, "completed");
+    sale.version++;
+  }
 }
 
 export const deliveries = new Hono<Env>()
