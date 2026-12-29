@@ -136,7 +136,7 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
       // The screen behind has its own swipes.
       onTouchStart={(event) => event.stopPropagation()}
       className={`text-ink backdrop:bg-black/45 data-closing:pointer-events-none ${
-        drawer ? "drawer" : "sheet mx-auto mt-auto mb-0 w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-white"
+        drawer ? "drawer" : "sheet mx-auto mt-auto mb-(--visible-bottom,0px) w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-white"
       }`}
     >
       {drawer ? (
@@ -157,7 +157,8 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
           {shown.children}
         </div>
       ) : (
-        <div className="flex max-h-[85dvh] flex-col">
+        // While the keyboard is open, useKeyboard says how much of the page can still be seen.
+        <div className="flex max-h-[min(85dvh,var(--visible-height,85dvh))] flex-col">
           <header className="shrink-0 touch-none px-4 pb-1">
             {/* The grip. It is also the way to close for screen readers. */}
             <button
