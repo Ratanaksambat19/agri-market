@@ -1,0 +1,164 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, type ComponentType } from "react";
+import { renderToString } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+import type { DeliveryDetail, Permission, SaleDetail, StaffMe, StaffApi } from "@agri/api";
+import { AccessProvider } from "@/access";
+import { ApiContext } from "@/api";
+import { setLocale, t } from "@/lib/i18n";
+import { keys } from "@/queries/keys";
+
+// A hook without its permission never loads. A page that opens anyway then shows "Loading" for ever.
+// So this opens every page for people who miss one permission. Each must show a screen, or "You cannot open this page".
+
+const params = vi.hoisted(() => ({ current: {} as Record<string, string> }));
+vi.mock("next/navigation", () => ({
+  useParams: () => params.current,
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
+}));
+
+const files = import.meta.glob<{ default: ComponentType }>("../app/[(]staff[)]/**/page.tsx", { eager: true });
+const pages = Object.entries(files)
+  .map(([file, { default: Page }]) => ({ path: file.replace(/^.*\(staff\)|\/page\.tsx$/g, ""), Page }))
+  // The first page only sends people on.
+  .filter(({ path }) => path !== "");
+const SALE = ["draft", "open", "closed", "completed"] as const;
+const DELIVERY = ["waiting_goods", "ready_for_pickup", "finished"] as const;
+
+const TIME = "2026-12-28T08:00:00Z";
+const point = { id: "sen_sok", name: "Sen Sok" };
+const province = { id: "kampong_thom", name: "Kampong Thom" };
+const item = { id: "it_1", code: "VEG-001", name: "Morning glory", photoUrl: null, pricePerKg: 3000, usualKg: 60, hidden: false };
+const handover = { orderNumber: "0147", buyerName: "Dara", amount: 0, packs: 0, parts: [], laterParts: [] };
+const page = (...items: unknown[]) => ({ pages: [{ items, nextCursor: null }], pageParams: [null] });
+
+const saleWith = (status: SaleDetail["status"]): SaleDetail => ({
+  number: "SO-0031", name: "Mixed vegetables", province, status, shownStatus: status,
+  sellingDate: "2026-12-28", pickupDate: "2026-12-29", closesAt: TIME,
+  offeredKg: 60, orderedKg: 20, buyers: 1, totalAmount: 60_000, ordersPaid: 0, ordersNotCollected: 0,
+  version: 1, channelPost: "posted",
+  items: [{ id: "si_1", itemId: "it_1", name: item.name, photoUrl: null, pricePerKg: 3000, offeredKg: 60, orderedKg: 20 }],
+  points: [{ point, status: "waiting_goods", buyers: 1, packs: 20 }],
+});
+const deliveryWith = (status: DeliveryDetail["status"]): DeliveryDetail => ({
+  saleNumber: "SO-0031", saleName: "Mixed vegetables", province, pickupDate: "2026-12-29", point, status,
+  expectedPacks: 20, receivedPacks: null, orders: 1, ordersPaid: 0, items: [], arrivedAt: null, arrivedBy: null,
+});
+
+/** What the server would answer, by the first part of the key in queries/keys.ts. A new key needs a line here. */
+const answersFor = (sale: SaleDetail, delivery: DeliveryDetail): Record<string, unknown> => ({
+  me: { name: "Test", username: "test", role: { key: "test", name: "Test" }, points: [point], permissions: {} } satisfies StaffMe,
+  items: [item],
+  sales: page(sale),
+  sale,
+  provinces: [province],
+  orderTotals: [],
+  saleOrders: page(),
+  sortingList: [],
+  deliveries: [delivery],
+  delivery,
+  pickupList: [],
+  pickupSummary: { orders: 1, ordersPaid: 0, packsHandedOver: 0, cash: 0, khqr: 0, total: 0, remaining: [] },
+  handover,
+});
+
+const ALL: Permission[] = [
+  "ITEMS.VIEW", "ITEMS.CREATE", "ITEMS.EDIT",
+  "SALES.VIEW", "SALES.CREATE", "SALES.EDIT", "SALES.PUBLISH", "SALES.SET_CLOSING",
+  "ORDERS.VIEW", "ORDERS.EXPORT",
+  "DELIVERY.VIEW", "DELIVERY.ARRIVE", "DELIVERY.HANDOVER",
+];
+
+/** Draws the page, answers what it asked, and draws it again, until it asks for nothing new. */
+function open(Page: ComponentType, permissions: Permission[], answers: Record<string, unknown>): string {
+  params.current = { number: "SO-0031", pointId: point.id, orderNumber: "0147", id: item.id };
+  const client = new QueryClient();
+  const grant = { signedIn: true, permissions: Object.fromEntries(permissions.map((one) => [one, "ALL"])), pointIds: [point.id] };
+  const inside = { grant, children: createElement(Page) };
+  const draw = () =>
+    renderToString(
+      createElement(QueryClientProvider, { client },
+        createElement(ApiContext, { value: {} as StaffApi },
+          createElement(AccessProvider, inside))),
+    );
+  for (;;) {
+    const html = draw();
+    // A query without its permission has enabled: false, and the server is never asked.
+    const asked = client.getQueryCache().getAll().filter(({ state, options }) =>
+      state.data === undefined && (options as { enabled?: boolean }).enabled !== false);
+    if (asked.length === 0) return html;
+    for (const { queryKey } of asked) {
+      const answer = answers[String(queryKey[0])];
+      if (answer === undefined) throw new Error(`Add an answer for ${JSON.stringify(queryKey)}`);
+      client.setQueryData(queryKey, answer);
+    }
+  }
+}
+
+it("knows an answer for every key", () => {
+  const names = Object.values(keys).map((key) => (typeof key === "function" ? key() : key)[0]);
+  expect(Object.keys(answersFor(saleWith("open"), deliveryWith("finished"))).sort()).toEqual(names.sort());
+});
+
+it("no page loads for ever when one permission is missing", () => {
+  setLocale("en");
+  const endless: string[] = [];
+  const closed = new Set<string>();
+  const opened = new Set<string>();
+  for (const { path, Page } of pages) {
+    for (const missing of [null, ...ALL]) {
+      for (const sale of SALE) {
+        for (const delivery of DELIVERY) {
+          const html = open(Page, ALL.filter((one) => one !== missing), answersFor(saleWith(sale), deliveryWith(delivery)));
+          // A screen has a title. A page that only sends people on has none, and shows "Loading" until it has left.
+          if (html.includes("<h1") && html.includes(t("common.loading"))) endless.push(`${path} without ${missing}, ${sale}, ${delivery}`);
+          if (html.includes(t("error.noAccess"))) closed.add(`${path} without ${missing}`);
+          else if (html.includes("<h1") && missing === null) opened.add(path);
+        }
+      }
+    }
+  }
+  expect(endless).toEqual([]);
+  // Without these, the test would also pass if it opened nothing, or closed everything.
+  expect(opened.size).toBe(pages.length);
+  expect(opened.size).toBeGreaterThan(14);
+  expect(closed).toContain("/sales/new without ITEMS.VIEW");
+  expect(closed).toContain("/sales/[number]/edit/details without SALES.CREATE");
+});
+
+/** The page behind an address of the sample data. */
+const pageAt = (href: string) =>
+  // An address without a parameter wins: /sales/new is not a sale.
+  [...pages].sort((a, b) => a.path.split("[").length - b.path.split("[").length)
+    .find(({ path }) => new RegExp(`^${path.replace(/\[\w+\]/g, "[^/]+")}$`).test(href.split("?")[0]));
+
+// Rule P5: hide what is not allowed. The Playwright tests check the buttons, but a link that leads nowhere looks fine there.
+it.each<[string, Permission[]]>([
+  ["may only look", ["ITEMS.VIEW", "SALES.VIEW", "ORDERS.VIEW", "DELIVERY.VIEW"]],
+  ["may not see deliveries", ALL.filter((one) => one !== "DELIVERY.VIEW")],
+  ["may not hand over goods", ALL.filter((one) => one !== "DELIVERY.HANDOVER")],
+  ["may not change a draft", ALL.filter((one) => one !== "SALES.EDIT")],
+])("no link leads to a page that stays closed, for someone who %s", (_, permissions) => {
+  setLocale("en");
+  const links = new Set<string>();
+  const closed = new Set<string>();
+  for (const { path, Page } of pages) {
+    for (const sale of SALE) {
+      for (const delivery of DELIVERY) {
+        const answers = answersFor(saleWith(sale), deliveryWith(delivery));
+        const [, content = ""] = open(Page, permissions, answers).split("<main");
+        for (const [, href] of content.matchAll(/href="(\/[^"]+)"/g)) {
+          // The page of a draft only sends people on, to its first step.
+          const target = pageAt(sale === "draft" && /^\/sales\/SO-\d+$/.test(href) ? `${href}/edit/items` : href);
+          if (!target) throw new Error(`${path} links to ${href}, which does not exist`);
+          links.add(href);
+          if (open(target.Page, permissions, answers).includes(t("error.noAccess"))) closed.add(`${path} to ${href}, ${sale}, ${delivery}`);
+        }
+      }
+    }
+  }
+  expect([...closed]).toEqual([]);
+  expect(links.size).toBeGreaterThan(3);
+});

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { DeliveryDetail } from "@agri/api";
 import { QueryState, ScreenLayout } from "@agri/ui";
-import { ActionButton, ActionLink } from "@/access";
+import { ActionButton, ActionLink, Can } from "@/access";
 import { ScanSheet } from "@/features/scan/ScanSheet";
 import { t } from "@/lib/i18n";
 import { usePickupList } from "@/queries/pickup";
@@ -28,11 +28,13 @@ export function PickupScreen({ delivery }: { delivery: DeliveryDetail }) {
         <ActionButton action="pickup.scan" pointId={point.id} onClick={() => setScanning(true)}>{t("scan.title")}</ActionButton>
         <QueryState query={orders}>
           {(rows) => (
-            <StubLinks
-              links={rows
-                .filter((row) => row.status === "ready_for_pickup")
-                .map(({ orderNumber, buyerName }) => ({ href: `/handover/${point.id}/${orderNumber}`, label: `${orderNumber} ${buyerName}` }))}
-            />
+            <Can action="pickup.handover" pointId={point.id} status={status}>
+              <StubLinks
+                links={rows
+                  .filter((row) => row.status === "ready_for_pickup")
+                  .map(({ orderNumber, buyerName }) => ({ href: `/handover/${point.id}/${orderNumber}`, label: `${orderNumber} ${buyerName}` }))}
+              />
+            </Can>
           )}
         </QueryState>
       </StubNote>

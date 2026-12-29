@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { ButtonLink, Card, QueryState, StatusChip } from "@agri/ui";
+import { Card, QueryState, StatusChip } from "@agri/ui";
 import { formatKg, formatRiel } from "@agri/shared";
 import { ActionLink } from "@/access";
 import { notFound } from "@/components/notFound";
@@ -26,7 +26,7 @@ export function OrderScreen() {
             <ActionLink action="order.pickupCode" status={order.status} href={`/orders/${number}/pickup`}>
               {t("order.showCode")}
             </ActionLink>
-            <ButtonLink href="/orders" variant="secondary">{t("order.viewOrders")}</ButtonLink>
+            <ActionLink action="order.view" href="/orders" variant="secondary">{t("order.viewOrders")}</ActionLink>
           </>
         )
       }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Message, QueryState, ScreenLayout } from "@agri/ui";
-import { ActionButton } from "@/access";
+import { ActionButton, useAccess } from "@/access";
 import { ScanSheet } from "@/features/scan/ScanSheet";
 import { t } from "@/lib/i18n";
 import { useDeliveries } from "@/queries/deliveries";
@@ -13,6 +13,7 @@ import { StubLinks, StubNote } from "@/shell/StubNote";
 export function DeliveriesScreen() {
   const deliveries = useDeliveries();
   const points = useMe().data?.points ?? [];
+  const { can } = useAccess();
   const [scan, setScan] = useState({ open: false, pointId: "" });
   return (
     <ScreenLayout title={t("deliveries.title")} tabs={<StaffTabs current="delivery" />}>
@@ -29,7 +30,8 @@ export function DeliveriesScreen() {
             ) : (
               <StubLinks
                 links={rows.map(({ saleNumber, saleName, point }) => ({
-                  href: `/deliveries/${saleNumber}/${point.id}`,
+                  // Work at their own points. Of the others they only see the progress.
+                  href: can("pickup.scan", { pointId: point.id }) ? `/deliveries/${saleNumber}/${point.id}` : `/deliveries/${saleNumber}`,
                   label: `${saleNumber} ${saleName}, ${point.name}`,
                 }))}
               />

@@ -5,7 +5,7 @@ import { QueryState, ScreenLayout } from "@agri/ui";
 import { ActionLink } from "@/access";
 import { t } from "@/lib/i18n";
 import { useItems } from "@/queries/items";
-import { StubLinks, StubNote } from "@/shell/StubNote";
+import { StubNote } from "@/shell/StubNote";
 import { DraftMenu } from "./DraftMenu";
 
 /** Step 1. Without a sale it is a new one, which is saved when the person continues. */
@@ -22,7 +22,11 @@ export function ItemsStep({ sale }: { sale?: SaleDetail }) {
         {() => (
           <StubNote task="STAFF-3">
             <ActionLink action="items.create" href="/items/new" variant="secondary">{t("itemForm.titleNew")}</ActionLink>
-            {sale && <StubLinks links={[{ href: `/sales/${sale.number}/edit/details`, label: t("draftDetails.title") }]} />}
+            {sale && (
+              <ActionLink action="sales.edit" status={sale.status} href={`/sales/${sale.number}/edit/details`}>
+                {t("draftDetails.title")}
+              </ActionLink>
+            )}
           </StubNote>
         )}
       </QueryState>
