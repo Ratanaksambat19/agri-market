@@ -12,6 +12,7 @@ import {
   HeaderSlot,
   HeaderTitle,
   ListIcon,
+  oneLine,
   ScreenLayout,
   ScreenTransition,
   Skeleton,
@@ -81,7 +82,7 @@ export function Screen({
       title={title}
       subtitle={
         <>
-          <span className="truncate">{subtitle}</span>
+          <span className={oneLine}>{subtitle}</span>
           {DEMO && (
             <span className="rounded-full bg-neutral-bg px-1.5 text-[11px] leading-4 font-semibold text-neutral">
               {t("demo.label")}
