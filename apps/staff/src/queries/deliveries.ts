@@ -28,8 +28,19 @@ export function useDelivery(saleNumber: string, pointId: string) {
   });
 }
 
+/** Enough to learn who confirmed. The goods are saved by then, so the person does not wait any longer. */
+const NAME_LIMIT = 5000;
+
+export interface Arrived extends ArriveResult {
+  /** Who confirmed first. Null when that could not be loaded. */
+  arrivedBy: string | null;
+}
+
 /**
  * POST /staff/deliveries/:saleNumber/:pointId/arrive. It is safe to send again: the first count stays.
+ *
+ * When `arrivedBy` is not the name in useMe, someone else was first. Then `receivedPacks` is their count, and this person's
+ * count was not saved: say "Already confirmed by Chenda", not "29 buyers were messaged". Null means that nobody knows.
  *
  * It only fails with NETWORK when the goods are still waiting, or when that could not be found out.
  * After a success the page becomes the pickup list, so show the message from the callbacks of mutate().
@@ -41,17 +52,25 @@ export function useArrive(delivery: DeliveryDetail) {
   // Someone else may have pressed Arrived a moment ago. For the server that is not an error, so it is not one here.
   const allowedStatus = status === "ready_for_pickup" ? "waiting_goods" : status;
   return useActionMutation("delivery.arrive", { pointId: point.id, status: allowedStatus }, {
-    mutationFn: async (input: ArriveInput): Promise<ArriveResult> => {
+    mutationFn: async (input: ArriveInput): Promise<Arrived> => {
+      // Not through the cache. That could give the answer to an older request, from before the goods arrived.
+      const load = (signal?: AbortSignal) => api.getDelivery(saleNumber, point.id, { signal }).catch(() => null);
+      let result: ArriveResult;
       try {
-        return await api.arrive(saleNumber, point.id, input);
+        result = await api.arrive(saleNumber, point.id, input);
       } catch (error) {
         if (!mayHaveWorked(error)) throw error;
-        // Not through the cache. That could give the answer to an older request, from before the goods arrived.
-        const now = await api.getDelivery(saleNumber, point.id).catch(() => null);
+        const now = await load();
         if (now?.status !== "ready_for_pickup") throw error;
-        const { expectedPacks, receivedPacks, orders } = now;
-        return { status: now.status, expectedPacks, receivedPacks: receivedPacks ?? input.receivedPacks, buyersNotified: orders };
+        const { status, expectedPacks, receivedPacks, orders, arrivedBy } = now;
+        return { status, expectedPacks, receivedPacks: receivedPacks ?? input.receivedPacks, buyersNotified: orders, arrivedBy };
       }
+      // The answer is the same for the first person and for the second. Only the delivery has the name.
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), NAME_LIMIT);
+      const now = await load(controller.signal);
+      clearTimeout(timer);
+      return { ...result, arrivedBy: now?.arrivedBy ?? null };
     },
     // Also after an error, which often means that the delivery is not what the screen shows.
     onSettled: () => {

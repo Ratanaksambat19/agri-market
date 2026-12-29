@@ -20,7 +20,7 @@ let delivery: DeliveryDetail;
 let messaged: number;
 let requests: string[];
 /** What a test wants to happen instead of the normal answer, by request. */
-let instead: Record<string, () => Response | Promise<Response>>;
+let instead: Record<string, (signal?: AbortSignal | null) => Response | Promise<Response>>;
 let root: Root;
 
 const refuse = (status: number, code: string) => Response.json({ code, message: code, requestId: "req_1" }, { status });
@@ -51,8 +51,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const request = `${init.method} ${url.replace("/api/v1", "")}`;
     requests.push(request);
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    if (instead[request]) return instead[request]();
+    await new Promise((resolve, reject) => {
+      setTimeout(resolve, 5);
+      init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+    if (instead[request]) return instead[request](init.signal);
     if (request === ARRIVE) return arrive(JSON.parse(String(init.body)).receivedPacks);
     return Response.json(request === "GET /staff/deliveries" ? [delivery] : request === `GET ${PAGE}` ? delivery : []);
   });
@@ -111,7 +114,7 @@ it("saves the count, tells the screen, and then the page becomes the pickup list
   const { press, heard } = await open();
   press(119);
   await pass();
-  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 119, buyersNotified: 29 });
+  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 119, buyersNotified: 29, arrivedBy: "Sophea" });
   expect(text()).toBe("ready_for_pickup by Sophea");
 });
 
@@ -134,15 +137,28 @@ it("refreshes every list that shows this delivery", async () => {
 });
 
 // "Calling useArrive on a delivery that is already ready does not show an error."
-it("does not fail when someone else was first, and keeps their count", async () => {
+it("does not fail when someone else was first, and gives their name and count", async () => {
   const { press, heard } = await open();
   arrive(120, "Chenda");
   press(121);
   await pass();
   expect(heard.onError).not.toHaveBeenCalled();
-  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 120 });
+  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ receivedPacks: 120, arrivedBy: "Chenda" });
   expect(text()).toBe("ready_for_pickup by Chenda");
   expect(messaged).toBe(1);
+});
+
+it.each([
+  ["cannot be loaded", lost],
+  ["takes too long", (signal?: AbortSignal | null) => new Promise<Response>((_, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  })],
+])("still says that it is saved when the name %s", async (_, fail) => {
+  const { press, heard } = await open();
+  instead[`GET ${PAGE}`] = fail;
+  press();
+  await pass(6000);
+  expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ status: "ready_for_pickup", buyersNotified: 29, arrivedBy: null });
 });
 
 /** Only the hook, for a delivery the phone already knows more about. */
@@ -180,7 +196,7 @@ it.each([["the answer gets lost", lost], ["a proxy breaks", () => new Response("
     await pass();
     expect(heard.onError).not.toHaveBeenCalled();
     expect(heard.onSuccess.mock.lastCall?.[0]).toEqual({
-      status: "ready_for_pickup", expectedPacks: 121, receivedPacks: 119, buyersNotified: 29,
+      status: "ready_for_pickup", expectedPacks: 121, receivedPacks: 119, buyersNotified: 29, arrivedBy: "Sophea",
     });
     expect(count(ARRIVE)).toBe(1);
     expect(text()).toBe("ready_for_pickup by Sophea");
