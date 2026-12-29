@@ -39,7 +39,7 @@ curl -X POST localhost:3000/__mock/next -d '{ "status": 409, "code": "CHANGED", 
 - **Clock.** A scenario starts at its own time today or tomorrow, then the time runs normally. `X-Server-Time` gives it on every answer.
 - **Old data.** After 3 hours without a request, a session starts again with `day1`.
 
-The apps forward `/__mock` with a rewrite. **A production build leaves it out**, unless `MOCK_CONTROLS=true` is set while building. The browser tests do that, because they test a production build. `API_ORIGIN` is also read while building, so changing it needs a new build.
+The apps forward `/__mock` with a rewrite. **A production build leaves it out**, unless `MOCK_CONTROLS=true` is set while building. The browser tests do that, because they test a production build. The buyer app also has it in a demo build, for the demo panel. All settings are in the [main README](../../README.md#settings-for-a-build).
 
 ## Where things are
 

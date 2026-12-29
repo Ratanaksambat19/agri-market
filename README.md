@@ -23,17 +23,17 @@ To use a phone on the same Wi-Fi, open the "Network" address that `next dev` pri
 
 | Command | Does |
 |---|---|
-| `pnpm build` then `pnpm start` | Runs the production version |
+| `pnpm build` then `pnpm start` | Runs the production version. The build needs [settings](#settings-for-a-build) |
 | `pnpm lint` | Checks the code style, and the rules in `eslint.config.mjs` |
 | `pnpm typecheck` | Checks the types |
 | `pnpm test` | Tests everything that needs no browser |
-| `pnpm test:e2e` | Builds the app and tests it in a phone-size browser, on port 3100 |
+| `pnpm test:e2e` | Builds the apps and tests them in a phone-size browser, on ports 3100 and 3101. Needs no settings |
 
 These cover every app and package. To run one app, use `pnpm --filter buyer dev`.
 
 The [staff app](apps/staff/README.md) has its own README. The rest of this page is about the buyer app.
 
-The [mock API](apps/mock-api/README.md) stands in for the backend. An app sends `/api/v1/*` to it, or to the address in `API_ORIGIN`. `API_ORIGIN` is read while building, so changing it needs a new build.
+The [mock API](apps/mock-api/README.md) stands in for the backend. An app sends `/api/v1/*` to the address in `API_ORIGIN`, and in development that is the mock.
 
 The buyer app needs the mock API. With `pnpm --filter buyer dev` alone, start it too: `pnpm --filter mock-api dev`. The buyer is then Dara, from the sample data. To see another day, load a scenario and open the app again:
 
@@ -42,6 +42,30 @@ curl -X POST localhost:3000/__mock/reset -d '{ "scenario": "day2" }'
 ```
 
 Before the first `pnpm test:e2e`, run `pnpm --filter buyer exec playwright install chromium`.
+
+## Settings for a build
+
+`pnpm dev` takes its settings from `.env.development` in each app and works right after cloning. **A production build does not read that file.** Set them where you build, such as `API_ORIGIN=https://api.example.com pnpm build`. They are read while building, so a change needs a new build.
+
+| Setting | Real build | Demo build | Browser tests |
+|---|---|---|---|
+| `API_ORIGIN`: address of the API, without `/api/v1` | **Needed** | **Needed**, the mock API | Set in each `playwright.config.ts` |
+| `NEXT_PUBLIC_DEMO`, buyer app: the demo panel, the `/demo` pages and the sample buyer | Leave out | `true` | `true` |
+| `NEXT_PUBLIC_AUTH`, staff app: signing in as a test person | Leave out | `mock` | `mock` |
+| `MOCK_CONTROLS`, both apps: the `/dev` pages, and `/__mock` | Leave out | Leave out | `true` |
+
+- Without `API_ORIGIN` the build stops and says so.
+- Any other value counts as left out. Then a buyer can only sign in inside Telegram, and the staff app says "Sign-in is not set up yet" until Keycloak is connected.
+- To change a value on your computer only, use `.env.development.local` for `pnpm dev`. A `.env.local` also changes your production builds. Git ignores both.
+
+To run a demo with the mock API on this computer:
+
+```bash
+API_ORIGIN=http://localhost:4000 NEXT_PUBLIC_DEMO=true NEXT_PUBLIC_AUTH=mock pnpm build
+pnpm start
+```
+
+**Each production build checks itself.** It fails when it was made without the demo or the test people and still contains some of their code. `checkBuild` in `scripts/build.ts` does this, with the patterns in each `next.config.ts`. The build for the browser tests looks for the same patterns and must find them, so they cannot get out of date. On GitHub, each push also makes a build without those settings. It only compiles, which takes about a third of the time of a full build.
 
 ## Language
 
@@ -79,11 +103,16 @@ The text uses [i18next](https://www.i18next.com). To change it, edit the JSON fi
 
 **Browser tests.** Each test has its own data in the mock API. `test.use({ scenario: "day2" })` picks another day, `signedIn: false` starts on the welcome screen, and `expectedProblem` allows a console error that the test causes. A test that waits for a task is marked `test.fixme` with the task's ID. Take the mark away when you build the screen.
 
+**Pages for testing a hook.** A file named `page.dev.tsx` is a page only in development and in the build for the browser tests. Put it in `src/app/(buyer)/dev/data/`, such as `src/app/(buyer)/dev/data/sales/page.dev.tsx` for `/dev/data/sales`. Outside `(buyer)` nobody is signed in, so the hook never loads anything.
+
 ## Demo parts
 
 **Press and hold the screen title for 1 second**, or add `?demo=1` to the address, to open the demo panel. The panel, `/demo/channel` and `/demo/bot` are empty until BUYER-10.
 
-**To turn the demo parts off,** set `NEXT_PUBLIC_DEMO` to anything except `true` in `apps/buyer/.env`, then build again. This removes the panel, the "Demo" label and the `/demo/*` pages. Outside Telegram nobody can sign in then, because the sample buyer is a demo part too.
+**They are only in a build made with `NEXT_PUBLIC_DEMO=true`**, and in development. Without it, the panel, the "Demo" label and the `/demo/*` pages are not in the build at all. Outside Telegram nobody can sign in then, because the sample buyer is a demo part too.
+
+- A file named `page.demo.tsx` is a page only with the demo.
+- Everywhere else, write `process.env.NEXT_PUBLIC_DEMO === "true"` in the file that needs it. The code behind it is only left out when each file has the check itself, not when it imports the answer.
 
 ## Open it inside Telegram
 
@@ -98,7 +127,7 @@ The text uses [i18next](https://www.i18next.com). To change it, edit the JSON fi
 
 ## Connect the real backend
 
-Set `API_ORIGIN` to its address and build again. The app calls `/api/v1/*` on its own address, and Next.js sends that on. The types are in `packages/api/src/contract.ts`.
+Set [`API_ORIGIN`](#settings-for-a-build) to its address and build again. The app calls `/api/v1/*` on its own address, and Next.js sends that on. The types are in `packages/api/src/contract.ts`.
 
 Colours and shapes are at the top of `packages/ui/src/styles/base.css`.
 

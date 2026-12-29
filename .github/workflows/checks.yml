@@ -63,6 +63,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # Each production build checks that no test people and no demo are inside, see checkBuild in scripts/build.ts.
+      # The browser tests build with both, so this one is without. It only compiles, which is a third of the work.
+      - run: pnpm build --experimental-build-mode compile
+        env:
+          API_ORIGIN: https://api.example.com
       # All apps use the Playwright version in the lockfile, so one browser serves them all.
       - run: pnpm --filter buyer exec playwright install --with-deps chromium
       - run: pnpm test:e2e

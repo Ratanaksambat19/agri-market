@@ -8,7 +8,7 @@ For distributors and drop-off staff. One app, where each person sees only what t
 
 ## Sign in
 
-With `NEXT_PUBLIC_AUTH=mock` in `.env`, the sign-in page lists the test people. Each browser tab can be someone else. With any other value there is no way to sign in until Keycloak is connected (INT-2), which only changes `src/auth`.
+With `NEXT_PUBLIC_AUTH=mock`, the sign-in page lists the test people. Each browser tab can be someone else. `.env.development` sets it for `pnpm dev`. A production build leaves the list out unless you [set it there too](../../README.md#settings-for-a-build). Then the page says "Sign-in is not set up yet" until Keycloak is connected (INT-2), which only changes `src/auth` and the patterns in `next.config.ts`.
 
 ## Where things are
 
@@ -27,7 +27,7 @@ With `NEXT_PUBLIC_AUTH=mock` in `.env`, the sign-in page lists the test people. 
 
 ## Component gallery
 
-`/dev/ui` shows every shared component. A file named `page.dev.tsx` is a page only in development and in the build for the browser tests, never in a production build. Use the same name for a page that tests a hook, such as `src/app/dev/data/items/page.dev.tsx`.
+`/dev/ui` shows every shared component. A file named `page.dev.tsx` is a page only in development and in the build for the browser tests, never in a production build. Use the same name for a page that tests a hook, and put it in `src/app/(staff)/dev/data/`, such as `src/app/(staff)/dev/data/items/page.dev.tsx` for `/dev/data/items`. Outside `(staff)` nobody is signed in, so every hook in `src/queries/` stops with "useAccess needs an AccessProvider".
 
 ## Browser tests
 
