@@ -5,8 +5,15 @@ import { show, withPage } from "../test/render";
 import { Button } from "./Button";
 
 withPage();
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+beforeEach(() => {
+  vi.useFakeTimers();
+  warning.mockClear();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 const button = () => document.querySelector("button")!;
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -78,4 +85,31 @@ it("keeps its name while it loads, and shows the spinner in the place of the ico
   expect(button().textContent).toBe("send");
   expect(document.querySelector("svg")).toBeNull();
   expect(document.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+});
+
+it("warns a developer who forgot `loading`, once: after a promise, or two quick clicks", async () => {
+  const sends = async () => {};
+  for (const [label, onClick] of [["pay", sends], ["save", () => {}]] as const) {
+    warning.mockClear();
+    show(<Button key={label} onClick={onClick}>{label}</Button>);
+    tap(3);
+    expect(warning).toHaveBeenCalledOnce();
+    expect(warning.mock.calls[0][0]).toContain(`Button "${label}"`);
+  }
+  warning.mockClear();
+  // Two clicks with time between them, and a button that knows about loading.
+  show(<Button onClick={() => {}}>open</Button>);
+  tap(1);
+  await wait(400);
+  tap(1);
+  show(<Button key="send" loading={false} onClick={sends}>send</Button>);
+  tap(3);
+  expect(warning).not.toHaveBeenCalled();
+});
+
+it("does not warn in production", () => {
+  vi.stubEnv("NODE_ENV", "production");
+  show(<Button onClick={async () => {}}>pay</Button>);
+  tap(2);
+  expect(warning).not.toHaveBeenCalled();
 });

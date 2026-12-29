@@ -14,6 +14,20 @@ type Variant = "primary" | "secondary";
 /** How long further taps are ignored when `loading` does not follow, in ms. A finger needs longer for a second tap. */
 const STARTING = 50;
 
+// Next.js writes the value here, and leaves the code behind it out of a real build.
+declare const process: { env: { NODE_ENV?: string } };
+
+/** Two clicks this close together, in ms, are one person who is in a hurry. */
+const HURRY = 300;
+
+/**
+ * Only while developing. Leaving out `loading` compiles and looks right, but ten taps then start ten requests.
+ * A warning and not an error, because a button that only opens something may be tapped twice.
+ */
+function warn(button: HTMLElement, why: string) {
+  console.warn(`Button "${button.textContent}": ${why}, but it has no "loading". If it sends something, pass loading={x.isPending}. If not, loading={false} hides this.`);
+}
+
 interface ButtonProps extends Omit<ComponentProps<"button">, "className"> {
   variant?: Variant;
   /**
@@ -30,6 +44,17 @@ export function Button({ variant = "primary", loading, icon, disabled, onClick, 
   /** The timer, from a tap until `loading` follows. */
   const starting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const canLoad = loading !== undefined;
+
+  /** For the warning, which comes once for each button. */
+  const clicks = useRef({ last: -Infinity, warned: false });
+
+  function check(button: HTMLElement, result: unknown) {
+    const { last, warned } = clicks.current;
+    const now = performance.now();
+    const why = result instanceof Promise ? "its onClick returns a promise" : now - last < HURRY && "it was clicked twice";
+    if (why && !warned) warn(button, why);
+    clicks.current = { last: now, warned: warned || Boolean(why) };
+  }
 
   function started() {
     clearTimeout(starting.current);
@@ -51,7 +76,10 @@ export function Button({ variant = "primary", loading, icon, disabled, onClick, 
       return;
     }
     if (canLoad) starting.current = setTimeout(started, STARTING);
-    onClick?.(event);
+    const button = event.currentTarget;
+    // The type says that nothing comes back, but an async function fits it too.
+    const result: unknown = onClick?.(event);
+    if (process.env.NODE_ENV !== "production" && !canLoad && onClick) check(button, result);
   }
 
   // Without an icon the spinner stands in the padding, so the text never moves or wraps when it appears.
