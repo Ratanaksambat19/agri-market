@@ -287,7 +287,8 @@ describe("the list", () => {
   });
 
   it("refuses a wrong group, limit or cursor", async () => {
-    await expect(staff.getSales({ group: "all" as never })).rejects.toEqual(wrong("group"));
+    // Every object in JavaScript has the last two.
+    for (const group of ["all", "constructor", "toString"]) await expect(staff.getSales({ group: group as never })).rejects.toEqual(wrong("group"));
     await expect(staff.getSales({ group: "active", limit: 0 })).rejects.toEqual(wrong("limit"));
     for (const cursor of ["SO-0099", "31"]) await expect(staff.getSales({ group: "active", cursor })).rejects.toEqual(wrong("cursor"));
   });

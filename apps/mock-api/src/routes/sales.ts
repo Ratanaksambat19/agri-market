@@ -150,8 +150,9 @@ export const sales = new Hono<Env>()
   // A05. Newest first. The last row of a page may be gone when the next page is asked for: a draft can be deleted, and
   // a sale can complete. So its number stays in the list while the page is worked out, and scrolling goes on after it.
   .get("/sales", requires("SALES.VIEW"), (c) => {
-    const statuses = GROUPS[c.req.query("group") ?? "active"];
-    if (!statuses) throw new Failure("INVALID_INPUT", { fields: ["group"] });
+    const group = c.req.query("group") ?? "active";
+    if (!Object.hasOwn(GROUPS, group)) throw new Failure("INVALID_INPUT", { fields: ["group"] });
+    const statuses = GROUPS[group];
     const { state } = c.var;
     const cursor = c.req.query("cursor");
     const numbers = state.sales
