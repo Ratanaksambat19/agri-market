@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { act, useState } from "react";
+import { act, createRef, useState } from "react";
 import { expect, it, vi } from "vitest";
 import { show, withPage } from "../test/render";
+import { NumberField } from "./NumberField";
 import { SelectField } from "./SelectField";
 import { TextField } from "./TextField";
 
@@ -69,4 +70,19 @@ it("SelectField shows nothing until something is chosen", () => {
   expect(select.options[select.selectedIndex].textContent).toBe("");
   field("1");
   expect([...select.options].map((option) => option.textContent)).toEqual(["Takeo"]);
+});
+
+it("gives the field to a form that wants to move there", () => {
+  const field = createRef<HTMLElement>();
+  const others = { label: "Name", onChange: () => {}, ref: field };
+  for (const [tag, one] of [
+    ["TEXTAREA", <TextField key="text" {...others} value="" />],
+    ["INPUT", <TextField key="tel" {...others} type="tel" value="" />],
+    ["INPUT", <NumberField key="number" {...others} value={1} />],
+    ["SELECT", <SelectField key="select" {...others} value="" options={[]} />],
+  ] as const) {
+    show(one);
+    act(() => field.current!.focus());
+    expect(document.activeElement?.tagName).toBe(tag);
+  }
 });

@@ -51,3 +51,29 @@ test("no field makes an iPhone zoom, and Khmer is not cut", async ({ page }) => 
   const [hidden, room] = await goods.evaluate((box) => [box.scrollHeight - box.clientHeight, parseFloat(getComputedStyle(box).paddingBottom)]);
   expect([hidden, room]).toEqual([0, 11]);
 });
+
+test("long text shows all of its lines on a phone that does not know field-sizing", async ({ page }) => {
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS) as (...query: string[]) => boolean;
+    CSS.supports = (...query: string[]) => !query.join().includes("field-sizing") && supports(...query);
+    document.addEventListener("DOMContentLoaded", () => {
+      document.head.append(Object.assign(document.createElement("style"), { textContent: "textarea { field-sizing: fixed !important }" }));
+    });
+  });
+  await page.goto("/dev/ui/TextField");
+  const all = page.getByRole("main").locator("textarea");
+  await expect(all.first()).toBeVisible();
+  const hidden = () => all.evaluateAll((boxes) => boxes.map((box) => box.scrollHeight - box.clientHeight).filter((px) => px > 0));
+  const height = async () => (await all.first().boundingBox())!.height;
+  await expect.poll(hidden).toEqual([]);
+  // One line, more lines, and one again.
+  expect(await height()).toBe(48);
+  await all.first().fill("ត្រកួនស្រស់ពីសហគមន៍កសិកម្ម".repeat(4));
+  expect(await height()).toBeGreaterThan(90);
+  expect(await hidden()).toEqual([]);
+  // The phone turns.
+  await page.setViewportSize({ width: 300, height: 740 });
+  await expect.poll(hidden).toEqual([]);
+  await all.first().fill("ត្រកួន");
+  expect(await height()).toBe(48);
+});

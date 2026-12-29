@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { describedBy, FieldError, fieldBox, FieldFrame } from "./FieldError";
 
 // 3,000 or 3.000 or 1.234.500: every group after the first has three digits, with the same sign between them.
@@ -46,18 +46,21 @@ interface Props {
   max?: number;
   /** A small box for lists. The label is only for screen readers. */
   compact?: boolean;
+  /** The field, such as to move there with ref.current?.focus(). */
+  ref?: Ref<HTMLElement>;
 }
 
-export function NumberField({ label, value, onChange, error, suffix, max = Number.MAX_SAFE_INTEGER, compact = false }: Props) {
+export function NumberField({ label, value, onChange, error, suffix, max = Number.MAX_SAFE_INTEGER, compact = false, ref }: Props) {
   const id = useId();
-  const ref = useRef<HTMLInputElement>(null);
+  const inner = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => inner.current!);
   // The text while someone types, such as "2.". Null when the field is not focused.
   const [typed, setTyped] = useState<string | null>(null);
   const focused = typed !== null;
 
   // After drawing, because the text changes from 3,000 to 3000 on focus.
   useLayoutEffect(() => {
-    if (focused) ref.current?.select();
+    if (focused) inner.current?.select();
   }, [focused]);
 
   function change(input: HTMLInputElement, isComposing: boolean) {
@@ -85,7 +88,7 @@ export function NumberField({ label, value, onChange, error, suffix, max = Numbe
   const input = (
     <span className="flex items-center gap-2">
       <input
-        ref={ref}
+        ref={inner}
         id={id}
         inputMode="numeric"
         autoComplete="off"

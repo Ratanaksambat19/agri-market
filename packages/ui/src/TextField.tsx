@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useImperativeHandle, useLayoutEffect, useRef, type Ref, type RefObject } from "react";
 import { describedBy, fieldBox, FieldFrame } from "./FieldError";
 
 interface Props {
@@ -11,6 +11,8 @@ interface Props {
   help?: string;
   placeholder?: string;
   type?: "text" | "tel";
+  /** The field, such as to move there with ref.current?.focus(). */
+  ref?: Ref<HTMLElement>;
 }
 
 /** Line breaks still get in: from pasting, and from the Enter key of keyboards that do not say which key it was. */
@@ -28,9 +30,34 @@ function removeLines(input: HTMLTextAreaElement, isEnter: boolean) {
   input.setSelectionRange(before.length, before.length);
 }
 
-export function TextField({ label, value, onChange, error, help, placeholder, type = "text" }: Props) {
+/** Older phones do not know "field-sizing", and would show only the first line of a long text. */
+function useHeight(ref: RefObject<HTMLElement | null>, value: string) {
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (box?.tagName !== "TEXTAREA" || CSS.supports("field-sizing", "content")) return;
+    let width = 0;
+    const fit = () => {
+      width = box.clientWidth;
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+    };
+    fit();
+    // Also when the phone turns, or a screen or sheet that was hidden is shown.
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth !== width) fit();
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [ref, value]);
+}
+
+export function TextField({ label, value, onChange, error, help, placeholder, type = "text", ref }: Props) {
   const id = useId();
+  const inner = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  useImperativeHandle(ref, () => inner.current!);
+  useHeight(inner, value);
   const field = {
+    ref: inner,
     id,
     value,
     placeholder,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useImperativeHandle, useRef, type Ref } from "react";
 import { describedBy, fieldBox, FieldFrame } from "./FieldError";
 import { BackIcon } from "./icons";
 
@@ -11,15 +11,20 @@ interface Props {
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
   error?: string;
+  /** The field, such as to move there with ref.current?.focus(). */
+  ref?: Ref<HTMLElement>;
 }
 
 /** Opens the phone's own picker. */
-export function SelectField({ label, value, onChange, options, error }: Props) {
+export function SelectField({ label, value, onChange, options, error, ref }: Props) {
   const id = useId();
+  const inner = useRef<HTMLSelectElement>(null);
+  useImperativeHandle(ref, () => inner.current!);
   return (
     <FieldFrame id={id} label={label} error={error}>
       <span className="relative block">
         <select
+          ref={inner}
           id={id}
           value={value}
           onChange={(event) => onChange(event.target.value)}
