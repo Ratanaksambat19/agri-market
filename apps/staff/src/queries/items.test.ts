@@ -20,6 +20,8 @@ const photo = new Blob(["photo"], { type: "image/jpeg" });
 
 let saved: Item[];
 let requests: string[];
+/** Of the last request, to see whether it was stopped. */
+let signal: AbortSignal | null | undefined;
 /** What a test wants to happen instead of the normal answer, by request. */
 let instead: Record<string, () => Response | Promise<Response>>;
 let root: Root;
@@ -47,6 +49,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const request = `${init.method} ${url.replace("/api/v1", "")}`;
     requests.push(request);
+    signal = init.signal;
     return instead[request]?.() ?? answer(request, String(init.body));
   });
   signIn("distributor");
@@ -164,6 +167,24 @@ it("sends a photo, and gives its key", async () => {
   const { now } = await open(() => useUploadPhoto(), ["ITEMS.EDIT"]);
   await act(async () => expect(await now().mutateAsync(photo)).toEqual({ photoKey: "photo_1" }));
   expect(requests).toEqual(["POST /staff/uploads", "PUT /photos/1"]);
+});
+
+it("gives up on an upload that hangs, but not on a slow one", async () => {
+  const { now } = await open(() => useUploadPhoto());
+  instead["PUT /photos/1"] = () => new Promise((resolve) => setTimeout(() => resolve(new Response(null, { status: 204 })), 110_000));
+  act(() => now().mutate(photo));
+  await pass(111_000);
+  expect(now().data).toEqual({ photoKey: "photo_1" });
+  await pass(60_000);
+  expect(signal?.aborted).toBe(false);
+
+  instead["PUT /photos/1"] = () => new Promise(() => {});
+  act(() => now().mutate(photo));
+  await pass(119_000);
+  expect(now().isPending).toBe(true);
+  await pass(2000);
+  expect(now().error).toMatchObject({ name: "ApiError", status: 0, code: "NETWORK" });
+  expect(signal?.aborted).toBe(true);
 });
 
 // "A failed upload does not leave a half-saved item", used the way the form uses it: first the photo, then the item.

@@ -61,9 +61,30 @@ function withSaved(items: Item[], saved: Item): Item[] {
     : [...items, saved];
 }
 
+/** Long enough for a photo over a weak signal. */
+const UPLOAD_LIMIT = 2 * 60_000;
+
+/** uploadFile itself waits for ever, and saving the item waits for the photo. */
+async function uploadInTime(uploadUrl: string, file: Blob): Promise<void> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new ApiError(0, "NETWORK", { message: "The upload took too long" }));
+      controller.abort();
+    }, UPLOAD_LIMIT);
+  });
+  try {
+    await Promise.race([uploadFile(uploadUrl, file, { signal: controller.signal }), tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Sends a photo. Gives the photoKey to save with the item, so save the item only after this succeeded.
  * A failed upload changes nothing. Trying again asks for a new link, because the old one may have expired.
+ * After two minutes without an end it fails with NETWORK.
  */
 export function useUploadPhoto() {
   const api = useApi();
@@ -73,7 +94,7 @@ export function useUploadPhoto() {
         contentType: file.type as UploadInput["contentType"],
         size: file.size,
       });
-      await uploadFile(uploadUrl, file);
+      await uploadInTime(uploadUrl, file);
       return { photoKey };
     },
   });
