@@ -1,24 +1,59 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ConfirmSheet } from "../src";
 import { Example } from "./Example";
-import { LONG_KHMER } from "./samples";
+import { LONG_KHMER, wait } from "./samples";
+
+const NEXT = "/dev/ui/Card";
+
+/** What a screen does when the server has answered. */
+type After = "close" | "close and open" | "open" | "replace";
+const examples: { name: string; text: string; after: After }[] = [
+  { name: "Short", text: "មិនអាចយកមកវិញបានទេ។", after: "close" },
+  { name: "Long text, the buttons stay", text: `${LONG_KHMER} `.repeat(12), after: "close" },
+  { name: "Then closes and opens a page", text: LONG_KHMER, after: "close and open" },
+  { name: "Then opens a page", text: LONG_KHMER, after: "open" },
+  { name: "Then replaces this page", text: LONG_KHMER, after: "replace" },
+];
 
 export function ConfirmSheetGallery() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+  const [{ text, after }, setExample] = useState(examples[0]);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    await wait(1500);
+    setSaving(false);
+    if (after.startsWith("close")) setOpen(false);
+    if (after.endsWith("open")) router.push(NEXT);
+    if (after === "replace") router.replace(NEXT);
+  }
+
   return (
-    <Example name="Opens from a button">
-      <Button onClick={() => setOpen(true)}>Open</Button>
+    <Example name="Nothing closes it while it is saving">
+      {examples.map((example) => (
+        <Button
+          key={example.name}
+          onClick={() => {
+            setExample(example);
+            setOpen(true);
+          }}
+        >
+          {example.name}
+        </Button>
+      ))}
       <ConfirmSheet
         open={open}
         title="លុបសេចក្ដីព្រាងនេះ?"
-        onClose={close}
-        confirm={<Button onClick={close}>លុប</Button>}
+        onClose={() => setOpen(false)}
+        confirm={<Button loading={saving} onClick={save}>លុប</Button>}
         cancelLabel="រក្សាទុក"
       >
-        <p>{LONG_KHMER}</p>
+        <p>{text}</p>
       </ConfirmSheet>
     </Example>
   );

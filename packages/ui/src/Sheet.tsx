@@ -1,14 +1,31 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "@agri/shared";
 import { CloseIcon } from "./icons";
+import { addSheet } from "./sheetBack";
+import { useSheetSwipe } from "./useSheetSwipe";
 
 /** Longer than any closing animation. Then the sheet closes anyway, because while open it blocks the whole app. */
 const CLOSE_LIMIT = 1000;
 
 /** A Spinner or a Skeleton never ends, so nothing may wait for one. */
 const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
+
+/** What had the focus when each sheet opened. */
+const openers = new WeakMap<HTMLDialogElement, HTMLElement>();
+
+/** For when the browser finds nothing to focus, such as when a sheet was opened from another one that is gone. */
+function returnFocus(dialog: HTMLDialogElement) {
+  // The browser takes the focus out of a closed dialog a little later.
+  const isLost = () => document.activeElement === document.body || document.activeElement?.closest("dialog:not([open])");
+  let opener = openers.get(dialog);
+  while (opener && isLost()) {
+    opener.focus({ preventScroll: true });
+    const below: HTMLDialogElement | null = opener.closest("dialog");
+    opener = below ? openers.get(below) : undefined;
+  }
+}
 
 interface Props {
   open: boolean;
@@ -19,80 +36,145 @@ interface Props {
   children: ReactNode;
 }
 
-/** A bottom sheet or side drawer on the native dialog element, which handles focus and Escape. */
-export function Sheet({ open, title, onClose, drawer = false, children }: Props) {
+/** A bottom sheet or side drawer. It closes with a swipe down, a tap outside, Escape and the phone's back button. */
+export function Sheet(props: Props) {
+  return <SheetFrame {...props} />;
+}
+
+interface FrameProps extends Props {
+  /** Stays below the content while it scrolls. */
+  footer?: ReactNode;
+  /** Nothing the person does closes the sheet. */
+  locked?: boolean;
+}
+
+/** For ConfirmSheet. On the native dialog element, which keeps the focus inside. */
+export function SheetFrame({ open, title, onClose, drawer = false, children, footer, locked = false }: FrameProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const limit = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pressedOutside = useRef(false);
   const titleId = useId();
   // While it slides away, keep showing what was there, even if the reason for asking is gone.
-  const [last, setLast] = useState({ title, children });
-  if (open && (last.title !== title || last.children !== children)) setLast({ title, children });
-  const shown = open ? { title, children } : last;
+  const [last, setLast] = useState({ title, children, footer });
+  if (open && (last.title !== title || last.children !== children || last.footer !== footer)) setLast({ title, children, footer });
+  const shown = open ? { title, children, footer } : last;
+
+  /** Every way to close comes here. */
+  const close = () => {
+    if (open && !locked) onClose();
+  };
+  const closeFromBack = useEffectEvent(close);
+  useSheetSwipe(ref, { enabled: open && !drawer, isLocked: () => locked, onAway: close });
 
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
     clearTimeout(limit.current);
     delete dialog.dataset.closing;
-    if (!dialog.open) dialog.showModal();
+    dialog.style.transform = dialog.style.animation = "";
+    if (!dialog.open) {
+      if (document.activeElement instanceof HTMLElement) openers.set(dialog, document.activeElement);
+      dialog.showModal();
+      // Not the first button or field, which could be "Delete", or open the keyboard.
+      heading.current?.focus({ preventScroll: true });
+    }
+    const removeSheet = addSheet({ close: () => closeFromBack() });
     return () => {
+      removeSheet();
       dialog.dataset.closing = "";
-      const close = () => {
+      // A swipe turned the animations off. The one for closing goes on from where the finger left the sheet.
+      dialog.style.animation = "";
+      const finish = () => {
         // Opening again in the meantime removes the mark.
         if (!("closing" in dialog.dataset)) return;
         clearTimeout(limit.current);
         dialog.close();
+        dialog.style.transform = "";
+        returnFocus(dialog);
       };
       // Closes after the closing animation, or at once when there is none.
       const running = dialog.getAnimations({ subtree: true }).filter(ends);
-      void Promise.allSettled(running.map((animation) => animation.finished)).then(close);
+      void Promise.allSettled(running.map((animation) => animation.finished)).then(finish);
       // A paused animation never finishes.
-      limit.current = setTimeout(close, CLOSE_LIMIT);
+      limit.current = setTimeout(finish, CLOSE_LIMIT);
     };
   }, [open]);
 
+  const scrolls = "min-h-0 overflow-y-auto overscroll-contain";
+  const bottom = "pb-[calc(1.5rem+var(--safe-bottom))]";
+  const name = (
+    <h2 ref={heading} id={titleId} tabIndex={-1} className="min-w-0 text-[22px] leading-8 font-bold break-words outline-none">
+      {shown.title}
+    </h2>
+  );
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      // While locked, Escape and Android's back button may not reach the dialog: a second press closes any dialog.
+      {...{ closedby: locked ? "none" : undefined }}
       onCancel={(event) => {
+        // A file field inside has an event of the same name.
+        if (event.target !== ref.current) return;
         event.preventDefault();
-        if (open) onClose();
+        close();
       }}
+      onClose={() => {
+        // The browser closed it without asking.
+        const dialog = ref.current;
+        if (!open || !dialog) return;
+        if (!locked) return onClose();
+        dialog.style.animation = "none";
+        dialog.showModal();
+      }}
+      // The dialog itself is only hit when the backdrop is tapped. A drag that ends there started somewhere else.
+      onPointerDown={(event) => (pressedOutside.current = event.target === ref.current)}
       onClick={(event) => {
-        // The dialog itself is only hit when the backdrop is tapped.
-        if (open && event.target === ref.current) onClose();
+        if (pressedOutside.current && event.target === ref.current) close();
       }}
+      // The screen behind has its own swipes.
+      onTouchStart={(event) => event.stopPropagation()}
       className={`text-ink backdrop:bg-black/45 data-closing:pointer-events-none ${
-        drawer
-          ? "drawer"
-          : "sheet mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-[20px] bg-white"
+        drawer ? "drawer" : "sheet mx-auto mt-auto mb-0 w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-white"
       }`}
     >
-      <div
-        className={`flex flex-col gap-3 px-4 pb-[calc(1.5rem+var(--safe-bottom))] ${
-          drawer
-            ? "ml-auto h-full w-[min(80%,320px)] overflow-y-auto overscroll-contain bg-white pt-[calc(0.5rem+var(--safe-top))]"
-            : "pt-6"
-        }`}
-      >
-        <div className="flex items-center justify-between">
-          <h2 id={titleId} className="text-[22px] leading-7 font-bold">
-            {shown.title}
-          </h2>
-          {drawer && (
+      {drawer ? (
+        <div
+          className={`ml-auto flex h-full w-[min(80%,320px)] flex-col gap-3 bg-white px-4 pt-[calc(0.5rem+var(--safe-top))] ${scrolls} ${bottom}`}
+        >
+          <div className="flex items-center justify-between">
+            {name}
             <button
               type="button"
               aria-label={t("common.close")}
-              onClick={onClose}
-              className="-mr-2 flex size-11 items-center justify-center rounded-button text-muted"
+              onClick={close}
+              className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-button text-muted"
             >
               <CloseIcon />
             </button>
-          )}
+          </div>
+          {shown.children}
         </div>
-        {shown.children}
-      </div>
+      ) : (
+        <div className="flex max-h-[85dvh] flex-col">
+          <header className="shrink-0 touch-none px-4 pb-1">
+            {/* The grip. It is also the way to close for screen readers. */}
+            <button
+              type="button"
+              aria-label={t("common.close")}
+              disabled={locked}
+              onClick={close}
+              className="group relative mx-auto -mb-5 flex h-11 w-20 justify-center pt-2.5"
+            >
+              <span className="h-1 w-9 rounded-full bg-control/60 group-active:bg-control" />
+            </button>
+            {name}
+          </header>
+          <div className={`flex flex-col gap-3 px-4 pt-2 ${scrolls} ${shown.footer ? "pb-4" : bottom}`}>{shown.children}</div>
+          {shown.footer && <div className={`shrink-0 border-t border-line px-4 pt-3 ${bottom}`}>{shown.footer}</div>}
+        </div>
+      )}
     </dialog>
   );
 }

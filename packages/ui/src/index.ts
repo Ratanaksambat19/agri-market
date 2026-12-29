@@ -27,6 +27,7 @@ export { matches, SearchField } from "./SearchField";
 export { forgetTabs, SegmentedTabs, useTabParam } from "./SegmentedTabs";
 export { SelectField } from "./SelectField";
 export { Sheet } from "./Sheet";
+export { setBackButton, watchBack } from "./sheetBack";
 export { Skeleton } from "./Skeleton";
 export { StatusChip } from "./StatusChip";
 export { TabBar, type TabItem } from "./TabBar";

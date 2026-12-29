@@ -3,6 +3,7 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { show, withPage } from "../test/render";
 import { Sheet } from "./Sheet";
+import { setBackButton } from "./sheetBack";
 
 withPage();
 beforeEach(() => vi.useFakeTimers());
@@ -66,4 +67,39 @@ it("stays open when it is opened again while it closes", async () => {
   sheet(true);
   await wait(5000);
   expect(isOpen()).toBe(true);
+});
+
+it("puts the focus on its title, and gives it back to the button", async () => {
+  const opener = document.body.appendChild(document.createElement("button"));
+  opener.focus();
+  sheet(true);
+  expect(document.activeElement?.textContent).toBe("Title");
+  animations();
+  sheet(false);
+  await wait(0);
+  expect(document.activeElement).toBe(opener);
+});
+
+it("stays open when a file field inside is cancelled, or a drag from inside ends outside", () => {
+  const onClose = vi.fn();
+  show(<Sheet open title="Title" onClose={onClose}><input type="file" /></Sheet>);
+  const dialog = document.querySelector("dialog")!;
+  document.querySelector("input")!.dispatchEvent(new Event("cancel", { bubbles: true }));
+  dialog.querySelector("h2")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+  dialog.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("takes over the back button of an app like Telegram while it is open", () => {
+  const onClose = vi.fn();
+  const pressed: (() => void)[] = [];
+  setBackButton((onBack) => {
+    pressed.push(onBack);
+    return () => void pressed.pop();
+  });
+  show(<Sheet open title="Title" onClose={onClose}>text</Sheet>);
+  pressed[0]();
+  expect(onClose).toHaveBeenCalledOnce();
+  show(<Sheet open={false} title="Title" onClose={onClose}>text</Sheet>);
+  expect(pressed).toHaveLength(0);
 });
