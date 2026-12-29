@@ -208,12 +208,44 @@ it("a basket with no sales is ready at once and asks nothing, also offline", asy
 
 it("a sale that does not exist is left out, and does not hide the others", async () => {
   open(h(Basket, { numbers: ["SO-9999", "SO-0032"] }));
-  await pass(0);
+  await pass(1000);
   expect(text()).toBe("SO-0032: 30");
   // Alone, that is an empty answer and not an error.
   open(h(Basket, { numbers: ["SO-9999"] }));
-  await pass(0);
+  await pass(1000);
   expect(text()).toBe("nothing");
+});
+
+it("asks again before it believes that a sale does not exist", async () => {
+  open(h(Basket));
+  await pass(0);
+  refuse["sales/SO-0031"] = 404;
+  await pass(LIVE);
+  refuse = {};
+  await pass(1000);
+  expect(text()).toBe("SO-0031: 20, SO-0032: 30");
+});
+
+it("shows a sale that was wrongly missing when the buyer adds it again", async () => {
+  await client.fetchQuery(openSalesQuery);
+  open(h(Basket));
+  refuse["sales/SO-0031"] = 404;
+  await pass(1000);
+  expect(text()).toBe("SO-0032: 30");
+  open(h(List));
+  await pass(1000);
+  refuse = {};
+  expect(open(h(Basket))).toBe("SO-0031: 20, SO-0032: 30");
+});
+
+it("shows a closed sale again on a weak signal after a look at another screen", async () => {
+  sales = [sale("SO-0031", 0, false), sale("SO-0032", 30)];
+  open(h(Basket));
+  await pass(0);
+  open(h(List));
+  await pass(1000);
+  refuse = { "sales/SO-0031": 500, "sales/SO-0032": 500 };
+  expect(open(h(Basket))).toBe("SO-0031: 0 closed, SO-0032: 30");
 });
 
 it("a sale that closes stays in the basket, marked as closed", async () => {

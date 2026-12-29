@@ -64,14 +64,22 @@ export function useSale(number: string) {
   });
 }
 
-/** The basket stays on the phone, so it can hold a sale that the server no longer has. */
-async function getSaleIfExists(number: string, signal: AbortSignal): Promise<BuyerSale[]> {
-  try {
-    return [await api.getSale(number, { signal })];
-  } catch (error) {
-    if (error instanceof ApiError && error.code === "NOT_FOUND") return [];
-    throw error;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The basket stays on the phone, so it can hold a sale that the server no longer has. Asks twice before believing
+ * that, because the basket then takes the goods out for good.
+ */
+async function getSaleIfExists(number: string, signal: AbortSignal): Promise<BuyerSale | null> {
+  for (const wait of [0, 1000]) {
+    await pause(wait);
+    try {
+      return await api.getSale(number, { signal });
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === "NOT_FOUND")) throw error;
+    }
   }
+  return null;
 }
 
 /**
@@ -84,8 +92,15 @@ export function useSalesByNumber(numbers: string[]) {
   const { can } = useAccess();
   return useQuery<BuyerSale[]>({
     queryKey: ["sales", "several", numbers],
-    queryFn: async ({ signal }) =>
-      updateCopies(client, (await Promise.all(numbers.map((number) => getSaleIfExists(number, signal)))).flat()),
+    queryFn: async ({ signal }) => {
+      const answers = await Promise.all(numbers.map((number) => getSaleIfExists(number, signal)));
+      const sales = answers.filter((sale) => sale !== null);
+      // Here every sale gets a copy, also a closed one, because this query keeps nothing itself.
+      for (const sale of sales) client.setQueryData(saleKey(sale.number), sale);
+      return sales;
+    },
+    // An answer without a sale must not come back when the buyer adds goods of that sale again.
+    gcTime: 0,
     // Taking a sale out of the basket changes the key. The rest must not disappear while it loads, or when that fails.
     initialData: () => fromCopies(client, numbers)?.sales,
     initialDataUpdatedAt: () => fromCopies(client, numbers)?.updatedAt,
