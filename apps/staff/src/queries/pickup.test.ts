@@ -22,6 +22,7 @@ import { useFinishPickup, useHandover, usePickupList, usePickupSummary, useScan,
 const ORDER = "/staff/points/sen_sok/orders/0147/handover";
 const PAY = `POST ${ORDER}`;
 const LIST = "GET /staff/deliveries/SO-0031/sen_sok/orders";
+const LIST_2 = "GET /staff/deliveries/SO-0032/sen_sok/orders";
 const FINISH = "POST /staff/deliveries/SO-0031/sen_sok/finish";
 
 const part = (id: string, saleNumber: string, amount: number, status: HandoverPart["status"] = "ready_for_pickup"): HandoverPart =>
@@ -45,6 +46,8 @@ const cut = (normal: () => Response) => {
   normal();
   return lost();
 };
+/** The connection goes while paying, so the lists do not load either. */
+const gone = (paying: (normal: () => Response) => Response | Promise<Response>) => ({ [PAY]: paying, [LIST]: lost, [LIST_2]: lost });
 const ready = () => parts.filter(({ status }) => status === "ready_for_pickup");
 
 function pay(key: string, { method, partIds, expectedAmount }: HandoverInput): Response {
@@ -62,12 +65,13 @@ function pay(key: string, { method, partIds, expectedAmount }: HandoverInput): R
 function answer(request: string, init: RequestInit): Response {
   if (request === PAY) return pay(new Headers(init.headers).get("Idempotency-Key")!, JSON.parse(String(init.body)));
   if (request === FINISH) return Response.json((delivery = { ...delivery, status: "finished" }));
-  if (request === LIST) {
-    const { status, amount } = parts[0];
-    return Response.json([{ orderNumber: "0147", status, amount, method: payments[0]?.method ?? null }]);
+  if (request === LIST || request === LIST_2) {
+    const { id, status, amount } = parts[request === LIST ? 0 : 1];
+    const method = payments.find(({ partIds }) => partIds.includes(id))?.method ?? null;
+    return Response.json([{ orderNumber: "0146", status: "paid", amount }, { orderNumber: "0147", status, amount, method }]);
   }
   if (request === `GET ${ORDER}` || request.endsWith("/scan")) {
-    if (ready().length === 0) return refuse(409, "ALREADY_PAID");
+    if (ready().length === 0) return refuse(409, parts.some(({ status }) => status === "ordered") ? "NOT_READY" : "ALREADY_PAID");
     const handover: Handover = {
       orderNumber: "0147", buyerName: "Dara", amount: sum(ready()), packs: 8, parts: ready(),
       laterParts: parts.filter(({ status }) => status === "ordered"),
@@ -96,7 +100,10 @@ beforeEach(() => {
     if (request === PAY) sentKeys.push(new Headers(init.headers).get("Idempotency-Key")!);
     await new Promise((resolve) => setTimeout(resolve, 5));
     const normal = () => answer(request, init);
-    return instead[request]?.(normal) ?? normal();
+    const stopped = new Promise<never>((_, reject) => {
+      init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+    return Promise.race([instead[request]?.(normal) ?? normal(), stopped]);
   });
   signIn("dropoff-sen-sok");
   root = createRoot(document.body);
@@ -117,6 +124,7 @@ async function pass(ms = 100) {
 function visit({ pointIds = ["sen_sok"], retry = false }: { pointIds?: string[]; retry?: boolean } = {}) {
   const { api, queryClient } = connect();
   if (retry) queryClient.setDefaultOptions({ mutations: { retry: 3, retryDelay: 10 } });
+  queryClient.setQueryData(keys.me, { name: "Sophea" });
   const grant = { signedIn: true, permissions: { "DELIVERY.VIEW": "ALL", "DELIVERY.HANDOVER": "ASSIGNED_POINTS" }, pointIds } as const;
   return async (children: ReactNode) => {
     const inside = { grant, children };
@@ -174,7 +182,7 @@ describe("one payment for one handover", () => {
     ["the server is too busy", () => refuse(429, "TOO_MANY_REQUESTS")],
   ])("sends the same key again when %s", async (_, fail) => {
     const { tap, heard, now } = await openHandover();
-    instead[PAY] = fail;
+    instead = gone(fail);
     tap();
     await pass();
     expect(heard.onSuccess).not.toHaveBeenCalled();
@@ -288,7 +296,7 @@ describe("when something changes between two tries", () => {
 
   it("gives the saved method if the first try did arrive", async () => {
     const { tap, heard } = await openHandover();
-    instead[PAY] = cut;
+    instead = gone(cut);
     tap("CASH");
     await pass();
     instead = {};
@@ -319,7 +327,7 @@ describe("when something changes between two tries", () => {
   it("takes no money for goods that arrived after a payment with a lost answer", async () => {
     parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
     const { tap, heard, now } = await openHandover();
-    instead[PAY] = cut;
+    instead = gone(cut);
     tap();
     await pass();
     instead = {};
@@ -393,11 +401,161 @@ describe("when something changes between two tries", () => {
   });
 });
 
+describe("finding out whether a payment with a lost answer was saved", () => {
+  it.each([["gets lost", cut], ["comes as a broken page", (normal: () => Response) => {
+    normal();
+    return new Response("Bad gateway", { status: 502 });
+  }]])("gives the saved payment when the answer %s", async (_, fail) => {
+    const { tap, heard } = await openHandover();
+    let isFirst = true;
+    instead[PAY] = (normal) => (isFirst ? ((isFirst = false), fail(normal)) : normal());
+    tap("KHQR");
+    await pass();
+    expect(heard.onError).not.toHaveBeenCalled();
+    expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ amount: 22_300, method: "KHQR", paidAt: "2026-12-29T06:40:00Z" });
+    expect(payments).toHaveLength(1);
+    // The lists came first, and the key was the same.
+    expect(requests.indexOf(LIST)).toBeLessThan(requests.lastIndexOf(PAY));
+    expect(new Set(sentKeys).size).toBe(1);
+  });
+
+  it.each<[string, () => void]>([
+    ["nothing was saved", () => {}],
+    ["only one of the parts is paid", () => void (parts = [{ ...parts[0], status: "paid" }, parts[1]])],
+    ["a part has another amount", () => void (parts = [{ ...parts[0], status: "paid" }, { ...parts[1], status: "paid", amount: 1 }])],
+    ["a list does not load", () => {
+      pay("other", { method: "CASH", partIds: ["op_1", "op_2"], expectedAmount: 22_300 });
+      instead[LIST_2] = lost;
+    }],
+    ["the pickup of a sale has finished", () => {
+      pay("other", { method: "CASH", partIds: ["op_1", "op_2"], expectedAmount: 22_300 });
+      instead[LIST_2] = () => refuse(409, "INVALID_STATUS");
+    }],
+  ])("sends nothing by itself and stays NETWORK when %s", async (_, happen) => {
+    const { tap, heard } = await openHandover();
+    instead[PAY] = () => {
+      happen();
+      return lost();
+    };
+    tap();
+    await pass(60_000);
+    expect(code(heard)).toBe("NETWORK");
+    expect(heard.onSuccess).not.toHaveBeenCalled();
+    expect(sentKeys).toHaveLength(1);
+  });
+
+  it("never takes the payment of someone else for this one", async () => {
+    const { tap, heard } = await openHandover();
+    let isFirst = true;
+    instead[PAY] = (normal) => {
+      if (!isFirst) return normal();
+      isFirst = false;
+      pay("the key of a colleague", { method: "CASH", partIds: ["op_1", "op_2"], expectedAmount: 22_300 });
+      return lost();
+    };
+    tap("CASH");
+    await pass();
+    expect(heard.onSuccess).not.toHaveBeenCalled();
+    expect(code(heard)).toBe("ALREADY_PAID");
+    expect(payments).toHaveLength(1);
+  });
+
+  it("does not look for ever", async () => {
+    const { tap, heard } = await openHandover();
+    instead = { [PAY]: cut, [LIST]: () => new Promise(() => {}) };
+    tap();
+    await pass(9000);
+    expect(heard.onError).not.toHaveBeenCalled();
+    await pass(2000);
+    expect(code(heard)).toBe("NETWORK");
+  });
+
+  // Order 0147 is partly ready. For the server the rest has "not arrived", which is true, but it hides the payment.
+  it("says ALREADY_PAID when the order is opened again, not NOT_READY", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const show = visit();
+    const first = await openHandover(show);
+    instead = gone(cut);
+    first.tap();
+    await pass();
+    expect(code(first.heard)).toBe("NETWORK");
+    instead = {};
+    await show("list");
+    const errors: unknown[] = [];
+    const keep = (error: unknown) => void errors.push(error);
+    function Again() {
+      const { data, error } = useHandover("sen_sok", "0147");
+      keep(error);
+      return data ? "open" : (error?.message ?? "Loading");
+    }
+    await show(createElement(Again));
+    expect(errors[errors.length - 1]).toMatchObject({
+      status: 409, code: "ALREADY_PAID", details: { paidAt: "2026-12-29T06:40:00Z", paidBy: "Sophea" },
+    });
+    expect(payments).toHaveLength(1);
+    expect(new Set(sentKeys).size).toBe(1);
+  });
+
+  it("says ALREADY_PAID also when the first request still waits for its answer", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const show = visit();
+    const first = await openHandover(show);
+    let isFirst = true;
+    instead[PAY] = (normal) => {
+      const saved = normal();
+      if (!isFirst) return saved;
+      isFirst = false;
+      return new Promise((resolve) => setTimeout(() => resolve(saved), 5000));
+    };
+    first.tap();
+    await pass();
+    await show("list");
+    await show(handoverScreen().page);
+    expect(text()).toBe("ALREADY_PAID");
+    await pass(10_000);
+    expect(payments).toHaveLength(1);
+  });
+
+  it("keeps NOT_READY when nothing was sent, or when that payment was not saved", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const show = visit();
+    const first = await openHandover(show);
+    instead = gone(lost);
+    first.tap();
+    await pass();
+    instead = {};
+    await show("list");
+    parts = parts.map((one) => ({ ...one, status: "ordered" }));
+    await show(handoverScreen().page);
+    expect(text()).toBe("NOT_READY");
+    expect(sentKeys).toHaveLength(1);
+    await visit()(handoverScreen().page);
+    expect(text()).toBe("NOT_READY");
+  });
+
+  it("gives the saved payment to Try again, also after the order was refused in between", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const { tap, heard } = await openHandover();
+    instead = gone(cut);
+    tap();
+    await pass();
+    instead = {};
+    act(() => void window.dispatchEvent(new Event("offline")));
+    act(() => void window.dispatchEvent(new Event("online")));
+    await pass();
+    tap();
+    await pass();
+    expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ amount: 15_500 });
+    expect(payments).toHaveLength(1);
+  });
+});
+
 // "A test cuts the connection after sending, tries again, and the mock records one payment."
 it("the mock API records one payment when the connection is cut after sending", async () => {
   const accepted: string[] = [];
   let isCut = true;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (isCut && accepted.length > 0) return lost();
     const response = await mockServer.request(url, init);
     if (init.method !== "POST") return response;
     expect(response.status).toBe(200);
@@ -434,7 +592,7 @@ describe("after a payment", () => {
       return "list";
     }
     await show(createElement(List));
-    expect(rows[rows.length - 1][0].status).toBe("ready_for_pickup");
+    expect(rows[rows.length - 1][1].status).toBe("ready_for_pickup");
 
     const affected = [
       keys.deliveries, keys.delivery("SO-0031", "sen_sok"), keys.pickupSummary("SO-0031", "sen_sok"),
@@ -458,7 +616,7 @@ describe("after a payment", () => {
     rows.length = 0;
     instead[LIST] = () => new Promise(() => {});
     await show(createElement(List));
-    expect(rows[0][0]).toMatchObject({ status: "paid", method: "CASH" });
+    expect(rows[0][1]).toMatchObject({ status: "paid", method: "CASH" });
   });
 
   it("does not show the old amount when the order is opened again", async () => {
