@@ -1,10 +1,11 @@
 import { queryOptions, useQuery, useQueryClient, type QueryClient, type QueryState } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { newKey, type BuyerOrder, type PickupCode, type PlaceOrderInput } from "@agri/api";
+import type { BuyerOrder, PickupCode, PlaceOrderInput } from "@agri/api";
 import { safeStorage } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
 import { BUYER_ACTIONS } from "@/access/actions";
 import { LIVE } from "./live";
+import { forgetAttempts, inTurn, placeOrder, type PlacedOrder } from "./placeOrder";
 import { api } from "./session";
 
 // Orders and pickup codes stay in memory until the app closes. React Query's 5 minutes are too short:
@@ -148,51 +149,41 @@ export function useOrder(number: string) {
 
 // ---------- Placing an order ----------
 
-// The Idempotency-Key of an order that may have reached the server, with its goods. It is on the phone, like the
-// basket: after a lost answer and a reload, the same basket would otherwise make a second order.
-const ATTEMPT = "agri-order-attempt";
-
-/** Only the goods, not the phone number or the pickup point. If those change after a lost answer, it is still one order. */
-const goodsOf = ({ sales }: PlaceOrderInput) =>
-  sales
-    .flatMap(({ saleNumber, items }) => items.map(({ saleItemId, kg }) => `${saleNumber}/${saleItemId}/${kg}`))
-    .sort()
-    .join();
-
-function keyFor(input: PlaceOrderInput): string {
-  const goods = goodsOf(input);
-  const [lastKey, ...lastGoods] = (safeStorage.getItem(ATTEMPT) ?? "").split(" ");
-  if (lastKey && lastGoods.join(" ") === goods) return lastKey;
-  const key = newKey();
-  safeStorage.setItem(ATTEMPT, `${key} ${goods}`);
-  return key;
-}
-
 /**
- * B06. The same basket sent again keeps its key, so a lost answer or a double tap makes one order. That lasts until
- * the order succeeds or the basket changes, also after leaving the screen and after a reload.
+ * B06. One basket makes one order: after a lost answer, a double tap, leaving the screen or a reload. When an answer
+ * gets lost, this looks for the order itself. So NETWORK means that there is no order, or that it could not find out.
+ * Pressing Order again is always safe.
  *
- * After a success the key only goes away with the form. Until then the basket is still full, and another press gives
- * the same order.
+ * Look at `notAsSent` in the result. It is empty when the order is what the buyer just sent. Otherwise an earlier try
+ * had worked after all, and what the buyer changed since, "goods", "point" or "phone", was not sent. Open that order
+ * all the same, and say so. To order more, the buyer presses Order again on the next visit to the form.
+ *
+ * After a success this form makes no other order. That starts again when it goes away.
  */
 export function usePlaceOrder() {
   const client = useQueryClient();
   const isOnScreen = useRef(false);
-  const isDone = useRef(false);
+  const done = useRef<{ sent: string; order: PlacedOrder } | null>(null);
   useEffect(() => {
     isOnScreen.current = true;
     return () => {
-      if (isDone.current) safeStorage.removeItem(ATTEMPT);
+      // Only now. Until the form goes away the basket is still full, and its button can be pressed again.
+      // A success that arrived after the form went away is not here: the buyer has not seen it, and may press again.
+      if (done.current) forgetAttempts();
       isOnScreen.current = false;
-      isDone.current = false;
+      done.current = null;
     };
   }, []);
   return useActionMutation("order.place", {}, {
-    mutationFn: (input: PlaceOrderInput) => api.placeOrder(input, keyFor(input)),
+    mutationFn: (input: PlaceOrderInput) =>
+      inTurn(async () => {
+        const sent = JSON.stringify(input);
+        if (done.current?.sent === sent) return done.current.order;
+        const order = await placeOrder(client, input);
+        if (isOnScreen.current) done.current = { sent, order };
+        return order;
+      }),
     onSuccess: (order) => {
-      // A buyer who has left the screen does not know that it worked, and the basket is still full.
-      // With the same key, pressing Order again opens this order and does not make another one.
-      if (isOnScreen.current) isDone.current = true;
       client.setQueryData(orderKey(order.number), order);
       client.setQueryData(ordersQuery.queryKey, (orders) => orders && [order, ...orders.filter(({ number }) => number !== order.number)]);
     },
