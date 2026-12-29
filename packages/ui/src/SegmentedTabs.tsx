@@ -13,27 +13,38 @@ interface Props {
 
 /** Two or three views of one screen. */
 export function SegmentedTabs({ label, value, onChange, tabs }: Props) {
+  const chosen = tabs.findIndex((tab) => tab.value === value);
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step) return;
+    const buttons = [...event.currentTarget.querySelectorAll("button")];
+    // Not from the chosen one: a tab in the address changes a little later, and keys can be faster.
+    const current = buttons.indexOf(event.target as HTMLButtonElement);
+    const last = tabs.length - 1;
+    const next = {
+      ArrowRight: current === last ? 0 : current + 1,
+      ArrowLeft: current === 0 ? last : current - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
     event.preventDefault();
-    const current = tabs.findIndex((tab) => tab.value === value);
-    const next = (current + step + tabs.length) % tabs.length;
     onChange(tabs[next].value);
-    event.currentTarget.querySelectorAll("button")[next].focus();
+    buttons[next].focus();
   }
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex rounded-button bg-line p-1">
-      {tabs.map((tab) => (
+    // Columns of a grid, because in a row the longest text takes the most room.
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="grid auto-cols-fr grid-flow-col rounded-button bg-line p-1">
+      {tabs.map((tab, index) => (
         <button
           key={tab.value}
           type="button"
           role="tab"
           aria-selected={tab.value === value}
-          tabIndex={tab.value === value ? 0 : -1}
+          // The Tab key goes to one of them only, and never to none.
+          tabIndex={index === Math.max(chosen, 0) ? 0 : -1}
           onClick={() => onChange(tab.value)}
-          className="min-h-11 flex-1 rounded-lg px-2 text-[15px] font-semibold text-muted active:bg-white/60 aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-sm"
+          className="min-h-11 min-w-0 rounded-lg px-2 py-1 text-[15px] leading-6 break-words font-semibold text-muted active:bg-white/60 aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-sm"
         >
           {tab.label}
         </button>

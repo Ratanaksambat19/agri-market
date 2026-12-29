@@ -38,6 +38,30 @@ function pick(tab: string) {
   show(<Orders />);
 }
 
+it("moves with the arrow keys, Home and End, also faster than the screen follows", () => {
+  const onChange = vi.fn();
+  const tabs = ["a", "b", "c"].map((value) => ({ value, label: value }));
+  const press = (key: string) => {
+    act(() => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+    return [onChange.mock.lastCall?.[0], document.activeElement!.textContent];
+  };
+  // The value stays "a", like an address that has not changed yet.
+  show(<SegmentedTabs label="Three" value="a" onChange={onChange} tabs={tabs} />);
+  document.querySelector("button")!.focus();
+  for (const [key, tab] of [["ArrowRight", "b"], ["ArrowRight", "c"], ["ArrowRight", "a"], ["ArrowLeft", "c"], ["Home", "a"], ["End", "c"]]) {
+    expect(press(key)).toEqual([tab, tab]);
+  }
+  onChange.mockClear();
+  press("ArrowDown");
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it.each([["b", "b"], ["unknown", "a"]])("gives the Tab key one tab when the value is %s", (value, reached) => {
+  const tabs = ["a", "b"].map((each) => ({ value: each, label: each }));
+  show(<SegmentedTabs label="Two" value={value} onChange={() => {}} tabs={tabs} />);
+  expect([...document.querySelectorAll("[role=tab][tabindex='0']")].map((tab) => tab.textContent)).toEqual([reached]);
+});
+
 it("shows the same tab after leaving and coming back without it in the address", () => {
   go("/sales/SO-0031/orders");
   expect(chosen()).toBe("item");
