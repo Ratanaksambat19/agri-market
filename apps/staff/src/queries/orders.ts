@@ -20,8 +20,9 @@ export function useOrderTotals(sale: SaleSummary) {
  * GET /staff/sales/:number/orders. `data` holds the rows of every page so far, so the result fits QueryState,
  * and its `refetch` fits PullToRefresh. A refresh loads all those pages again, and shows them together.
  *
- * At the end of the list: if (hasNextPage && !isFetchingNextPage) void fetchNextPage().
- * When isFetchNextPageError is true, the rows stay. Show "Try again" below them.
+ * At the end of the list: if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage().
+ * Without the last part, a page that fails is asked for again at once, without end. Then the rows stay.
+ * Show "Try again" below them, which calls fetchNextPage().
  */
 export function useSaleOrders(sale: SaleSummary) {
   const api = useApi();

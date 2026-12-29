@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Permission, SaleSummary } from "@agri/api";
@@ -105,6 +105,26 @@ it("loads more orders until the end, and shows new ones without losing or repeat
   await pass(LIVE);
   expect(shown()).toEqual(orders);
   expect(new Set(draws.map(({ data }) => data?.length))).toEqual(new Set([45, 46]));
+});
+
+it("asks once for a page that fails, with the condition for the end of the list", async () => {
+  const next = `GET ${SALE}/orders?cursor=126`;
+  instead[next] = () => Response.json({ code: "TOO_MANY_REQUESTS" }, { status: 429 });
+  const { now } = await open(() => {
+    const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useSaleOrders(saleWith("open"));
+    // As in the comment of the hook.
+    useEffect(() => {
+      if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+    }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+    return { data, isFetchNextPageError, fetchNextPage };
+  });
+  await pass(LIVE - 1000);
+  expect(requests.filter((request) => request === next)).toHaveLength(1);
+  expect(now()).toMatchObject({ isFetchNextPageError: true, data: { length: 20 } });
+  instead = {};
+  act(() => void now().fetchNextPage()); // "Try again"
+  await pass();
+  expect(now().data).toHaveLength(45);
 });
 
 it("keeps the orders when a refresh fails half way", async () => {
