@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { ApiError, type DraftInput, type Page, type SaleDetail, type SaleSummary } from "@agri/api";
+import { formatTime } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
 import { keys, LIVE } from "./keys";
@@ -85,7 +86,41 @@ function useAfterChange(number?: string) {
   };
 }
 
-/** POST /staff/sales */
+/** No answer, or a broken server in between. The change may have been made. */
+const mayHaveWorked = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status >= 500);
+
+/**
+ * Sends a change. When the answer got lost, it looks at the sale to find out whether it worked. If so, that is the success.
+ * NETWORK is left for when it did not work, or when nobody can tell.
+ */
+async function sendAndCheck(
+  send: () => Promise<SaleDetail>,
+  load: () => Promise<SaleDetail>,
+  isDone: (now: SaleDetail) => boolean,
+): Promise<SaleDetail> {
+  try {
+    return await send();
+  } catch (error) {
+    if (!mayHaveWorked(error)) throw error;
+    const now = await load().catch(() => null);
+    if (now === null || !isDone(now)) throw error;
+    return now;
+  }
+}
+
+/** Whether everything the person sent is in the sale. An empty field counts as empty, not as missing. */
+function hasInput(sale: SaleDetail, { name, provinceId, sellingDate, closingTime, items }: DraftInput): boolean {
+  const rows = (some: { itemId: string; offeredKg: number }[]) => some.map((one) => `${one.itemId} ${one.offeredKg}`).sort().join();
+  return (
+    (name === undefined || name.trim() === sale.name) &&
+    (provinceId === undefined || provinceId === (sale.province?.id ?? "")) &&
+    (sellingDate === undefined || sellingDate === (sale.sellingDate ?? "")) &&
+    (closingTime === undefined || closingTime === (sale.closesAt ? formatTime(sale.closesAt) : "")) &&
+    (items === undefined || rows(items) === rows(sale.items))
+  );
+}
+
+/** POST /staff/sales. After a lost answer nobody can tell whether there is a new draft, so look in the list first. */
 export function useCreateDraft() {
   const api = useApi();
   return useActionMutation("sales.create", {}, {
@@ -99,7 +134,13 @@ export function useSaveDraft(sale: SaleDetail) {
   const api = useApi();
   return useActionMutation("sales.edit", { status: sale.status }, {
     ...useAfterChange(sale.number),
-    mutationFn: (input: DraftInput) => api.updateDraft(sale.number, { ...input, version: sale.version }),
+    mutationFn: (input: DraftInput) =>
+      sendAndCheck(
+        () => api.updateDraft(sale.number, { ...input, version: sale.version }),
+        () => api.getSale(sale.number),
+        // Exactly one version later, so no one else has changed it in between.
+        (now) => now.status === "draft" && now.version === sale.version + 1 && hasInput(now, input),
+      ),
   });
 }
 
@@ -130,7 +171,12 @@ export function usePublishSale(sale: SaleDetail) {
   const api = useApi();
   return useActionMutation("sales.publish", { status: sale.status }, {
     ...useAfterChange(sale.number),
-    mutationFn: () => api.publishSale(sale.number, { version: sale.version }),
+    mutationFn: () =>
+      sendAndCheck(
+        () => api.publishSale(sale.number, { version: sale.version }),
+        () => api.getSale(sale.number),
+        (now) => now.status !== "draft",
+      ),
   });
 }
 
@@ -139,6 +185,11 @@ export function useSetClosingTime(sale: SaleDetail) {
   const api = useApi();
   return useActionMutation("sales.setClosing", { status: sale.status }, {
     ...useAfterChange(sale.number),
-    mutationFn: (closingTime: string) => api.setClosingTime(sale.number, { closingTime }),
+    mutationFn: (closingTime: string) =>
+      sendAndCheck(
+        () => api.setClosingTime(sale.number, { closingTime }),
+        () => api.getSale(sale.number),
+        (now) => now.closesAt !== null && formatTime(now.closesAt) === closingTime,
+      ),
   });
 }

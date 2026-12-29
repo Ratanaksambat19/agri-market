@@ -19,6 +19,8 @@ const sale = (number: string, status: SaleDetail["status"] = "draft"): SaleDetai
   version: 1, items: [], points: [], channelPost: "none",
 });
 
+const inCambodia = (time: string) => new Date(`2026-12-28T${time}:00+07:00`).toISOString();
+
 const PAGE = 20;
 let sales: SaleDetail[];
 let requests: string[];
@@ -54,7 +56,7 @@ function answer(request: string, body: Record<string, string | number>): Respons
   const old = sales.find((one) => one.number === number);
   if (!old) return refuse(404, "NOT_FOUND");
   if (method === "GET") return Response.json(old);
-  if (action === "closing-time") return Response.json(change(number, { closesAt: String(body.closingTime) }));
+  if (action === "closing-time") return Response.json(change(number, { closesAt: inCambodia(String(body.closingTime)) }));
   if (old.status !== "draft") return refuse(409, "INVALID_STATUS");
   if (method === "DELETE") {
     sales = sales.filter((one) => one !== old);
@@ -67,7 +69,7 @@ function answer(request: string, body: Record<string, string | number>): Respons
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  sales = [sale("SO-0002"), sale("SO-0001", "open")];
+  sales = [sale("SO-0002"), { ...sale("SO-0001", "open"), closesAt: inCambodia("15:00") }];
   requests = [];
   instead = {};
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -265,7 +267,7 @@ describe("changing a sale", () => {
     await pass();
     arrive();
     await pass();
-    expect(now().sale.closesAt).toBe("16:00");
+    expect(now().sale.closesAt).toBe(inCambodia("16:00"));
   });
 
   it("opens a new draft without waiting for it", async () => {
@@ -293,19 +295,96 @@ describe("changing a sale", () => {
     expect(done).toHaveBeenCalledOnce();
   });
 
-  it("refreshes the lists when the answer got lost, and does not send it again by itself", async () => {
+  /** The request arrives, but its answer does not. */
+  const cut = (request: string, body = {}) => () => {
+    answer(request, body);
+    return lost();
+  };
+  const PATCH = "PATCH /staff/sales/SO-0002";
+  const PUBLISH = "POST /staff/sales/SO-0002/publish";
+  const CLOSING = "PATCH /staff/sales/SO-0001/closing-time";
+
+  it.each([["got lost", cut(PUBLISH, { version: 1 })], ["came as a broken page", () => {
+    answer(PUBLISH, { version: 1 });
+    return new Response("Bad gateway", { status: 502 });
+  }]])("counts as opened when the sale is open but the answer %s", async (_, fail) => {
     const list = probe(() => ({ ...useSales("active") }));
     const { page, now } = saleRoute((data) => ({ publish: usePublishSale(data) }));
     await visit()([createElement(list.Probe, { key: "list" }), createElement("div", { key: "page" }, page)]);
-    instead["POST /staff/sales/SO-0002/publish"] = () => {
-      change("SO-0002", { status: "open" });
-      return lost();
-    };
+    instead[PUBLISH] = fail;
+    const heard = { onSuccess: vi.fn(), onError: vi.fn() };
+    act(() => now().publish.mutate(undefined, heard));
+    await pass();
+    expect(heard.onSuccess).toHaveBeenCalledOnce();
+    expect(heard.onError).not.toHaveBeenCalled();
+    expect(now().sale.status).toBe("open");
+    expect(list.now().data?.[0].status).toBe("open");
+    expect(count(PUBLISH)).toBe(1);
+  });
+
+  it("counts as saved when the closing time or the draft was saved but the answer got lost", async () => {
+    const open = saleRoute((data) => ({ set: useSetClosingTime(data) }), "SO-0001");
+    await visit()(open.page);
+    instead[CLOSING] = cut(CLOSING, { closingTime: "16:00" });
+    act(() => open.now().set.mutate("16:00"));
+    await pass();
+    expect(open.now().set).toMatchObject({ isSuccess: true, data: { closesAt: inCambodia("16:00") } });
+
+    const draft = saleRoute((data) => ({ save: useSaveDraft(data) }));
+    await visit()(draft.page);
+    instead[PATCH] = cut(PATCH, { name: "Cabbage", version: 1 });
+    act(() => draft.now().save.mutate({ name: "Cabbage " }));
+    await pass();
+    expect(draft.now().save.isSuccess).toBe(true);
+    // The next save has the right version.
+    instead = {};
+    act(() => draft.now().save.mutate({ name: "Pumpkin" }));
+    await pass();
+    expect(draft.now().save.isSuccess).toBe(true);
+  });
+
+  it("stays NETWORK when it did not work, or when nobody can tell, and sends nothing by itself", async () => {
+    const { page, now } = saleRoute((data) => ({ publish: usePublishSale(data), save: useSaveDraft(data) }));
+    const open = saleRoute((data) => ({ set: useSetClosingTime(data) }), "SO-0001");
+    await visit()([createElement("div", { key: 1 }, page), createElement("div", { key: 2 }, open.page)]);
+    instead = { [PUBLISH]: lost, [PATCH]: lost, [CLOSING]: lost };
+    act(() => now().publish.mutate());
+    act(() => now().save.mutate({ name: "Cabbage" }));
+    act(() => open.now().set.mutate("16:00"));
+    await pass(10_000);
+    for (const { error } of [now().publish, now().save, open.now().set]) expect(error).toMatchObject({ code: "NETWORK" });
+
+    // The sale opens, but the phone has no connection to see it.
+    instead = { [PUBLISH]: cut(PUBLISH, { version: 1 }), "GET /staff/sales/SO-0002": lost };
     act(() => now().publish.mutate());
     await pass(10_000);
     expect(now().publish.error).toMatchObject({ code: "NETWORK" });
-    expect(list.now().data?.[0].status).toBe("open");
-    expect(count("POST /staff/sales/SO-0002/publish")).toBe(1);
+    expect([PUBLISH, PATCH, CLOSING].map(count)).toEqual([2, 1, 1]);
+    // As soon as there is one, the open sale shows.
+    instead = {};
+    await pass(LIVE);
+    expect(now().sale.status).toBe("open");
+  });
+
+  // Reporting this as saved would hide that the other person's values are there now.
+  it.each<[string, Partial<SaleDetail>[], object]>([
+    ["other values", [{ name: "Theirs" }], { name: "Mine" }],
+    ["the same name but more changes", [{ name: "Theirs" }, { name: "Mine" }], { name: "Mine" }],
+    ["another province", [{ name: "Mine", province: { id: "battambang", name: "Battambang" } }], { name: "Mine", provinceId: "kampong_thom" }],
+    ["another day", [{ sellingDate: "2026-12-29" }], { sellingDate: "2026-12-28" }],
+    ["another closing time", [{ closesAt: inCambodia("15:00") }], { closingTime: "16:00" }],
+    ["no items", [{ items: [] }], { items: [{ itemId: "it_1", offeredKg: 60 }] }],
+  ])("does not count as saved when the draft has %s from someone else", async (_, theirs, mine) => {
+    const { page, now } = saleRoute((data) => ({ save: useSaveDraft(data) }));
+    await visit()(page);
+    instead[PATCH] = () => {
+      for (const more of theirs) change("SO-0002", more);
+      return lost();
+    };
+    act(() => now().save.mutate(mine));
+    await pass();
+    expect(now().save.error).toMatchObject({ code: "NETWORK" });
+    expect(now().sale.version).toBe(1);
   });
 });
 
