@@ -15,7 +15,12 @@ interface Props {
   onSending: (sending: boolean) => void;
 }
 
-/** BUYER-5 builds this. The button does nothing yet. */
+/**
+ * BUYER-5 builds this. The button does nothing yet.
+ *
+ * After an order, open its page first, and call clear() when this form goes away: in the function that an effect
+ * returns. The next page takes a moment, so clear() before or right after router.replace() shows "Your basket is empty".
+ */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- BUYER-5 calls onSending
 export function CheckoutForm({ groups, onSending }: Props) {
   const points = useDropoffPoints();

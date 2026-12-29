@@ -24,13 +24,20 @@ interface HeaderTitleProps extends Omit<ComponentProps<"div">, "title" | "childr
   centered?: boolean;
 }
 
+/**
+ * "truncate" also cuts what hangs below the line, such as ូ and ្រ in Khmer. The padding gives that room,
+ * and the margin takes the same height away again. Use it wherever one line of text is cut.
+ */
+export const oneLine = "truncate pb-1.5 -mb-1.5";
+
 export function HeaderTitle({ title, subtitle, centered = true, className = "", ...props }: HeaderTitleProps) {
   return (
     <div {...props} className={`min-w-0 flex-1 ${centered ? "text-center" : ""} ${className}`}>
-      <h1 className="min-h-6 truncate text-[17px] leading-6 font-semibold">{title}</h1>
+      {/* "relative" draws it over the line below, so nothing there covers the lowest letters. */}
+      <h1 className={`relative min-h-7.5 text-[17px] leading-6 font-semibold ${oneLine}`}>{title}</h1>
       {subtitle && (
         <p className={`flex items-center gap-1.5 text-[13px] leading-5 text-muted ${centered ? "justify-center" : ""}`}>
-          {typeof subtitle === "string" ? <span className="truncate">{subtitle}</span> : subtitle}
+          {typeof subtitle === "string" ? <span className={oneLine}>{subtitle}</span> : subtitle}
         </p>
       )}
     </div>

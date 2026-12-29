@@ -40,7 +40,7 @@ flowchart LR
 
 ### What wave 0 left for you
 
-Wave 0 is built and merged, except FND-11. Read the part for your kind of task before you start.
+Wave 0 is built. Read the part for your kind of task before you start.
 
 **Everybody**
 
@@ -48,6 +48,8 @@ Wave 0 is built and merged, except FND-11. Read the part for your kind of task b
 - Add a package only with the pnpm version in `package.json`: `npx pnpm@8.15.5 add ...`. A newer pnpm changes the whole lockfile.
 - `Date.now()` and `new Date()` are lint errors. Use `now()` and `useNow()` from `@agri/shared`. `useNow()` is 0 in the first render, so do not show it there.
 - Each screen has an empty offline bar with `role="status"`. In browser tests, look for a status by its text, not only by its role.
+- A production build needs `API_ORIGIN`, and has no test people and no demo unless you ask for them. See "Settings for a build" in `README.md`.
+- For one line of text that may be cut, use `oneLine` from `@agri/ui`, not `truncate`. `truncate` cuts the lower part of Khmer letters.
 - A test marked `test.fixme` with your task ID is yours. Take the mark away and correct the texts.
 
 **UI tasks**
@@ -64,6 +66,8 @@ Wave 0 is built and merged, except FND-11. Read the part for your kind of task b
 - DATA-5 and BUYER-5: use one key for one attempt. After a success, make a new key for the next payment or order.
 - DATA-6: the 401 rule is already in `session.ts`, with tests.
 - DATA-9: until this is done, a reload empties the basket.
+- Test pages go in `src/app/(staff)/dev/data/<name>/page.dev.tsx` or `src/app/(buyer)/dev/data/<name>/page.dev.tsx`. The address is `/dev/data/<name>`.
+- Staff: a new key in `queries/keys.ts` also needs a sample answer in `shell/pageAccess.test.ts`.
 
 **MOCK tasks**
 
@@ -73,6 +77,10 @@ Wave 0 is built and merged, except FND-11. Read the part for your kind of task b
 
 **Screens**
 
+- STAFF-1 and STAFF-21: the browser tests look for buttons named "Sign in", "Sign out" and one with each person's name.
+- STAFF-15: do not wait for `useSale`. Drop-off staff may not load a sale.
+- BUYER-1, BUYER-2 and DATA-6: write `process.env.NEXT_PUBLIC_DEMO === "true"` in the file that needs it. A shared constant would leave demo code in the real app.
+- BUYER-5: empty the basket only when the form goes away, or "Your basket is empty" shows for a moment. `CheckoutForm` has a note.
 - STAFF-2 and STAFF-14: do not link a sale or delivery that the person may not open. The page would say "You cannot open this page".
 
 ### How to do a task
@@ -655,8 +663,9 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 |---|---|---|---|
 | `/sign-in` | `auth/SignInScreen` | STAFF-1 | None |
 | `/sales` | `sales/SalesScreen` | STAFF-2 | `sales.view` |
-| `/sales/new`, `/sales/[number]/edit/items` | `draft/ItemsStep` | STAFF-3 | `sales.create` |
-| `/sales/[number]/edit/details` | `draft/DetailsStep` | STAFF-4 | `sales.edit` |
+| `/sales/new` | `draft/ItemsStep` | STAFF-3 | `sales.create` and `items.view` |
+| `/sales/[number]/edit/items` | `draft/ItemsStep` | STAFF-3 | `sales.edit`, `sales.create` and `items.view` |
+| `/sales/[number]/edit/details` | `draft/DetailsStep` | STAFF-4 | `sales.edit` and `sales.create` |
 | `/sales/[number]/edit/check` | `draft/CheckStep` | STAFF-5 | `sales.edit` |
 | All `/sales/[number]/edit/*`, in the header | `draft/DraftMenu` | STAFF-6 | `sales.delete` |
 | `/sales/[number]`, sale open | `sale-open/OpenSale` | STAFF-7 | `sales.view` |
@@ -727,6 +736,7 @@ A route that depends on a status loads the sale or delivery first, then picks th
 - **Branch:** `fnd-11-review-fixes`
 - **Own:** the files named below
 - **Needs:** FND-8 to FND-10. Merge it before wave 1 starts.
+- The fixes are built. Some differ a little from the table: `QueryState` remembers the last error, and the pages of the demo are named `page.demo.tsx`.
 
 **Build**
 
@@ -2018,7 +2028,7 @@ CheckoutForm: { groups: BasketGroup[]; onSending(sending: boolean): void }   // 
 
 - **Branch:** `buyer-10-demo-pages`
 - **Screens:** [Channel][BChannel], [Ready message][BBot], [Paid message][BBotPaid]
-- **Own:** `features/demo/`, `demo.json`, `e2e/demo.spec.ts`
+- **Own:** `features/demo/`, `src/app/demo/**` (its pages are named `page.demo.tsx`), `demo.json`, `e2e/demo.spec.ts`
 - **Needs:** UI-1, UI-6, UI-7
 - **Actions:** none
 
@@ -2159,7 +2169,7 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 | ☑ | FND-8 | Staff app shell | L | FND-3 to FND-7 | `fnd-8-staff-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-8-staff-shell?quick_pull=1&title=FND-8%3A%20Staff%20app%20shell) |
 | ☑ | FND-9 | Buyer app shell on the new endpoints | L | FND-3 to FND-7 | `fnd-9-buyer-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-9-buyer-shell?quick_pull=1&title=FND-9%3A%20Buyer%20app%20shell%20on%20the%20new%20endpoints) |
 | ☑ | FND-10 | Fixes from the review of FND-1 to FND-7. Merge it before FND-8 | S | FND-7 | `fnd-10-review-fixes` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-10-review-fixes?quick_pull=1&title=FND-10%3A%20Review%20fixes) |
-| ☐ | **FND-11** | Fixes from the second review. **Do this first** | M | FND-8 to FND-10 | `fnd-11-review-fixes` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-11-review-fixes?quick_pull=1&title=FND-11%3A%20Fixes%20from%20the%20second%20review) |
+| ☑ | FND-11 | Fixes from the second review | M | FND-8 to FND-10 | `fnd-11-review-fixes` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-11-review-fixes?quick_pull=1&title=FND-11%3A%20Fixes%20from%20the%20second%20review) |
 
 ### Wave 1: Building blocks
 

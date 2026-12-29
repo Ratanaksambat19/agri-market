@@ -6,7 +6,6 @@ import type { Grant } from "@agri/access";
 import { ApiError } from "@agri/api";
 import { Toast } from "@agri/ui";
 import { AccessProvider } from "@/access";
-import { DEMO } from "@/features/demo/config";
 import { DemoPanel } from "@/features/demo/DemoPanel";
 import { useSession } from "@/queries/session";
 
@@ -27,7 +26,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <AccessProvider grant={grants[status]}>
         {children}
-        {DEMO && <DemoPanel />}
+        {process.env.NEXT_PUBLIC_DEMO === "true" && <DemoPanel />}
         <Toast />
       </AccessProvider>
     </QueryClientProvider>

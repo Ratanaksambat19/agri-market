@@ -32,26 +32,44 @@ export function SaleRoute() {
   );
 }
 
-/** /sales/[number]/edit/items. A new sale has the same screen, without a sale. */
+/** /sales/new. The same screen as for a draft, without a sale. */
+export function NewSaleRoute() {
+  return <ChooseItems />;
+}
+
+/** /sales/[number]/edit/items. Saving a draft that exists needs its own permission. */
 export function DraftItemsRoute() {
   return (
     <LoadDraft>
       {(sale) => (
-        <RequireAccess action="sales.create" fallback={<NoAccessScreen />}>
-          <ItemsStep sale={sale} />
+        <RequireAccess action="sales.edit" status={sale.status} fallback={<NoAccessScreen />}>
+          <ChooseItems sale={sale} />
         </RequireAccess>
       )}
     </LoadDraft>
   );
 }
 
-/** /sales/[number]/edit/details */
+/** Loading the items needs its own permission. Without it, the screen would load for ever. */
+function ChooseItems({ sale }: { sale?: SaleDetail }) {
+  return (
+    <RequireAccess action="sales.create" fallback={<NoAccessScreen />}>
+      <RequireAccess action="items.view" fallback={<NoAccessScreen />}>
+        <ItemsStep sale={sale} />
+      </RequireAccess>
+    </RequireAccess>
+  );
+}
+
+/** /sales/[number]/edit/details. The list of provinces needs the permission to create a sale. */
 export function DraftDetailsRoute() {
   return (
     <LoadDraft>
       {(sale) => (
         <RequireAccess action="sales.edit" status={sale.status} fallback={<NoAccessScreen />}>
-          <DetailsStep sale={sale} />
+          <RequireAccess action="sales.create" fallback={<NoAccessScreen />}>
+            <DetailsStep sale={sale} />
+          </RequireAccess>
         </RequireAccess>
       )}
     </LoadDraft>

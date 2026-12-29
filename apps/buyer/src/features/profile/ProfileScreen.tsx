@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Card, QueryState } from "@agri/ui";
+import { Card, oneLine, QueryState } from "@agri/ui";
 import { Avatar } from "@/components/Avatar";
 import { Screen } from "@/components/Screen";
 import { StubNote } from "@/components/StubNote";
@@ -19,7 +19,7 @@ export function ProfileScreen() {
         {(buyer) => (
           <Card className="flex items-center gap-3.5 p-3.5">
             <Avatar buyer={buyer} className="size-16 text-2xl" />
-            <h2 className="min-w-0 truncate text-lg leading-7 font-bold">{buyer.name}</h2>
+            <h2 className={`min-w-0 text-lg leading-7 font-bold ${oneLine}`}>{buyer.name}</h2>
           </Card>
         )}
       </QueryState>

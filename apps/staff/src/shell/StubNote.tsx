@@ -14,11 +14,15 @@ export function StubNote({ task, children }: { task: string; children?: ReactNod
   );
 }
 
-/** Ways to the next screens. */
-export function StubLinks({ links }: { links: { href: string; label: string }[] }) {
-  return links.map(({ href, label }) => (
-    <Link key={href} href={href}>
-      <Card>{label}</Card>
-    </Link>
-  ));
+/** Ways to the next screens. Leave out href for something this person may see but not open. */
+export function StubLinks({ links }: { links: { href?: string; label: string }[] }) {
+  return links.map(({ href, label }) =>
+    href === undefined ? (
+      <Card key={label}>{label}</Card>
+    ) : (
+      <Link key={label} href={href}>
+        <Card>{label}</Card>
+      </Link>
+    ),
+  );
 }

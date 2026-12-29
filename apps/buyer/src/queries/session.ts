@@ -3,7 +3,6 @@ import { create } from "zustand";
 import { ApiError, buyerApi, createClient, type BuyerApi, type BuyerMe, type BuyerMeInput } from "@agri/api";
 import { setServerTime } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
-import { DEMO } from "@/features/demo/config";
 import { getLocale } from "@/lib/i18n";
 import { getInitData } from "@/lib/telegram";
 
@@ -33,15 +32,18 @@ const { startSession: postSession, ...signedInCalls } = buyerApi(
   }),
 );
 
-/** Outside Telegram there is nothing to send. The mock API then knows a sample buyer. */
-const initData = () => getInitData() ?? (DEMO ? "mock:dara" : "");
+/** Outside Telegram there is nothing to send. With the demo, the mock API then knows a sample buyer. */
+const initData = () => getInitData() ?? (process.env.NEXT_PUBLIC_DEMO === "true" ? "mock:dara" : "");
 
 async function askForSession(): Promise<BuyerMe> {
   const { status } = useSessionState.getState();
   // A new token for somebody who is signed in must not take their screen away.
   if (status !== "signed-in") useSessionState.setState({ status: "loading", buyer: null });
   try {
-    const session = await postSession({ initData: initData() });
+    const data = initData();
+    // The server would refuse this too, but as invalid input, which the buyer reads as a bad connection.
+    if (!data) throw new ApiError(401, "INVALID_TELEGRAM_DATA");
+    const session = await postSession({ initData: data });
     token = session.token;
     useSessionState.setState({ status: "signed-in", buyer: session.buyer });
     return session.buyer;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { ChoiceCard, MenuIcon, Sheet } from "@agri/ui";
+import { ChoiceCard, MenuIcon, oneLine, Sheet } from "@agri/ui";
 import { Can } from "@/access";
 import { Avatar } from "@/components/Avatar";
 import { StubNote } from "@/components/StubNote";
@@ -42,7 +42,7 @@ export function AppMenu({ buttonClassName }: { buttonClassName?: string }) {
               <Avatar buyer={buyer} className="size-10" />
               <span className="min-w-0">
                 <span className="block font-semibold">{t("profile.title")}</span>
-                <span className="block truncate text-sm text-muted">{buyer.name}</span>
+                <span className={`block text-sm text-muted ${oneLine}`}>{buyer.name}</span>
               </span>
             </Link>
           )}

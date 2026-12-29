@@ -20,7 +20,7 @@ export { PullToRefresh } from "./PullToRefresh";
 export { QrScanner } from "./QrScanner";
 export { QueryState } from "./QueryState";
 export { RichText } from "./RichText";
-export { BackLink, HeaderBar, headerButton, HeaderSlot, HeaderTitle } from "./ScreenHeader";
+export { BackLink, HeaderBar, headerButton, HeaderSlot, HeaderTitle, oneLine } from "./ScreenHeader";
 export { ScreenLayout } from "./ScreenLayout";
 export { GO_BACK, NO_SLIDE, ScreenTransition } from "./ScreenTransition";
 export { matches, SearchField } from "./SearchField";

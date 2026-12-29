@@ -27,7 +27,8 @@ export default defineConfig({
           command: "pnpm build && pnpm start --port 3100",
           url: baseURL,
           timeout: 180_000,
-          env: { NEXT_DIST_DIR: ".next/e2e", API_ORIGIN: mockURL, MOCK_CONTROLS: "true" },
+          // Everything a build needs, so the tests run without any set-up. See "Settings for a build" in README.md.
+          env: { NEXT_DIST_DIR: ".next/e2e", API_ORIGIN: mockURL, MOCK_CONTROLS: "true", NEXT_PUBLIC_DEMO: "true" },
         },
       ],
 });

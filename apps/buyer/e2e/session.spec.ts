@@ -16,10 +16,24 @@ test.describe("the first time", () => {
     await expect(page).toHaveURL(/\/orders$/);
   });
 
-  test("a link cannot lead to another place", async ({ page }) => {
-    await page.goto("/welcome?next=https://example.com");
-    await signIn(page);
-    await expect(page).toHaveURL(/\/sales$/);
+  test.describe("on the second day", () => {
+    test.use({ scenario: "day2" });
+
+    test("the way back keeps what comes after the path", async ({ page, baseURL }) => {
+      await page.goto("/orders/0147?placed=1");
+      await expect(page).toHaveURL(/\/welcome\?next=/);
+      await signIn(page);
+      await expect(page).toHaveURL(`${baseURL}/orders/0147?placed=1`);
+      await expect(page.getByRole("main")).toContainText("0147");
+    });
+  });
+
+  test("a link cannot lead to another place", async ({ page, baseURL }) => {
+    for (const next of ["https://example.com", "//example.com/sales?placed=1"]) {
+      await page.goto(`/welcome?next=${encodeURIComponent(next)}`);
+      await signIn(page);
+      await expect(page).toHaveURL(`${baseURL}/sales`);
+    }
   });
 
   test.describe("inside Telegram", () => {
@@ -33,6 +47,24 @@ test.describe("the first time", () => {
       await expect(page.getByText("Ready messages will not arrive.")).toBeVisible();
       await expect(page).toHaveURL(/\/sales\/SO-0032$/);
     });
+  });
+});
+
+test.describe("in Telegram, but without its data", () => {
+  // Telegram gives none when the app is opened from a keyboard button. A normal browser without the demo has none either.
+  test.use({ telegram: telegramApp("ios").replace(/initData: ".*?"/, 'initData: ""') });
+
+  test("the buyer is asked to open the app again, and nothing is sent", async ({ page }) => {
+    let sent = 0;
+    page.on("request", (request) => {
+      if (request.url().includes("/api/v1/")) sent++;
+    });
+    await page.goto("/sales");
+    await expect(page.getByText("Please open the app again from Telegram.")).toBeVisible();
+    await button(page, "Try again").click();
+    await expect(page.getByText("Please open the app again from Telegram.")).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(sent).toBe(0);
   });
 });
 

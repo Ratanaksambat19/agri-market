@@ -2,9 +2,10 @@
 
 import type { SaleDetail } from "@agri/api";
 import { QueryState, ScreenLayout } from "@agri/ui";
+import { ActionLink } from "@/access";
 import { t } from "@/lib/i18n";
 import { useProvinces } from "@/queries/sales";
-import { StubLinks, StubNote } from "@/shell/StubNote";
+import { StubNote } from "@/shell/StubNote";
 import { DraftMenu } from "./DraftMenu";
 
 /** Step 2. */
@@ -20,7 +21,9 @@ export function DetailsStep({ sale }: { sale: SaleDetail }) {
       <QueryState query={provinces}>
         {() => (
           <StubNote task="STAFF-4">
-            <StubLinks links={[{ href: `/sales/${sale.number}/edit/check`, label: t("draftCheck.title") }]} />
+            <ActionLink action="sales.edit" status={sale.status} href={`/sales/${sale.number}/edit/check`}>
+              {t("draftCheck.title")}
+            </ActionLink>
           </StubNote>
         )}
       </QueryState>
