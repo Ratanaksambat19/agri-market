@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
-import { ApiError, uploadFile, type ItemInput, type UploadInput } from "@agri/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, uploadFile, type Item, type ItemInput, type UploadInput } from "@agri/api";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
 import { keys, LIVE } from "./keys";
-
-// DATA-1 finishes this file: refresh `items` after a change.
 
 /** GET /staff/items */
 export function useItems({ includeHidden = false }: { includeHidden?: boolean } = {}) {
@@ -26,6 +24,8 @@ export function useItem(id: string) {
     queryKey: [...keys.items, { includeHidden: true }],
     queryFn: ({ signal }) => api.getItems({ includeHidden: true }, { signal }),
     enabled: can("items.view"),
+    // Coming from the list, the item is already here, so opening it asks for nothing. An item that is missing may be new.
+    staleTime: ({ state }) => (state.data?.some((one) => one.id === id) ? LIVE : 0),
     select: (items) => {
       const item = items.find((one) => one.id === id);
       // The same error as the server gives for other things that do not exist.
@@ -35,15 +35,36 @@ export function useItem(id: string) {
   });
 }
 
-/** POST for a new item, or PATCH with an id. */
+/** POST for a new item, or PATCH with an id. The lists have the saved item before the screen hears of the success. */
 export function useSaveItem(id?: string) {
   const api = useApi();
+  const client = useQueryClient();
   return useActionMutation(id === undefined ? "items.create" : "items.edit", {}, {
     mutationFn: (input: ItemInput) => (id === undefined ? api.createItem(input) : api.updateItem(id, input)),
+    onSuccess: (saved) => {
+      // Otherwise the form would start with the old values when the same item is opened again at once.
+      for (const includeHidden of [true, false]) {
+        client.setQueryData<Item[]>([...keys.items, { includeHidden }], (items) =>
+          items && withSaved(items, saved).filter(({ hidden }) => includeHidden || !hidden));
+      }
+    },
+    // Also after an error, because a lost connection does not tell whether the item was saved.
+    // This also drops an older answer that is still on its way.
+    onSettled: () => void client.invalidateQueries({ queryKey: keys.items }),
   });
 }
 
-/** Sends a photo. Gives the photoKey to save with the item. */
+/** Keeps the place of an item that was there. The refresh right after this puts everything in the server's order. */
+function withSaved(items: Item[], saved: Item): Item[] {
+  return items.some(({ id }) => id === saved.id)
+    ? items.map((item) => (item.id === saved.id ? saved : item))
+    : [...items, saved];
+}
+
+/**
+ * Sends a photo. Gives the photoKey to save with the item, so save the item only after this succeeded.
+ * A failed upload changes nothing. Trying again asks for a new link, because the old one may have expired.
+ */
 export function useUploadPhoto() {
   const api = useApi();
   return useActionMutation("items.uploadPhoto", {}, {
