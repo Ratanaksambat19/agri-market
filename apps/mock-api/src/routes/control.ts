@@ -31,6 +31,7 @@ export const COOKIE = "mock-session";
 const MAX_DELAY = 60_000;
 /** Whose messages the demo shows. The buyer app always signs in as Dara there. */
 const DEMO_BUYER = "dara";
+const CAMBODIA = 7 * 60 * 60_000;
 /** The requests that /__mock/next can fail. A path without its start, or with a "?", would never match one. */
 const API_PATH = /^\/api\/v1\/(staff|buyer)\/[^?#]+$/;
 const METHODS: unknown[] = ["GET", "POST", "PATCH", "DELETE"];
@@ -96,6 +97,9 @@ function botMessage(view: View, { key, type, orderNumber, buyerId, at }: StoredM
     }),
   };
 }
+
+/** The time in Cambodia, such as "15:00". */
+const localTime = (ms: number) => isoTime(ms + CAMBODIA).slice(11, 16);
 
 /** The person who would press the button at this drop-off point. */
 const staffAt = (state: State, pointId: string) =>
@@ -174,13 +178,24 @@ export const control = new Hono()
       .map((message) => botMessage(view, message));
     return c.json(messages);
   })
-  /** Closes the sale now, before its closing time. */
+  /** Closes the sale now. The closing time becomes now too, or a closed sale would still count down. */
   .post("/close-sale", async (c) => {
     const { saleNumber } = await readBody<{ saleNumber: string }>(c, ["saleNumber"]);
     const view = viewOf(c);
     const sale = findSale(view.state, saleNumber);
+    requireStatus(sale, "open");
+    sale.closingTime = localTime(view.state.clock.now());
     closeSale(view.state, sale);
     return c.json(buyerSale(view, sale));
+  })
+  /** Telegram did not take the post of this sale. For the warning on the screen of an open sale. */
+  .post("/fail-post", async (c) => {
+    const { saleNumber } = await readBody<{ saleNumber: string }>(c, ["saleNumber"]);
+    const sale = findSale(viewOf(c).state, saleNumber);
+    // A draft has no post yet.
+    requireStatus(sale, "open", "closed", "completed");
+    sale.channelPost = "failed";
+    return c.body(null, 204);
   })
   /** Without a saleItemId it takes the first item that has something left. The answer says which one. */
   .post("/sell-out", async (c) => {

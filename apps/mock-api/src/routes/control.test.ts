@@ -108,6 +108,28 @@ describe("the demo panel", () => {
     expect(await press("close-sale", {})).toMatchObject({ status: 400, body: { details: { fields: ["saleNumber"] } } });
   });
 
+  it("closes it at the time it is now", async () => {
+    await load("day1"); // 11:40, and SO-0031 closes at 15:00.
+    const closed = { closesAt: "2026-12-28T04:40:00.000Z", isOpen: false };
+    expect((await press("close-sale", { saleNumber: "SO-0031" })).body).toMatchObject(closed);
+    expect(await buyer.getSale("SO-0031")).toMatchObject(closed);
+    // A refusal changes nothing.
+    const draft = await staff.getSale("SO-0033");
+    await press("close-sale", { saleNumber: "SO-0033" });
+    expect(await staff.getSale("SO-0033")).toEqual(draft);
+  });
+
+  it("makes the post of a sale fail, and it stays that way", async () => {
+    await load("day1");
+    expect((await control("fail-post", { saleNumber: "SO-0031" })).status).toBe(204);
+    for (let count = 0; count < 2; count++) expect((await staff.getSale("SO-0031")).channelPost).toBe("failed");
+    expect((await staff.getSale("SO-0032")).channelPost).toBe("posted");
+    // So it is not in the channel either.
+    expect((await get("channel")).map(({ number }: { number: string }) => number)).not.toContain("SO-0031");
+    expect(await press("fail-post", { saleNumber: "SO-0033" })).toMatchObject({ status: 409, body: { details: { status: "draft" } } });
+    expect(await press("fail-post", {})).toMatchObject({ status: 400, body: { details: { fields: ["saleNumber"] } } });
+  });
+
   it("sells out an item, and the numbers still add up", async () => {
     await load("day1");
     const before = await staff.getSale("SO-0032");
