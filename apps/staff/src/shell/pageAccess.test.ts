@@ -140,6 +140,7 @@ it.each<[string, Permission[]]>([
   ["may only look", ["ITEMS.VIEW", "SALES.VIEW", "ORDERS.VIEW", "DELIVERY.VIEW"]],
   ["may not see deliveries", ALL.filter((one) => one !== "DELIVERY.VIEW")],
   ["may not hand over goods", ALL.filter((one) => one !== "DELIVERY.HANDOVER")],
+  ["may not see items", ALL.filter((one) => one !== "ITEMS.VIEW")],
   ["may not change a draft", ALL.filter((one) => one !== "SALES.EDIT")],
 ])("no link leads to a page that stays closed, for someone who %s", (_, permissions) => {
   setLocale("en");

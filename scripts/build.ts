@@ -7,7 +7,9 @@ import { join } from "node:path";
 export function apiOrigin(): string {
   // `next typegen` reads the config as if it were a build, but it needs no API.
   if (process.argv.includes("typegen")) return "http://localhost";
-  if (process.env.API_ORIGIN) return process.env.API_ORIGIN;
+  // A slash at the end would send every call to //api/v1, which no server knows.
+  const origin = process.env.API_ORIGIN?.replace(/\/+$/, "");
+  if (origin) return origin;
   throw new Error(
     "API_ORIGIN is not set. A production build needs the address of the API, without /api/v1, " +
       "such as API_ORIGIN=https://api.example.com. To try a build with the mock API, use API_ORIGIN=http://localhost:4000. " +

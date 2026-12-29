@@ -190,6 +190,18 @@ test.describe("when a request fails", () => {
 
     await page.route("**/api/v1/staff/me", (route) => route.fulfill({ status: 403, json: { code: "ACCOUNT_NOT_SET_UP" } }));
     await page.reload();
+    const notReady = page.getByRole("heading", { name: "Your account is not ready yet" });
+    await expect(notReady).toBeVisible();
+    // The message stays while a slow server is asked again.
+    await page.route("**/api/v1/staff/me", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.fulfill({ status: 403, json: { code: "ACCOUNT_NOT_SET_UP" } });
+    });
+    const again = page.waitForRequest("**/api/v1/staff/me");
+    await button(page, "Try again").click();
+    await again;
+    await page.waitForTimeout(500);
+    await expect(notReady).toBeVisible();
     await signOut(page);
   });
 

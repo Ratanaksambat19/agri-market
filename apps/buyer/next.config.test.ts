@@ -26,6 +26,12 @@ it.each([
   expect(rewrites.map(({ source }) => source)).toEqual(["/api/v1/:path*", ...(mock ? ["/__mock/:path*"] : [])]);
 });
 
+it("ignores a slash at the end of the address of the API", async () => {
+  const config = await read({ NODE_ENV: "production", API_ORIGIN: `${API_ORIGIN}/` });
+  const [api] = (await config.rewrites?.()) as { destination: string }[];
+  expect(api.destination).toBe(`${API_ORIGIN}/api/v1/:path*`);
+});
+
 it("says what to set when the address of the API is missing", async () => {
   const config = await read({ NODE_ENV: "production", API_ORIGIN: "" });
   await expect(config.rewrites?.()).rejects.toThrow("API_ORIGIN is not set");

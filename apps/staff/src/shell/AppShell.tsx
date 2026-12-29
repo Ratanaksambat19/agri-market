@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Grant } from "@agri/access";
 import { ApiError, type StaffMe } from "@agri/api";
 import { AccessProvider } from "@/access";
@@ -30,10 +30,12 @@ function SignInAndComeBack() {
 
 function WithGrant({ children }: { children: ReactNode }) {
   const me = useMe();
+  // React Query forgets the error while it asks again. The message stays until there is another answer.
+  const [wasNotReady, setWasNotReady] = useState(false);
+  const isNotReady = me.isPending ? wasNotReady : me.error instanceof ApiError && me.error.code === "ACCOUNT_NOT_SET_UP";
+  if (isNotReady !== wasNotReady) setWasNotReady(isNotReady);
   // Also when it happens later, while the old answer is still there.
-  if (me.error instanceof ApiError && me.error.code === "ACCOUNT_NOT_SET_UP") {
-    return <NotReadyScreen onTryAgain={() => void me.refetch()} />;
-  }
+  if (isNotReady) return <NotReadyScreen isTrying={me.isFetching} onTryAgain={() => void me.refetch()} />;
   // Only the first time. An offline phone and a second try need the header, with the offline bar and "Try again".
   if (me.isPending && !me.isPaused && me.errorUpdateCount === 0) return <ScreenSkeleton />;
   return (

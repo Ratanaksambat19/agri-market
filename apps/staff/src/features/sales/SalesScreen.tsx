@@ -16,7 +16,8 @@ export function SalesScreen() {
   return (
     <ScreenLayout title={t("sales.title")} tabs={<StaffTabs current="sales" />}>
       <StubNote task="STAFF-2">
-        <ActionLink action="sales.create" href="/sales/new">{t("draftItems.create")}</ActionLink>
+        {/* The first step also needs the list of items. */}
+        {can("items.view") && <ActionLink action="sales.create" href="/sales/new">{t("draftItems.create")}</ActionLink>}
         {[active, completed].map((sales, index) => (
           <QueryState key={index} query={sales}>
             {(rows) => (
