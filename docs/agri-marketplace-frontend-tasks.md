@@ -5,7 +5,7 @@
 | **Date** | 28 December 2026 |
 | **For** | Frontend developers, including juniors |
 | **Based on** | `agri-marketplace-prd-v3.md`, `agri-marketplace-srs-v3.md`, the [V3 canvas](https://claude.ai/artifact/HiPMb3skD5Kwzk9b7iJUhM) and the current code |
-| **Total** | 74 tasks: 9 foundation, 28 building blocks, 31 screens, 6 whole-app checks. 4 more wait on other teams |
+| **Total** | 76 tasks: 11 foundation, 28 building blocks, 31 screens, 6 whole-app checks. 4 more wait on other teams |
 
 **Contents:** [1 How this works](#1-how-this-works) · [2 Rules for every task](#2-rules-for-every-task) · [3 Mobile rules](#3-mobile-rules) · [4 Permissions](#4-permissions) · [5 Wave 0](#5-wave-0-foundation) · [6 Wave 1](#6-wave-1-building-blocks) · [7 Wave 2, staff](#7-wave-2-staff-screens) · [8 Wave 2, buyer](#8-wave-2-buyer-screens) · [9 Wave 3](#9-wave-3-whole-app-checks) · [10 Waiting on others](#10-waiting-on-others) · [11 Task board](#11-task-board) · [Appendix A: endpoint types](#appendix-a-endpoint-types) · [B: endpoints](#appendix-b-endpoints) · [C: sample data](#appendix-c-sample-data)
 
@@ -38,6 +38,43 @@ flowchart LR
 - **No shared files.** Each task lists the files it owns. Two tasks in one wave never edit the same file.
 - **No missing designs.** Where the canvas has no screen, the task gives the layout and the text.
 
+### What wave 0 left for you
+
+Wave 0 is built and merged, except FND-11. Read the part for your kind of task before you start.
+
+**Everybody**
+
+- Run `pnpm dev`. The buyer app is on port 3000, the staff app on 3001, the mock API on 4000.
+- Add a package only with the pnpm version in `package.json`: `npx pnpm@8.15.5 add ...`. A newer pnpm changes the whole lockfile.
+- `Date.now()` and `new Date()` are lint errors. Use `now()` and `useNow()` from `@agri/shared`. `useNow()` is 0 in the first render, so do not show it there.
+- Each screen has an empty offline bar with `role="status"`. In browser tests, look for a status by its text, not only by its role.
+- A test marked `test.fixme` with your task ID is yours. Take the mark away and correct the texts.
+
+**UI tasks**
+
+- Every component has a stub and a gallery page: `localhost:3001/dev/ui`.
+- UI-2: `NumberField` removes everything except digits, so `2.5` becomes 25. The cursor also jumps to the end after a Khmer digit in the middle. Both are marked in the code.
+- UI-5: `useTabParam` already remembers the last tab when someone goes back.
+- UI-6: a sheet already closes when a spinner inside it never stops. Keep that test passing.
+- UI-9: `ScreenLayout` already shows `OfflineBar`. Do not add it to a screen.
+
+**DATA tasks**
+
+- Use `useActionMutation` for every change. While the phone is offline it fails at once, and nothing is sent later.
+- DATA-5 and BUYER-5: use one key for one attempt. After a success, make a new key for the next payment or order.
+- DATA-6: the 401 rule is already in `session.ts`, with tests.
+- DATA-9: until this is done, a reload empties the basket.
+
+**MOCK tasks**
+
+- Change the state in `state.ts` through your own file in `routes/`. The answers in `views/` follow it.
+- `/__mock/next` takes a `path` and a `method`, so a background refresh does not use up your planned failure.
+- MOCK-6: Excel and PDF need no package.
+
+**Screens**
+
+- STAFF-2 and STAFF-14: do not link a sale or delivery that the person may not open. The page would say "You cannot open this page".
+
 ### How to do a task
 
 1. Take any task from the current wave on the [task board](#11-task-board).
@@ -58,7 +95,7 @@ flowchart LR
 | 3 | Developer | When finished, bring in the newest `main` and run the checks again |
 | 4 | Developer | Push, wait for the checks to pass, and send the hand-over message |
 | 5 | Sambat | Open the link, read the changes, and create the pull request |
-| 6 | Sambat | Ask for changes in the pull request, or squash and merge. Then tick the task and delete the branch |
+| 6 | Sambat | Ask for changes in the pull request, or merge. Then tick the task and delete the branch. Wave 0 needs merge commits, because its branches build on each other. From wave 1, squash and merge is fine |
 
 ```bash
 # Start
@@ -447,7 +484,7 @@ export const { AccessProvider, useAccess, Can, ActionButton, ActionLink, useActi
 
 ## 5. Wave 0: Foundation
 
-For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND-6 can run side by side. FND-4 needs FND-3. FND-7 needs FND-3 and FND-6. FND-8 and FND-9 come last and can run side by side.
+For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND-6 can run side by side. FND-4 needs FND-3. FND-7 needs FND-3 and FND-6. FND-8 and FND-9 can run side by side. FND-10 and FND-11 were added after two reviews.
 
 ### FND-1 · Move the demo into `apps/buyer` · S
 
@@ -679,6 +716,39 @@ A route that depends on a status loads the sale or delivery first, then picks th
 
 - The app builds, every route opens, and nothing imports the old mock.
 - A search for `pending_payment`, `holdExpiresAt` and `startPayment` finds nothing.
+
+### FND-10 · Fixes from the first review · S
+
+- **Branch:** `fnd-10-review-fixes`. Merged.
+- A sheet closes even when a spinner inside it never stops. A change made offline fails at once and is never sent later. Ten smaller fixes.
+
+### FND-11 · Fixes from the second review · M
+
+- **Branch:** `fnd-11-review-fixes`
+- **Own:** the files named below
+- **Needs:** FND-8 to FND-10. Merge it before wave 1 starts.
+
+**Build**
+
+| # | Where | Problem | Fix |
+|---|---|---|---|
+| 1 | `packages/ui/src/ScreenHeader.tsx` | Khmer titles lose the vowels below the line, such as ូ in ការដឹកជញ្ជូន | Add `pb-1.5 -mb-1.5` to the `<h1>` |
+| 2 | `apps/staff/e2e/shell.spec.ts` | It depends on the look of the stubs, so STAFF-1 and STAFF-21 would both have to edit it | Put `signInOnPage(page, person)` and `signOut(page)` in `e2e/fixtures.ts`. They work with the stub and with the final screen |
+| 3 | Both apps, test pages for DATA tasks | The place in the README crashes in the staff app, and gives 404 in the buyer app | Add the staff app's `pageExtensions` line to the buyer app. Name `src/app/(staff)/dev/data/` and `src/app/(buyer)/dev/data/` in the READMEs |
+| 4 | `apps/staff/src/api/index.tsx` | A slow answer for the last person still acts after someone else signs in. A file with orders was downloaded in the wrong person's session | Ignore answers that belong to an earlier visit. Add a case to `connect.test.ts` |
+| 5 | `packages/ui/src/QueryState.tsx` | Error and "not found" screens turn back into "Loading" each time the data refreshes | Show the skeleton only before the first error |
+| 6 | `.env` in both apps | A normal production build shows the test people and the demo pages, and uses `localhost:4000` when `API_ORIGIN` is missing | Move both settings to `.env.development`, set them in each `playwright.config.ts`, and make a production build without `API_ORIGIN` fail |
+| 7 | `apps/staff/src/shell/SaleRoute.tsx`, `sales/new/page.tsx` | "Loading" never ends when a role has one of two needed permissions | Ask for both permissions, as `ItemRoute` does |
+| 8 | `apps/staff/src/shell/AppShell.tsx` | Signing in again while offline shows "Loading" without "Try again" | `if (me.isPending && !me.isPaused)`, and load the tab pages on `/sign-in` |
+| 9 | `apps/staff/src/features/sale-closed/ClosedSale.tsx` | The link "Delivery progress" is not bound to a permission | Use `useAccess().can("delivery.view")` |
+| 10 | Staff `AppShell.tsx`, buyer `RequireBuyer.tsx` | Signing in drops the part of the address after `?` | Add `window.location.search` to `next` |
+| 11 | BUYER-10, buyer `e2e/routes.spec.ts` | With demo off, the `/demo` pages are still in the build. The route test also depends on the empty bot page | Add `src/app/demo/**` to the files BUYER-10 owns. Check only the title for that row |
+| 12 | Buyer `SessionErrorScreen` | Outside Telegram with demo off, the buyer reads "Check your connection" | Treat an empty `initData` like `INVALID_TELEGRAM_DATA` |
+
+**Done when**
+
+- Each fix has a test that fails without it.
+- All tests of both apps pass, and a production build without extra settings shows no test people and no demo pages.
 
 ---
 
@@ -960,7 +1030,7 @@ QrScanner: { active: boolean; onCode(text: string): void; onProblem(problem: "de
 **Build**
 
 - Live camera picture from the back camera, with a frame in the middle.
-- Suggested library: `qr-scanner`. Check its license and latest release first. Do not depend only on the browser's own barcode reader, because some phones do not have one.
+- Use the library `qr`, which FND-10 installed. It read more damaged codes than `qr-scanner` in a test. `QrScanner.tsx` shows the import. Load it only when the camera starts. Do not depend only on the browser's own barcode reader, because some phones do not have one.
 - Report each code once, then pause until `active` changes to false and back to true.
 - Turn the camera off when the sheet closes, or the app goes to the background.
 
@@ -2079,15 +2149,17 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 
 | Done | Task | Name | Size | Needs | Branch | Pull request |
 |:-:|---|---|:-:|---|---|---|
-| ☐ | FND-1 | Move the demo into `apps/buyer` | S | nothing | `fnd-1-move-demo` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-1-move-demo?quick_pull=1&title=FND-1%3A%20Move%20the%20demo%20into%20apps%2Fbuyer) |
-| ☐ | FND-2 | Packages, lint rules and checks | M | FND-1 | `fnd-2-packages-and-checks` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-2-packages-and-checks?quick_pull=1&title=FND-2%3A%20Packages%2C%20lint%20rules%20and%20checks) |
-| ☐ | FND-3 | `@agri/api`: types and client | M | FND-2 | `fnd-3-api-client` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-3-api-client?quick_pull=1&title=FND-3%3A%20%40agri%2Fapi%3A%20types%20and%20client) |
-| ☐ | FND-4 | Mock API with a fixture for every endpoint | L | FND-3 | `fnd-4-mock-api` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-4-mock-api?quick_pull=1&title=FND-4%3A%20Mock%20API%20with%20a%20fixture%20for%20every%20endpoint) |
-| ☐ | FND-5 | `@agri/shared`: format, clock, language, storage | M | FND-2 | `fnd-5-shared-package` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-5-shared-package?quick_pull=1&title=FND-5%3A%20%40agri%2Fshared%3A%20format%2C%20clock%2C%20language%2C%20storage) |
-| ☐ | FND-6 | `@agri/ui`: styles, layout and first components | L | FND-2 | `fnd-6-ui-package` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-6-ui-package?quick_pull=1&title=FND-6%3A%20%40agri%2Fui%3A%20styles%2C%20layout%20and%20first%20components) |
-| ☐ | FND-7 | `@agri/access`: the permission hook | M | FND-3, FND-6 | `fnd-7-access-hook` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-7-access-hook?quick_pull=1&title=FND-7%3A%20%40agri%2Faccess%3A%20the%20permission%20hook) |
-| ☐ | FND-8 | Staff app shell | L | FND-3 to FND-7 | `fnd-8-staff-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-8-staff-shell?quick_pull=1&title=FND-8%3A%20Staff%20app%20shell) |
-| ☐ | FND-9 | Buyer app shell on the new endpoints | L | FND-3 to FND-7 | `fnd-9-buyer-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-9-buyer-shell?quick_pull=1&title=FND-9%3A%20Buyer%20app%20shell%20on%20the%20new%20endpoints) |
+| ☑ | FND-1 | Move the demo into `apps/buyer` | S | nothing | `fnd-1-move-demo` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-1-move-demo?quick_pull=1&title=FND-1%3A%20Move%20the%20demo%20into%20apps%2Fbuyer) |
+| ☑ | FND-2 | Packages, lint rules and checks | M | FND-1 | `fnd-2-packages-and-checks` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-2-packages-and-checks?quick_pull=1&title=FND-2%3A%20Packages%2C%20lint%20rules%20and%20checks) |
+| ☑ | FND-3 | `@agri/api`: types and client | M | FND-2 | `fnd-3-api-client` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-3-api-client?quick_pull=1&title=FND-3%3A%20%40agri%2Fapi%3A%20types%20and%20client) |
+| ☑ | FND-4 | Mock API with a fixture for every endpoint | L | FND-3 | `fnd-4-mock-api` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-4-mock-api?quick_pull=1&title=FND-4%3A%20Mock%20API%20with%20a%20fixture%20for%20every%20endpoint) |
+| ☑ | FND-5 | `@agri/shared`: format, clock, language, storage | M | FND-2 | `fnd-5-shared-package` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-5-shared-package?quick_pull=1&title=FND-5%3A%20%40agri%2Fshared%3A%20format%2C%20clock%2C%20language%2C%20storage) |
+| ☑ | FND-6 | `@agri/ui`: styles, layout and first components | L | FND-2 | `fnd-6-ui-package` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-6-ui-package?quick_pull=1&title=FND-6%3A%20%40agri%2Fui%3A%20styles%2C%20layout%20and%20first%20components) |
+| ☑ | FND-7 | `@agri/access`: the permission hook | M | FND-3, FND-6 | `fnd-7-access-hook` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-7-access-hook?quick_pull=1&title=FND-7%3A%20%40agri%2Faccess%3A%20the%20permission%20hook) |
+| ☑ | FND-8 | Staff app shell | L | FND-3 to FND-7 | `fnd-8-staff-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-8-staff-shell?quick_pull=1&title=FND-8%3A%20Staff%20app%20shell) |
+| ☑ | FND-9 | Buyer app shell on the new endpoints | L | FND-3 to FND-7 | `fnd-9-buyer-shell` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-9-buyer-shell?quick_pull=1&title=FND-9%3A%20Buyer%20app%20shell%20on%20the%20new%20endpoints) |
+| ☑ | FND-10 | Fixes from the review of FND-1 to FND-7. Merge it before FND-8 | S | FND-7 | `fnd-10-review-fixes` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-10-review-fixes?quick_pull=1&title=FND-10%3A%20Review%20fixes) |
+| ☐ | **FND-11** | Fixes from the second review. **Do this first** | M | FND-8 to FND-10 | `fnd-11-review-fixes` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...fnd-11-review-fixes?quick_pull=1&title=FND-11%3A%20Fixes%20from%20the%20second%20review) |
 
 ### Wave 1: Building blocks
 
