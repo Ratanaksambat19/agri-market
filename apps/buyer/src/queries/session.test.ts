@@ -38,7 +38,10 @@ beforeEach(() => {
   };
   vi.stubGlobal("fetch", server);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 it("starts one new session when five requests fail together, and repeats each once", async () => {
   const { api, startSession } = await open();
@@ -88,6 +91,18 @@ it("signs out when Telegram's data is refused, and does not send it again", asyn
   calls = [];
   await expect(api.getSales()).rejects.toMatchObject({ code: "INVALID_TELEGRAM_DATA" });
   expect(calls).toEqual(["/sales", "/session"]);
+});
+
+it.each([
+  ["outside Telegram, without the demo", "", undefined],
+  // Telegram gives none when the app is opened from a keyboard button.
+  ["in Telegram without data", "true", { Telegram: { WebApp: { platform: "ios", initData: "" } } }],
+])("sends nothing %s, and answers as the server does to bad data", async (_where, demo, window) => {
+  vi.stubEnv("NEXT_PUBLIC_DEMO", demo);
+  vi.stubGlobal("window", window);
+  const { startSession } = await open();
+  await expect(startSession()).rejects.toMatchObject({ status: 401, code: "INVALID_TELEGRAM_DATA" });
+  expect(calls).toEqual([]);
 });
 
 it("keeps the buyer signed in when a new session gets no answer", async () => {

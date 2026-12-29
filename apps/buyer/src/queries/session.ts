@@ -40,7 +40,10 @@ async function askForSession(): Promise<BuyerMe> {
   // A new token for somebody who is signed in must not take their screen away.
   if (status !== "signed-in") useSessionState.setState({ status: "loading", buyer: null });
   try {
-    const session = await postSession({ initData: initData() });
+    const data = initData();
+    // The server would refuse this too, but as invalid input, which the buyer reads as a bad connection.
+    if (!data) throw new ApiError(401, "INVALID_TELEGRAM_DATA");
+    const session = await postSession({ initData: data });
     token = session.token;
     useSessionState.setState({ status: "signed-in", buyer: session.buyer });
     return session.buyer;
