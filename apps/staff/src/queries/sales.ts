@@ -108,7 +108,16 @@ async function sendAndCheck(
   }
 }
 
-/** Whether everything the person sent is in the sale. An empty field counts as empty, not as missing. */
+/** Everything in the sale that a form can change. */
+const toInput = ({ name, province, sellingDate, closesAt, items }: SaleDetail): DraftInput => ({
+  name,
+  provinceId: province?.id ?? "",
+  sellingDate: sellingDate ?? "",
+  closingTime: closesAt ? formatTime(closesAt) : "",
+  items,
+});
+
+/** Whether the sale has all of this. An empty field counts as empty, not as missing. */
 function hasInput(sale: SaleDetail, { name, provinceId, sellingDate, closingTime, items }: DraftInput): boolean {
   const rows = (some: { itemId: string; offeredKg: number }[]) => some.map((one) => `${one.itemId} ${one.offeredKg}`).sort().join();
   return (
@@ -138,23 +147,32 @@ export function useSaveDraft(sale: SaleDetail) {
       sendAndCheck(
         () => api.updateDraft(sale.number, { ...input, version: sale.version }),
         () => api.getSale(sale.number),
-        // Exactly one version later, so no one else has changed it in between.
-        (now) => now.status === "draft" && now.version === sale.version + 1 && hasInput(now, input),
+        // One version later, with this change and no other. Otherwise it is the change of someone else, and the next step
+        // of the form would undo it.
+        (now) => now.status === "draft" && now.version === sale.version + 1 && hasInput(now, { ...toInput(sale), ...input }),
       ),
   });
 }
 
-/** DELETE /staff/sales/:number */
+/**
+ * DELETE /staff/sales/:number. Gives CHANGED when someone else changed the draft, so nobody deletes work they have not seen.
+ * A change in the moment between looking and deleting still gets lost, until DELETE takes a version like the other changes.
+ */
 export function useDeleteDraft(sale: SaleDetail) {
   const api = useApi();
   const client = useQueryClient();
   return useActionMutation("sales.delete", { status: sale.status }, {
     ...useAfterChange(sale.number),
-    mutationFn: () =>
-      api.deleteDraft(sale.number).catch((error: unknown) => {
+    mutationFn: async () => {
+      try {
+        const now = await api.getSale(sale.number);
+        if (now.status === "draft" && now.version !== sale.version) throw new ApiError(409, "CHANGED");
+        await api.deleteDraft(sale.number);
+      } catch (error) {
         // Someone else deleted it, or the first try did and its answer got lost. Gone is what the person wants.
         if (!(error instanceof ApiError && error.code === "NOT_FOUND")) throw error;
-      }),
+      }
+    },
     onSuccess: () => {
       // The screen that shows the draft keeps it until it closes. Opening it again gives NOT_FOUND.
       client.removeQueries({ queryKey: keys.sale(sale.number) });
@@ -175,7 +193,12 @@ export function usePublishSale(sale: SaleDetail) {
       sendAndCheck(
         () => api.publishSale(sale.number, { version: sale.version }),
         () => api.getSale(sale.number),
-        (now) => now.status !== "draft",
+        (now) => {
+          if (now.status === "draft") return false;
+          // Someone else changed it and opened that. This is what the server would say to the next try.
+          if (now.version !== sale.version + 1) throw new ApiError(409, "INVALID_STATUS");
+          return true;
+        },
       ),
   });
 }

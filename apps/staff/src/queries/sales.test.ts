@@ -322,6 +322,22 @@ describe("changing a sale", () => {
     expect(count(PUBLISH)).toBe(1);
   });
 
+  it("does not count as opened when someone else changed the sale and opened that", async () => {
+    const { page, now } = saleRoute((data) => ({ publish: usePublishSale(data) }));
+    await visit()(page);
+    instead[PUBLISH] = () => {
+      change("SO-0002", { name: "Theirs" });
+      change("SO-0002", { status: "open" });
+      return lost();
+    };
+    const heard = { onSuccess: vi.fn(), onError: vi.fn() };
+    act(() => now().publish.mutate(undefined, heard));
+    await pass();
+    expect(heard.onSuccess).not.toHaveBeenCalled();
+    expect(heard.onError.mock.lastCall?.[0]).toMatchObject({ code: "INVALID_STATUS" });
+    expect(now().sale).toMatchObject({ name: "Theirs", status: "open" });
+  });
+
   it("counts as saved when the closing time or the draft was saved but the answer got lost", async () => {
     const open = saleRoute((data) => ({ set: useSetClosingTime(data) }), "SO-0001");
     await visit()(open.page);
@@ -373,6 +389,7 @@ describe("changing a sale", () => {
     ["another province", [{ name: "Mine", province: { id: "battambang", name: "Battambang" } }], { name: "Mine", provinceId: "kampong_thom" }],
     ["another day", [{ sellingDate: "2026-12-29" }], { sellingDate: "2026-12-28" }],
     ["another closing time", [{ closesAt: inCambodia("15:00") }], { closingTime: "16:00" }],
+    ["a new name beside items that nobody changed", [{ name: "Theirs" }], { items: [] }],
     ["no items", [{ items: [] }], { items: [{ itemId: "it_1", offeredKg: 60 }] }],
   ])("does not count as saved when the draft has %s from someone else", async (_, theirs, mine) => {
     const { page, now } = saleRoute((data) => ({ save: useSaveDraft(data) }));
@@ -481,6 +498,32 @@ describe("when someone else was first", () => {
 });
 
 describe("deleting a draft", () => {
+  it("gives CHANGED with the new version when someone else changed it, and deletes nothing", async () => {
+    const { page, now } = saleRoute((data) => ({ remove: useDeleteDraft(data) }));
+    await visit()(page);
+    change("SO-0002", { name: "Theirs" });
+    act(() => now().remove.mutate());
+    await pass();
+    expect(now().remove.error).toMatchObject({ code: "CHANGED" });
+    expect(now().sale.name).toBe("Theirs");
+    expect(count("DELETE /staff/sales/SO-0002")).toBe(0);
+    // Now the person has seen it.
+    act(() => now().remove.mutate());
+    await pass();
+    expect(now().remove.isSuccess).toBe(true);
+    expect(sales).toHaveLength(1);
+  });
+
+  it("deletes nothing when it cannot look first", async () => {
+    const { page, now } = saleRoute((data) => ({ remove: useDeleteDraft(data) }));
+    await visit()(page);
+    instead["GET /staff/sales/SO-0002"] = lost;
+    act(() => now().remove.mutate());
+    await pass();
+    expect(now().remove.error).toMatchObject({ code: "NETWORK" });
+    expect(sales).toHaveLength(2);
+  });
+
   it("takes it out of the list, and the screen stays until it closes", async () => {
     const list = probe(() => ({ ...useSales("active") }));
     // The button is below the route, like DraftMenu.
