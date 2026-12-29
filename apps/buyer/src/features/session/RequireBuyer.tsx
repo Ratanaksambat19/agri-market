@@ -22,7 +22,8 @@ export function RequireBuyer({ children }: { children: ReactNode }) {
     // The status changes a moment before the error arrives here, so this also waits for that.
     if (status !== "signed-out" || isPending || isError) return;
     if (isReturning()) start();
-    else router.replace(`/welcome?next=${encodeURIComponent(pathname)}`, NO_SLIDE);
+    // With what comes after "?", such as ?placed=1.
+    else router.replace(`/welcome?next=${encodeURIComponent(pathname + window.location.search)}`, NO_SLIDE);
   }, [status, isPending, isError, start, pathname, router]);
 
   if (status === "signed-in") return children;

@@ -16,10 +16,19 @@ test.describe("the first time", () => {
     await expect(page).toHaveURL(/\/orders$/);
   });
 
-  test("a link cannot lead to another place", async ({ page }) => {
-    await page.goto("/welcome?next=https://example.com");
+  test("the way back keeps what comes after the path", async ({ page, baseURL }) => {
+    await page.goto("/orders/0147?placed=1");
+    await expect(page).toHaveURL(/\/welcome\?next=/);
     await signIn(page);
-    await expect(page).toHaveURL(/\/sales$/);
+    await expect(page).toHaveURL(`${baseURL}/orders/0147?placed=1`);
+  });
+
+  test("a link cannot lead to another place", async ({ page, baseURL }) => {
+    for (const next of ["https://example.com", "//example.com/sales?placed=1"]) {
+      await page.goto(`/welcome?next=${encodeURIComponent(next)}`);
+      await signIn(page);
+      await expect(page).toHaveURL(`${baseURL}/sales`);
+    }
   });
 
   test.describe("inside Telegram", () => {
