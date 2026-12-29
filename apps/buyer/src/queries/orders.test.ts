@@ -235,6 +235,24 @@ it("an order shows the status of the list, not the older one of the last visit",
   expect(open(h(Order))).toBe("ready_for_pickup");
 });
 
+it("a slow list does not turn a paid order back into a ready one", async () => {
+  open(h("p", null, h(Orders), " / ", h(Order)));
+  await pass();
+  let release = () => {};
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const answer = await server(url, init);
+    if (url.endsWith("/orders")) await new Promise<void>((resolve) => { release = resolve; });
+    return answer;
+  });
+  await pass(LIVE); // The list asks, and its answer takes long.
+  orders = [order("0147", "paid"), order("0072", "paid")];
+  await act(() => client.refetchQueries({ queryKey: ["orders", "0147"], exact: true }));
+  release();
+  await pass();
+  expect(text()).toBe("0147 paid, 0072 paid / paid");
+  expect(localStorage.getItem(CODES)).toBe("{}");
+});
+
 it("an order from the list is brought up to date at once", async () => {
   await client.fetchQuery(ordersQuery);
   orders = [order("0147", "ready_for_pickup", 22_300)];

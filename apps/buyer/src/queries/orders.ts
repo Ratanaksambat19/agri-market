@@ -1,4 +1,4 @@
-import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, type QueryClient, type QueryState } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { newKey, type BuyerOrder, type PickupCode, type PlaceOrderInput } from "@agri/api";
 import { safeStorage } from "@agri/shared";
@@ -85,14 +85,31 @@ export function usePickupCode(order: BuyerOrder) {
 
 // ---------- Orders ----------
 
+/** An order that was opened has a copy of its own, with its own requests. By order number. */
+const copies = (client: QueryClient) =>
+  new Map(
+    client
+      .getQueryCache()
+      .findAll({ queryKey: ["orders"], predicate: ({ queryKey }) => queryKey.length === 2 })
+      .map(({ queryKey, state }) => [queryKey[1] as string, state as QueryState<BuyerOrder>]),
+  );
+
 export const ordersQuery = queryOptions({
   queryKey: ["orders"],
   queryFn: async ({ client, signal }) => {
-    const orders = await api.getOrders({ signal });
+    const before = copies(client);
+    const answer = await api.getOrders({ signal });
+    const after = copies(client);
+    // On a slow connection a copy can be newer than this list. Then "paid" must not become "ready" again.
+    const orders = answer.map((order) => {
+      const copy = after.get(order.number);
+      const isNewer = copy !== undefined && copy.dataUpdateCount > (before.get(order.number)?.dataUpdateCount ?? 0);
+      return (isNewer && copy.data) || order;
+    });
     const ready = orders.filter(hasCode).map(({ number }) => number);
     forgetCodes(client, (number) => !ready.includes(number));
     getCodesEarly(client, orders);
-    // An order that was opened before has a copy of its own. It must not be older than the list, above all offline.
+    // The other way round the copy must not be older than the list, above all offline.
     for (const order of orders) client.setQueryData<BuyerOrder>(orderKey(order.number), (copy) => copy && order);
     return orders;
   },
