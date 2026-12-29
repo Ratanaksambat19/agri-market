@@ -112,13 +112,40 @@ it("shows the newest copy when the basket has a newer one than the list", async 
   expect(open(h(Sale))).toBe("SO-0031: 5");
 });
 
-it("does not keep the list's copy on screen when the sale cannot load", async () => {
+it("keeps the list's copy on screen on a weak signal, however often it tries, until an answer comes", async () => {
+  // As in the app, which tries again before it calls it an error.
+  client.setDefaultOptions({ queries: { retry: 2 } });
   open(h(List));
   await pass(0);
   refuse["sales/SO-0031"] = 500;
   open(h(Sale));
+  for (const time of [5_000, LIVE, 60_000]) {
+    await pass(time);
+    expect(text()).toBe("SO-0031: 20");
+  }
+  refuse = {};
+  sales = [sale("SO-0031", 5)];
+  await pass(LIVE + 5_000);
+  expect(text()).toBe("SO-0031: 5");
+});
+
+it("is an error when the sale cannot load and the phone has no copy", async () => {
+  refuse["sales/SO-0031"] = 500;
+  open(h(Sale));
   await pass(0);
   expect(text()).toBe("error");
+});
+
+it("keeps the rest of the basket on a weak signal when a sale is taken out", async () => {
+  client.setDefaultOptions({ queries: { retry: 2 } });
+  open(h(Basket));
+  await pass(0);
+  refuse = { "sales/SO-0031": 500, "sales/SO-0032": 500 };
+  expect(open(h(Basket, { numbers: ["SO-0032"] }))).toBe("SO-0032: 30");
+  await pass(60_000);
+  expect(text()).toBe("SO-0032: 30");
+  // Alone in the basket now, and then nothing is left.
+  expect(open(h(Basket, { numbers: [] }))).toBe("nothing");
 });
 
 it("keeps the sale on screen when only a refresh fails, and refreshes every 10 seconds", async () => {

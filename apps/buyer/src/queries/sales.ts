@@ -15,14 +15,25 @@ function updateCopies(client: QueryClient, sales: BuyerSale[]): BuyerSale[] {
   return sales;
 }
 
-/** The newest copy of a sale on this phone. It can come from any query in this file, because all of them hold sales. */
-function newestCopy(client: QueryClient, number: string): BuyerSale | undefined {
-  return client
+/**
+ * What a query shows until its first answer: the newest copy of each sale on this phone, or nothing if one is missing.
+ * The copies can come from any query in this file, because all of them hold sales. They are real data, not a
+ * placeholder. React Query takes a placeholder away when loading fails, and on a weak signal the screen would lose
+ * what the buyer was looking at.
+ */
+function fromCopies(client: QueryClient, numbers: string[]) {
+  const newestFirst = client
     .getQueryCache()
     .findAll({ queryKey: ["sales"] })
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
-    .flatMap(({ state }) => (state.data ?? []) as BuyerSale | BuyerSale[])
-    .find((sale) => sale.number === number);
+    .flatMap(({ state }) =>
+      [(state.data ?? []) as BuyerSale | BuyerSale[]].flat().map((sale) => ({ sale, updatedAt: state.dataUpdatedAt })),
+    );
+  const copies = numbers.flatMap((number) => newestFirst.find(({ sale }) => sale.number === number) ?? []);
+  if (copies.length < numbers.length) return undefined;
+  // As old as the oldest, so the newest version is asked for at once.
+  const oldest = copies.length > 0 ? Math.min(...copies.map(({ updatedAt }) => updatedAt)) : 0;
+  return { sales: copies.map(({ sale }) => sale), updatedAt: oldest };
 }
 
 export const openSalesQuery = queryOptions({
@@ -37,8 +48,8 @@ export function useOpenSales() {
 }
 
 /**
- * B04. Shows the sale from the list at once, while the newest version loads. If loading fails, that copy goes away
- * and there is an error. `isPlaceholderData` is true until the first answer.
+ * B04. Shows the sale from the list at once, while the newest version loads. That copy also stays when loading fails,
+ * and `dataUpdatedAt` tells how old it is.
  */
 export function useSale(number: string) {
   const client = useQueryClient();
@@ -46,7 +57,8 @@ export function useSale(number: string) {
   return useQuery<BuyerSale>({
     queryKey: saleKey(number),
     queryFn: ({ signal }) => api.getSale(number, { signal }),
-    placeholderData: () => newestCopy(client, number),
+    initialData: () => fromCopies(client, [number])?.sales[0],
+    initialDataUpdatedAt: () => fromCopies(client, [number])?.updatedAt,
     refetchInterval: LIVE,
     enabled: can("sales.view"),
   });
@@ -74,11 +86,9 @@ export function useSalesByNumber(numbers: string[]) {
     queryKey: ["sales", "several", numbers],
     queryFn: async ({ signal }) =>
       updateCopies(client, (await Promise.all(numbers.map((number) => getSaleIfExists(number, signal)))).flat()),
-    // Taking a sale out of the basket changes the key. The rest must not disappear while it loads.
-    placeholderData: () => {
-      const sales = numbers.flatMap((number) => newestCopy(client, number) ?? []);
-      return sales.length === numbers.length ? sales : undefined;
-    },
+    // Taking a sale out of the basket changes the key. The rest must not disappear while it loads, or when that fails.
+    initialData: () => fromCopies(client, numbers)?.sales,
+    initialDataUpdatedAt: () => fromCopies(client, numbers)?.updatedAt,
     refetchInterval: numbers.length > 0 && LIVE,
     enabled: can("sales.view"),
   });
