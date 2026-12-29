@@ -172,15 +172,19 @@ function keyFor(input: PlaceOrderInput): string {
  * B06. The same basket sent again keeps its key, so a lost answer or a double tap makes one order. That lasts until
  * the order succeeds or the basket changes, also after leaving the screen and after a reload.
  *
- * After a success the next order gets a new key. So keep the button locked until the basket is empty.
+ * After a success the key only goes away with the form. Until then the basket is still full, and another press gives
+ * the same order.
  */
 export function usePlaceOrder() {
   const client = useQueryClient();
-  const onScreen = useRef(false);
+  const isOnScreen = useRef(false);
+  const isDone = useRef(false);
   useEffect(() => {
-    onScreen.current = true;
+    isOnScreen.current = true;
     return () => {
-      onScreen.current = false;
+      if (isDone.current) safeStorage.removeItem(ATTEMPT);
+      isOnScreen.current = false;
+      isDone.current = false;
     };
   }, []);
   return useActionMutation("order.place", {}, {
@@ -188,7 +192,7 @@ export function usePlaceOrder() {
     onSuccess: (order) => {
       // A buyer who has left the screen does not know that it worked, and the basket is still full.
       // With the same key, pressing Order again opens this order and does not make another one.
-      if (onScreen.current) safeStorage.removeItem(ATTEMPT);
+      if (isOnScreen.current) isDone.current = true;
       client.setQueryData(orderKey(order.number), order);
       client.setQueryData(ordersQuery.queryKey, (orders) => orders && [order, ...orders.filter(({ number }) => number !== order.number)]);
     },

@@ -283,7 +283,20 @@ describe("placing an order", () => {
     await pass();
   }
 
-  it("makes one order after a lost answer, and a new one after that succeeded", async () => {
+  it("makes one order when Order is pressed again after the success, and a new one after the form went away", async () => {
+    open(h(Form));
+    await press();
+    await press();
+    expect(text()).toBe("order 0200");
+    expect(placed.size).toBe(1);
+    open(h(Elsewhere));
+    open(h(Form));
+    await press();
+    expect(text()).toBe("order 0210");
+    expect(placed.size).toBe(2);
+  });
+
+  it("makes one order after a lost answer", async () => {
     open(h(Form));
     onPlaced = lost;
     await press();
@@ -292,9 +305,6 @@ describe("placing an order", () => {
     await press();
     expect(text()).toBe("order 0200");
     expect(placed.size).toBe(1);
-    await press();
-    expect(text()).toBe("order 0210");
-    expect(placed.size).toBe(2);
   });
 
   it.each([
