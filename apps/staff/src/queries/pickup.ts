@@ -30,8 +30,9 @@ export function useScan(pointId: string) {
  * GET /staff/points/:pointId/orders/:orderNumber/handover. When someone else takes the payment while the screen is open,
  * `data` stays and `error` says ALREADY_PAID.
  *
- * It says the same when this person's own payment was saved but its answer got lost. If other goods of the order are still
- * to come, the server only says NOT_READY, and then the buyer would be sent away without the goods.
+ * It says the same after this person's own payment, also when the answer to it got lost. If other goods of the order are
+ * still to come, the server only says NOT_READY, and then the buyer would be sent away without the goods. The details are
+ * like the server's, with `moreToCome: true` in that case.
  */
 export function useHandover(pointId: string, orderNumber: string) {
   const api = useApi();
@@ -44,13 +45,14 @@ export function useHandover(pointId: string, orderNumber: string) {
       try {
         return await api.getHandover(pointId, orderNumber, { signal });
       } catch (error) {
-        const mine = unconfirmed.get(paymentId(visit, pointId, orderNumber));
-        if (!mine || !isRefusal(error) || (error as ApiError).code === "ALREADY_PAID") throw error;
-        const result = await findOut(mine);
-        if (!result) throw error;
-        // With the same details as the server gives.
+        if (!isRefusal(error) || error.code === "ALREADY_PAID") throw error;
+        const id = paymentId(visit, pointId, orderNumber);
+        const moreToCome = error.code === "NOT_READY";
+        const sent = unconfirmed.get(id);
+        const mine = (moreToCome && confirmed.get(id)) || (sent && (await findSaved(sent)));
+        if (!mine) throw error;
         const paidBy = client.getQueryData<StaffMe>(keys.me)?.name;
-        throw new ApiError(409, "ALREADY_PAID", { details: { paidAt: result.paidAt, paidBy } });
+        throw new ApiError(409, "ALREADY_PAID", { details: { paidAt: mine.paidAt, paidBy, moreToCome } });
       }
     },
     enabled: can("pickup.scan", { pointId }),
@@ -59,6 +61,8 @@ export function useHandover(pointId: string, orderNumber: string) {
   });
 }
 
+type Send = (key: string, signal?: AbortSignal) => Promise<HandoverResult>;
+
 /** A payment that was sent, but the server has not said yes or no. */
 interface Payment {
   key: string;
@@ -66,83 +70,134 @@ interface Payment {
   what: string;
   /** While a request is on its way. */
   answer: Promise<HandoverResult> | null;
-  /** Sends the payment. The method can be another one in a later try, but it only counts if nothing was saved before. */
-  send: (key: string, signal?: AbortSignal) => Promise<HandoverResult>;
+  /** Every method that was sent with this key. One of them may have been saved. */
+  tries: Map<PaymentMethod, Send>;
   /** Whether the server shows every one of the parts as paid. It does not say by whom. */
   isPaid: (signal: AbortSignal) => Promise<boolean>;
 }
 
-/** Not in React, so closing the screen and opening it again keeps the key. */
+// Not in React, so closing the screen and opening it again forgets nothing.
 const unconfirmed = new Map<string, Payment>();
+/** The last payment of an order that the server confirmed. */
+const confirmed = new Map<string, HandoverResult>();
 const paymentId = (visit: number, pointId: string, orderNumber: string) => [visit, pointId, orderNumber].join(" ");
 
 /** A buyer is waiting, so do not look for longer than this. */
 const FIND_OUT_LIMIT = 10_000;
 
+/** The server looked at the payment and said no. A 401, 403 or 429 comes before that, so an earlier try may still count. */
+const isRefusal = (error: unknown): error is ApiError =>
+  // UNKNOWN is a page from a proxy, not an answer from the server.
+  error instanceof ApiError && [400, 404, 409].includes(error.status) && error.code !== "UNKNOWN";
+
+const isAlreadyPaid = (error: unknown) => error instanceof ApiError && error.code === "ALREADY_PAID";
+
 /**
- * Whether a payment was saved although its answer got lost. Null when it was not, or when nobody can tell.
+ * Finds out what happened to a payment without an answer. Null when it was not saved.
+ * Fails with ALREADY_PAID when someone else took the money, and with another error when nobody can tell.
  *
  * First it only reads. When every part is paid, sending the payment again cannot take money any more. Then the key tells
  * whose payment it was: the server gives the answer that got lost, or it refuses because someone else took the money.
  */
-async function findOut(payment: Payment): Promise<HandoverResult | null> {
+async function findOut({ key, tries, isPaid }: Payment): Promise<HandoverResult | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FIND_OUT_LIMIT);
   try {
-    if (!(await payment.isPaid(controller.signal).catch(() => false))) return null;
-    return await payment.send(payment.key, controller.signal);
-  } catch (error) {
-    if (isRefusal(error)) throw error;
+    if (!(await isPaid(controller.signal))) return null;
+    for (const send of tries.values()) {
+      try {
+        return await send(key, controller.signal);
+      } catch (error) {
+        // A server may refuse a key that comes back with another method. Then the payment is one of the other tries.
+        if (isAlreadyPaid(error) || !isAboutKey(error)) throw error;
+      }
+    }
     return null;
   } finally {
     clearTimeout(timer);
   }
 }
 
+/** The same, for when there is nothing to do with "nobody can tell". */
+const findSaved = (payment: Payment) =>
+  findOut(payment).catch((error: unknown) => {
+    if (isAlreadyPaid(error)) throw error;
+    return null;
+  });
+
+/** What the server says about the payment itself. Any other refusal can be about a key that it knows with another method. */
+const ABOUT_PAYMENT = ["AMOUNT_CHANGED", "ALREADY_PAID", "NOT_READY", "PICKUP_FINISHED", "WRONG_POINT", "INVALID_STATUS"];
+const isAboutKey = (error: unknown) =>
+  error instanceof ApiError && [400, 409, 422].includes(error.status) && !ABOUT_PAYMENT.includes(error.code);
+
 /**
  * Sends a payment so that it can never count twice.
  * - A second tap waits for the answer to the first one, and sends nothing.
- * - After a lost answer, it finds out whether the payment was saved. If nobody can tell, the next try has the same key. If the first one did arrive, the server gives its answer again.
- * - If the amount or the parts are different by then, nothing is sent. The person first has to see the new amount,
+ * - After a lost answer, it finds out whether the payment was saved. If nobody can tell, the next try has the same key.
+ * - If the amount or the parts are different by then, nothing new is sent. The person first has to see the new amount,
  *   because the old key would confirm the old amount, and a new key could take money nobody asked for.
  */
-async function payOnce(id: string, { what, send, isPaid }: Pick<Payment, "what" | "send" | "isPaid">): Promise<HandoverResult> {
+async function payOnce(
+  id: string,
+  { what, method, send, isPaid }: Pick<Payment, "what" | "isPaid"> & { method: PaymentMethod; send: Send },
+): Promise<HandoverResult> {
   const earlier = unconfirmed.get(id);
-  if (earlier && earlier.what !== what) {
-    unconfirmed.delete(id);
-    throw new ApiError(409, "AMOUNT_CHANGED");
-  }
-  const payment = earlier ?? { key: newKey(), what, answer: null, send, isPaid };
+  if (earlier && earlier.what !== what) throw await settleEarlier(id, earlier);
+
+  const payment = earlier ?? { key: newKey(), what, answer: null, tries: new Map(), isPaid };
   unconfirmed.set(id, payment);
-  // The next payment gets a new key. Unless there is a newer one here already, which must keep its own.
-  const forget = () => void (unconfirmed.get(id) === payment && unconfirmed.delete(id));
-  payment.answer ??= sendAndCheck({ ...payment, send }).then(
+  payment.answer ??= sendAndCheck(payment, method, send).then(
     (result) => {
-      forget();
+      forget(id, payment);
+      confirmed.set(id, result);
       return result;
     },
     (error: unknown) => {
       payment.answer = null;
-      if (isRefusal(error)) forget();
+      if (isRefusal(error)) forget(id, payment);
       throw error;
     },
   );
   return payment.answer;
 }
 
-async function sendAndCheck(payment: Payment): Promise<HandoverResult> {
-  try {
-    return await payment.send(payment.key);
-  } catch (error) {
-    const mayHaveWorked = error instanceof ApiError && (error.status === 0 || error.status >= 500);
-    const result = mayHaveWorked ? await findOut(payment) : null;
-    if (!result) throw error;
-    return result;
-  }
+/** The next payment gets a new key. Unless there is a newer one here already, which must keep its own. */
+function forget(id: string, payment: Payment): void {
+  if (unconfirmed.get(id) === payment) unconfirmed.delete(id);
 }
 
-/** The server looked at the payment and said no. A 401, 403 or 429 comes before that, so an earlier try may still count. */
-const isRefusal = (error: unknown) => error instanceof ApiError && [400, 404, 409].includes(error.status);
+/** The screen shows another amount than the payment without an answer. Gives the error that tells the person about both. */
+async function settleEarlier(id: string, earlier: Payment): Promise<ApiError> {
+  let saved: HandoverResult | null = null;
+  try {
+    saved = await findOut(earlier);
+  } catch (error) {
+    // Do not forget money that may have been taken. But a list that is refused stays refused, so that must not block the order.
+    if (!isRefusal(error)) return new ApiError(0, "NETWORK", { cause: error });
+  }
+  forget(id, earlier);
+  if (saved) confirmed.set(id, saved);
+  return new ApiError(409, "AMOUNT_CHANGED", { details: saved ? { saved } : undefined });
+}
+
+async function sendAndCheck(payment: Payment, method: PaymentMethod, send: Send): Promise<HandoverResult> {
+  // With another method than before, first look whether that one was saved.
+  const isOther = [...payment.tries.keys()].some((one) => one !== method);
+  const saved = isOther && (await findSaved(payment));
+  if (saved) return saved;
+
+  payment.tries.set(method, send);
+  try {
+    return await send(payment.key);
+  } catch (error) {
+    const mayHaveWorked = error instanceof ApiError && (error.status === 0 || error.status >= 500);
+    const isKeyRefused = isOther && isAboutKey(error);
+    const result = mayHaveWorked || isKeyRefused ? await findSaved(payment) : null;
+    if (result) return result;
+    // Not a "no" to this payment, so the key and the earlier try stay.
+    throw isKeyRefused ? new ApiError(0, "NETWORK", { cause: error }) : error;
+  }
+}
 
 /**
  * POST /staff/points/:pointId/orders/:orderNumber/handover, for the ready parts and the amount on screen.
@@ -151,7 +206,8 @@ const isRefusal = (error: unknown) => error instanceof ApiError && [400, 404, 40
  *   so show `method` and `amount` from the answer.
  * - NETWORK or UNKNOWN: nobody can tell yet. "Try again" is safe, also with another method. Whoever does not want to wait
  *   goes to the pickup list, which shows the order as paid if it was saved.
- * - AMOUNT_CHANGED: `handover` is already the new one. Clear the chosen method.
+ * - AMOUNT_CHANGED: `handover` is already the new one. Clear the chosen method. If `details.saved` is there, an earlier payment
+ *   without an answer was saved after all: say how much was taken already, and that the new amount comes on top of it.
  */
 export function useTakePayment(pointId: string, handover: Handover) {
   const api = useApi();
@@ -166,6 +222,7 @@ export function useTakePayment(pointId: string, handover: Handover) {
     mutationFn: (method: PaymentMethod) =>
       payOnce(paymentId(visit, pointId, orderNumber), {
         what: [amount, ...[...partIds].sort()].join(" "),
+        method,
         send: (key, signal) => api.handover(pointId, orderNumber, { method, partIds, expectedAmount: amount }, key, { signal }),
         // An order has one part for each sale, so the row of the order in a sale's list is that part.
         isPaid: async (signal) => {

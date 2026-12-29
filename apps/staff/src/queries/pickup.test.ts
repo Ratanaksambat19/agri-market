@@ -30,6 +30,9 @@ const part = (id: string, saleNumber: string, amount: number, status: HandoverPa
 const sum = (some: { amount: number }[]) => some.reduce((total, { amount }) => total + amount, 0);
 
 let parts: HandoverPart[];
+/** The status for a key that comes back with another method. 0 gives the first answer again. The SRS does not say which. */
+let refusesOtherMethod: number;
+let methods: Map<string, PaymentMethod>;
 let payments: (HandoverResult & { key: string; partIds: string[] })[];
 let delivery: DeliverySummary;
 /** Every request, and the keys of the payments among them. */
@@ -51,6 +54,10 @@ const gone = (paying: (normal: () => Response) => Response | Promise<Response>) 
 const ready = () => parts.filter(({ status }) => status === "ready_for_pickup");
 
 function pay(key: string, { method, partIds, expectedAmount }: HandoverInput): Response {
+  if (refusesOtherMethod && (methods.get(key) ?? method) !== method) {
+    return refuse(refusesOtherMethod, refusesOtherMethod === 422 ? "IDEMPOTENCY_KEY_REUSED" : "INVALID_INPUT");
+  }
+  methods.set(key, method);
   const same = payments.find((one) => one.key === key);
   if (same) return Response.json(same);
   const wanted = parts.filter(({ id }) => partIds.includes(id));
@@ -86,6 +93,8 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800)];
   payments = [];
+  refusesOtherMethod = 0;
+  methods = new Map();
   delivery = {
     saleNumber: "SO-0031", saleName: "Mixed vegetables", province: { id: "kampong_thom", name: "Kampong Thom" },
     pickupDate: "2026-12-29", point: { id: "sen_sok", name: "Sen Sok" }, status: "ready_for_pickup",
@@ -340,7 +349,10 @@ describe("when something changes between two tries", () => {
     tap(); // "Try again"
     await pass();
     expect(code(heard)).toBe("AMOUNT_CHANGED");
-    expect(sentKeys).toHaveLength(1);
+    // The first payment was sent once more, to learn that it was saved. The screen can say so.
+    expect(heard.onError.mock.lastCall?.[0].details).toMatchObject({ saved: { amount: 15_500, method: "CASH" } });
+    expect(sentKeys).toHaveLength(2);
+    expect(new Set(sentKeys).size).toBe(1);
     expect(payments).toMatchObject([{ amount: 15_500 }]);
 
     tap(); // Now the person has seen 6,800.
@@ -348,6 +360,45 @@ describe("when something changes between two tries", () => {
     expect(heard.onSuccess.mock.lastCall?.[0].amount).toBe(6_800);
     expect(payments).toMatchObject([{ amount: 15_500 }, { amount: 6_800 }]);
     expect(new Set(sentKeys).size).toBe(2);
+  });
+
+  it("does not forget the earlier payment while nobody can tell whether it was saved", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const show = visit();
+    const first = await openHandover(show);
+    instead = gone(cut);
+    first.tap();
+    await pass();
+    parts = parts.map((one) => (one.id === "op_2" ? { ...one, status: "ready_for_pickup" } : one));
+    await show("list");
+    const { tap, heard } = await openHandover(show);
+    tap();
+    await pass();
+    expect(code(heard)).toBe("NETWORK");
+    instead = {};
+    tap();
+    await pass();
+    expect(heard.onError.mock.lastCall?.[0]).toMatchObject({ code: "AMOUNT_CHANGED", details: { saved: { amount: 15_500 } } });
+    expect(payments).toHaveLength(1);
+  });
+
+  it("goes on with the new amount when the list of the earlier payment is refused", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const { tap, heard } = await openHandover();
+    instead = { [PAY]: cut, [LIST]: () => refuse(409, "INVALID_STATUS") }; // The pickup of that sale has finished.
+    tap();
+    await pass();
+    delete instead[PAY];
+    parts = parts.map((one) => (one.id === "op_2" ? { ...one, status: "ready_for_pickup" } : one));
+    act(() => void window.dispatchEvent(new Event("offline")));
+    act(() => void window.dispatchEvent(new Event("online")));
+    await pass();
+    tap();
+    await pass();
+    expect(heard.onError.mock.lastCall?.[0]).toMatchObject({ code: "AMOUNT_CHANGED", details: undefined });
+    tap();
+    await pass();
+    expect(heard.onSuccess.mock.lastCall?.[0].amount).toBe(6_800);
   });
 
   it("keeps the key of the newer payment when the answer to an older one comes late", async () => {
@@ -547,6 +598,132 @@ describe("finding out whether a payment with a lost answer was saved", () => {
     await pass();
     expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ amount: 15_500 });
     expect(payments).toHaveLength(1);
+  });
+});
+
+describe("when another method is tapped after a lost answer", () => {
+  // Also for a server that refuses a key it knows with another method.
+  describe.each([0, 400, 409, 422])("and the server answers that with %s", (status) => {
+    beforeEach(() => void (refusesOtherMethod = status));
+
+    it("gives the payment that was saved, without sending the new method", async () => {
+      const { tap, heard } = await openHandover();
+      instead = gone(cut);
+      tap("CASH");
+      await pass();
+      instead = {};
+      tap("KHQR");
+      await pass();
+      expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ method: "CASH", amount: 22_300 });
+      expect(heard.onError).toHaveBeenCalledOnce();
+      expect([...methods.values()]).toEqual(["CASH"]);
+      expect(payments).toHaveLength(1);
+    });
+
+    it("records the new one when the first never arrived", async () => {
+      const { tap, heard } = await openHandover();
+      instead = gone(lost);
+      tap("CASH");
+      await pass();
+      instead = {};
+      tap("KHQR");
+      await pass();
+      expect(heard.onSuccess.mock.lastCall?.[0].method).toBe("KHQR");
+      expect(payments).toHaveLength(1);
+    });
+
+    it("finds the second one when only that was saved", async () => {
+      const { tap, heard } = await openHandover();
+      instead = gone(lost);
+      tap("CASH");
+      await pass();
+      instead = gone(cut);
+      tap("KHQR");
+      await pass();
+      instead = {};
+      tap("CASH");
+      await pass();
+      expect(heard.onSuccess.mock.lastCall?.[0].method).toBe("KHQR");
+      expect(payments).toMatchObject([{ method: "KHQR" }]);
+    });
+
+    it("never shows a refused key as a refused payment, and finds out later", async () => {
+      const { tap, heard } = await openHandover();
+      instead = gone(cut);
+      tap("CASH");
+      await pass();
+      instead = { [LIST]: lost };
+      tap("KHQR");
+      await pass();
+      if (status === 0) return expect(heard.onSuccess.mock.lastCall?.[0].method).toBe("CASH");
+      expect(code(heard)).toBe("NETWORK");
+      instead = {};
+      tap("KHQR");
+      await pass();
+      expect(heard.onSuccess.mock.lastCall?.[0].method).toBe("CASH");
+      expect(new Set(sentKeys).size).toBe(1);
+      expect(payments).toHaveLength(1);
+    });
+  });
+
+  it("keeps the key when a proxy says 404", async () => {
+    const { tap, heard } = await openHandover();
+    instead = gone(cut);
+    tap();
+    await pass();
+    instead = gone(() => new Response("<html>Not found</html>", { status: 404 }));
+    tap();
+    await pass();
+    instead = {};
+    tap();
+    await pass();
+    expect(heard.onSuccess).toHaveBeenCalledOnce();
+    expect(new Set(sentKeys).size).toBe(1);
+  });
+});
+
+describe("opening an order again after a payment, while other goods are still to come", () => {
+  it("says ALREADY_PAID, also when the screen closed before the answer", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const show = visit();
+    const first = await openHandover(show);
+    instead[PAY] = (normal) => new Promise((resolve) => setTimeout(() => resolve(normal()), 1000));
+    first.tap();
+    await show("list");
+    await pass(3000);
+    const errors: unknown[] = [];
+    const keep = (error: unknown) => void errors.push(error);
+    function Again() {
+      const { data, error } = useHandover("sen_sok", "0147");
+      keep(error);
+      return data ? "open" : (error?.message ?? "Loading");
+    }
+    await show(createElement(Again));
+    expect(errors[errors.length - 1]).toMatchObject({
+      code: "ALREADY_PAID", details: { paidAt: "2026-12-29T06:40:00Z", paidBy: "Sophea", moreToCome: true },
+    });
+    expect(sentKeys).toHaveLength(1);
+    // The next person did not take that payment.
+    act(signOut);
+    act(() => signIn("dropoff-both"));
+    await visit()(handoverScreen().page);
+    expect(text()).toBe("NOT_READY");
+  });
+
+  it("opens as usual when those goods arrive", async () => {
+    parts = [part("op_1", "SO-0031", 15_500), part("op_2", "SO-0032", 6_800, "ordered")];
+    const show = visit();
+    const first = await openHandover(show);
+    first.tap();
+    await pass();
+    await show("list");
+    parts = parts.map((one) => (one.id === "op_2" ? { ...one, status: "ready_for_pickup" } : one));
+    const second = await openHandover(show);
+    expect(second.now().handover.amount).toBe(6_800);
+    second.tap();
+    await pass();
+    expect(second.heard.onError).not.toHaveBeenCalled();
+    expect(payments).toHaveLength(2);
   });
 });
 
