@@ -1,12 +1,12 @@
 import { queryOptions, useQuery, useQueryClient, type QueryClient, type QueryState } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { BuyerOrder, PickupCode, PlaceOrderInput } from "@agri/api";
-import { safeStorage } from "@agri/shared";
+import { now, safeStorage } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
 import { BUYER_ACTIONS } from "@/access/actions";
 import { LIVE } from "./live";
-import { forgetAttempts, inTurn, placeOrder, type PlacedOrder } from "./placeOrder";
-import { api } from "./session";
+import { alreadyPlaced, finishKey, inTurn, placeOrder, type Result } from "./placeOrder";
+import { api, useSession } from "./session";
 
 // Orders and pickup codes stay in memory until the app closes. React Query's 5 minutes are too short:
 // a buyer can open the code outside, lose the signal, and wait longer than that in the queue.
@@ -150,39 +150,43 @@ export function useOrder(number: string) {
 // ---------- Placing an order ----------
 
 /**
- * B06. One basket makes one order: after a lost answer, a double tap, leaving the screen or a reload. When an answer
- * gets lost, this looks for the order itself. So NETWORK means that there is no order, or that it could not find out.
- * Pressing Order again is always safe.
+ * B06. Makes one order, and never a second one by mistake: not after a lost answer, a double tap, leaving the screen
+ * or a reload. After a lost answer it sends the same again by itself, so this can take a while. NETWORK means that
+ * nobody knows yet whether there is an order. Pressing Order again is always safe, also with a changed basket.
  *
- * Look at `notAsSent` in the result. It is empty when the order is what the buyer just sent. Otherwise an earlier try
- * had worked after all, and what the buyer changed since, "goods", "point" or "phone", was not sent. Open that order
- * all the same, and say so. To order more, the buyer presses Order again on the next visit to the form.
+ * That press can give the order of an earlier one. The result then has `placedEarlier: true`, and `notAsSent` names
+ * what the buyer changed since, which is not in that order. Open the order, and say so, such as "You already placed
+ * this order at 14:05" with `placedAt`. When only `notAsSent` is filled, it is not certain that the change was sent.
  *
- * After a success this form makes no other order. That starts again when it goes away.
+ * After a success this form makes no other order. After it has gone away, the next press makes a new one.
  */
 export function usePlaceOrder() {
   const client = useQueryClient();
+  const { buyer } = useSession();
+  // A buyer has no id here. A username starts with "@", so it is never another buyer's name.
+  const who = buyer?.username ? `@${buyer.username}` : (buyer?.name ?? "");
   const isOnScreen = useRef(false);
-  const done = useRef<{ sent: string; order: PlacedOrder } | null>(null);
+  const done = useRef<{ who: string; result: Result } | null>(null);
   useEffect(() => {
     isOnScreen.current = true;
     return () => {
       // Only now. Until the form goes away the basket is still full, and its button can be pressed again.
-      // A success that arrived after the form went away is not here: the buyer has not seen it, and may press again.
-      if (done.current) forgetAttempts();
+      // A success that came after the form went away is not here. The buyer has not seen it, so the next press gives it.
+      if (done.current) finishKey(done.current.who, done.current.result.key);
       isOnScreen.current = false;
       done.current = null;
     };
   }, []);
   return useActionMutation("order.place", {}, {
-    mutationFn: (input: PlaceOrderInput) =>
-      inTurn(async () => {
-        const sent = JSON.stringify(input);
-        if (done.current?.sent === sent) return done.current.order;
-        const order = await placeOrder(client, input);
-        if (isOnScreen.current) done.current = { sent, order };
-        return order;
-      }),
+    mutationFn: (input: PlaceOrderInput) => {
+      const press = { input, at: now() };
+      return inTurn(async () => {
+        if (done.current?.who === who) return alreadyPlaced(client, who, done.current.result, input);
+        const result = await placeOrder(client, who, press);
+        if (isOnScreen.current) done.current = { who, result };
+        return result.order;
+      });
+    },
     onSuccess: (order) => {
       client.setQueryData(orderKey(order.number), order);
       client.setQueryData(ordersQuery.queryKey, (orders) => orders && [order, ...orders.filter(({ number }) => number !== order.number)]);

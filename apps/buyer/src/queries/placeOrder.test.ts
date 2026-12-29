@@ -3,80 +3,116 @@ import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react
 import { act, Activity, createElement as h, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiError, BuyerOrder, PlaceOrderInput } from "@agri/api";
+import type { ApiError, BuyerOrder, BuyerSale, PlaceOrderInput } from "@agri/api";
 import { AccessProvider } from "@/access";
 import { useBasket } from "@/features/basket/store";
 import { ordersQuery, usePlaceOrder } from "./orders";
+import type { PlacedOrder } from "./placeOrder";
 import { openSalesQuery } from "./sales";
+import { startSession } from "./session";
 
-const MINUTE = 60_000;
-const ATTEMPTS = "agri-order-attempts";
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const KEYS = "agri-order-keys";
 
-const vegetables = { saleNumber: "SO-0031", items: [{ saleItemId: "si_1", kg: 2 }, { saleItemId: "si_2", kg: 1 }] };
-const cucumbers = { saleNumber: "SO-0032", items: [{ saleItemId: "si_7", kg: 1 }] };
-const basket: PlaceOrderInput = { dropoffPointId: "sen_sok", phone: "012 345 678", sales: [vegetables, cucumbers] };
-const more: PlaceOrderInput = { ...basket, sales: [vegetables, { ...cucumbers, items: [{ saleItemId: "si_7", kg: 2 }] }] };
-/** As many kg from the same sales, but other goods. Only the ids tell. */
-const other: PlaceOrderInput = { ...basket, sales: [vegetables, { ...cucumbers, items: [{ saleItemId: "si_8", kg: 1 }] }] };
+const item = (id: string, name: string, pricePerKg: number) => ({ id, name, pricePerKg, photoUrl: null, offeredKg: 99, leftKg: 99 });
+const sale = (number: string, ...items: BuyerSale["items"]): BuyerSale =>
+  ({ number, name: number, province: "", closesAt: "2026-12-28T08:00:00Z", pickupDate: "2026-12-29", isOpen: true, items });
+const SALES = [
+  sale("SO-0031", item("si_1", "Morning glory", 3000), item("si_2", "Long beans", 4500)),
+  sale("SO-0032", item("si_7", "Cucumber", 2600), item("si_8", "Pumpkin", 2100)),
+];
 
-/** The orders on the server, newest first, and those of this test by their Idempotency-Key (SRS 8.2). */
-let orders: BuyerOrder[];
-let placed: Map<string, BuyerOrder>;
-let calls: string[];
-/** What the network does with a request. The server does its work in `reach`. */
-let network: (call: string, reach: () => Response) => Response | Promise<Response>;
+type Goods = Record<string, number>;
+/** What the buyer sends, from the kg of each item. */
+function order(goods: Goods, dropoffPointId = "sen_sok", phone = "012 345 678"): PlaceOrderInput {
+  const sales = SALES.map(({ number, items }) => ({
+    saleNumber: number,
+    items: items.filter(({ id }) => goods[id]).map(({ id }) => ({ saleItemId: id, kg: goods[id] })),
+  }));
+  return { dropoffPointId, phone, sales: sales.filter(({ items }) => items.length > 0) };
+}
+const basket = order({ si_1: 2, si_7: 1 });
+
+// ---------- A server that follows SRS 8.2: the key alone decides ----------
+
+interface Made { number: string; buyer: string; key: string; input: PlaceOrderInput; at: number }
+let made: Made[];
+/** What the network does with POST /orders. The server does its work in `reach`. */
+let network: (reach: () => Response) => Response | Promise<Response>;
+/** Everything else, such as a sale or the list of orders. */
+let others: (answer: () => Response) => Response;
+let keys: (string | null)[];
 
 const failure = (status: number, code: string) => Response.json({ code, message: "", requestId: "1" }, { status });
-const lost = (): never => { throw new TypeError("Failed to fetch"); };
+const serverTime = () => Date.now(); // eslint-disable-line no-restricted-properties -- this is the server
 
-function toOrder(number: string, { dropoffPointId, sales }: PlaceOrderInput): BuyerOrder {
+function toOrder({ number, input, at }: Made): BuyerOrder {
   return {
-    number, status: "ordered", dropoffPoint: { id: dropoffPointId, name: "", address: "", hours: "", mapUrl: "" },
-    // Like the server, without parts of a second.
-    placedAt: new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(), // eslint-disable-line no-restricted-properties -- this is the server
-    totalKg: 0, totalAmount: 0, readyKg: 0, readyAmount: 0,
-    parts: sales.map(({ saleNumber, items }) => ({
+    number, status: "ordered", dropoffPoint: { id: input.dropoffPointId, name: "", address: "", hours: "", mapUrl: "" },
+    placedAt: new Date(at).toISOString(), totalKg: 0, totalAmount: 0, readyKg: 0, readyAmount: 0,
+    parts: input.sales.map(({ saleNumber, items }) => ({
       saleNumber, saleName: "", pickupDate: "2026-12-29", status: "ordered", amount: 0, kg: 0, readyAt: null, paidAt: null, method: null,
-      lines: items.map(({ kg }) => ({ name: "", photoUrl: null, kg, amount: 0 })),
+      lines: items.map(({ saleItemId, kg }) => {
+        const { name, pricePerKg } = SALES.flatMap(({ items }) => items).find(({ id }) => id === saleItemId)!;
+        return { name, photoUrl: null, kg, amount: kg * pricePerKg };
+      }),
     })),
   };
 }
 
+function answer(call: string, init: RequestInit): Response {
+  const headers = new Headers(init.headers);
+  const buyer = headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+  const body = init.body ? JSON.parse(String(init.body)) : undefined;
+  if (call === "POST /session") {
+    const name = body.initData.replace("mock:", "");
+    return Response.json({ token: name, expiresAt: "2026-12-29T08:00:00Z", buyer: { name, username: null, photoUrl: null, phone: null, defaultPointId: null, locale: "km", canMessage: true } });
+  }
+  if (call === "GET /sales") return Response.json(SALES);
+  if (call.startsWith("GET /sales/")) return Response.json(SALES.find(({ number }) => call.endsWith(number)));
+  if (call === "GET /orders") return Response.json(made.filter((one) => one.buyer === buyer).map(toOrder).reverse());
+  const key = headers.get("Idempotency-Key")!;
+  let one = made.find((one) => one.buyer === buyer && one.key === key);
+  if (!one) {
+    if ((body as PlaceOrderInput).sales.some(({ items }) => items.some(({ kg }) => kg > 99))) return failure(409, "BASKET_CHANGED");
+    one = { number: String(201 + made.length).padStart(4, "0"), buyer, key, input: body, at: serverTime() };
+    made.push(one);
+  }
+  return Response.json(toOrder(one));
+}
+
 async function server(url: string, init: RequestInit): Promise<Response> {
   const call = `${init.method} ${url.replace("/api/v1/buyer", "")}`;
-  calls.push(call);
-  return network(call, () => {
-    if (call === "GET /orders") return Response.json(orders);
-    if (call !== "POST /orders") return Response.json([]);
-    const key = new Headers(init.headers).get("Idempotency-Key")!;
-    if (!placed.has(key)) {
-      placed.set(key, toOrder(String(201 + placed.size).padStart(4, "0"), JSON.parse(String(init.body))));
-      orders = [placed.get(key)!, ...orders];
-    }
-    return Response.json(placed.get(key));
-  });
+  if (call === "POST /orders") keys.push(new Headers(init.headers).get("Idempotency-Key"));
+  const response = await (call === "POST /orders" ? network(() => answer(call, init)) : others(() => answer(call, init)));
+  response.headers.set("X-Server-Time", new Date(serverTime()).toISOString());
+  return response;
 }
-const good: typeof network = (_call, reach) => reach();
+
+const lost = (): never => { throw new TypeError("Failed to fetch"); };
+const good: typeof network = (reach) => reach();
 /** The server makes the order, but its answer gets lost. */
-const answerLost: typeof network = (call, reach) => { const answer = reach(); return call === "POST /orders" ? lost() : answer; };
-/** The same, and after that nothing gets through, so nobody can find out. */
-const allLost: typeof network = (call, reach) => { if (call === "POST /orders") reach(); return lost(); };
+const answerLost: typeof network = (reach) => { reach(); return lost(); };
 /** Nothing arrives. */
 const down: typeof network = () => lost();
-const sent = () => calls.filter((call) => call === "POST /orders").length;
+/** Only the first request goes wrong. */
+const once = (wrong: typeof network): typeof network => (reach) => { network = good; return wrong(reach); };
+
+// ---------- The app ----------
 
 let client: QueryClient;
 let root: Root;
 const text = () => document.body.textContent;
-/** One ms more, because React Query tells the screen a moment after the answer. */
 const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms + 1));
 
 const form = {} as ReturnType<typeof usePlaceOrder>;
+const say = ({ number, placedEarlier, notAsSent }: PlacedOrder) => [number, placedEarlier && "earlier", ...notAsSent].filter(Boolean).join(" ");
 function Form() {
   const place = usePlaceOrder();
   useEffect(() => { Object.assign(form, place); });
   if (place.error) return (place.error as ApiError).code ?? place.error.message;
-  return place.data ? [place.data.number, ...place.data.notAsSent].join(" ") : place.status;
+  return place.data ? say(place.data) : place.status;
 }
 const Elsewhere = () => "elsewhere";
 
@@ -84,9 +120,10 @@ function open(screen: ReactNode) {
   const grant = { signedIn: true, permissions: {}, pointIds: [] };
   act(() => root.render(h(QueryClientProvider, { client }, h(AccessProvider, { grant, children: screen }))));
 }
+/** Long enough for the app to send three times. */
 async function press(input = basket) {
   act(() => form.mutate(input));
-  await pass();
+  await pass(4 * SECOND);
 }
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 /** The app closes and opens again. Only what is on the phone is left. */
@@ -94,6 +131,15 @@ function reload() {
   open(null);
   client.clear();
   client = newClient();
+  open(h(Form));
+}
+function leaveAndComeBack() {
+  open(h(Elsewhere));
+  open(h(Form));
+}
+async function signIn(buyer: string) {
+  vi.stubGlobal("Telegram", { WebApp: { platform: "ios", initData: `mock:${buyer}` } });
+  await startSession();
 }
 
 beforeEach(async () => {
@@ -101,13 +147,13 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", server);
   localStorage.clear();
-  useBasket.setState({ "SO-0031": { si_1: 2 } }, true);
-  orders = [];
-  placed = new Map();
-  calls = [];
+  made = [];
+  keys = [];
   network = good;
+  others = (answer) => answer();
   client = newClient();
   root = createRoot(document.body.appendChild(document.createElement("div")));
+  await signIn("dara");
   open(h(Form));
 });
 afterEach(() => {
@@ -123,18 +169,16 @@ describe("a form makes one order", () => {
   it("when Order is pressed again after the success, and a new one after the form went away", async () => {
     await press();
     expect(text()).toBe("0201");
-    // The next screen takes a moment, also without a signal.
+    // The next screen takes a moment. Nothing is sent, so this also works without a signal.
     network = down;
     await press();
     expect(text()).toBe("0201");
-    network = good;
-    // Not even when the basket changes in that moment.
-    await press(more);
-    expect(text()).toBe("0201 goods");
-    expect(placed.size).toBe(1);
+    await press(order({ si_1: 2, si_7: 2 }));
+    expect(text()).toBe("0201 earlier goods");
+    expect(keys).toHaveLength(1);
 
-    open(h(Elsewhere));
-    open(h(Form));
+    network = good;
+    leaveAndComeBack();
     await press();
     expect(text()).toBe("0202");
   });
@@ -143,7 +187,7 @@ describe("a form makes one order", () => {
     act(() => { form.mutate(basket); form.mutate(basket); });
     await pass();
     expect(text()).toBe("0201");
-    expect(placed.size).toBe(1);
+    expect(keys).toHaveLength(1);
   });
 
   it.each([
@@ -152,185 +196,218 @@ describe("a form makes one order", () => {
   ])("when the buyer goes %s before the answer, comes back and presses again", async (_where, next) => {
     const screen = h(Activity, { mode: "visible", children: h(Form) });
     open(screen);
-    let answer = () => {};
-    network = (_call, reach) => { const response = reach(); return new Promise((resolve) => { answer = () => resolve(response); }); };
+    let arrive = () => {};
+    network = (reach) => { const response = reach(); return new Promise((resolve) => { arrive = () => resolve(response); }); };
     await press();
     open(next);
-    answer();
+    arrive();
     await pass();
     network = good;
     open(screen);
     await press();
-    expect(text()).toBe("0201");
-    expect(placed.size).toBe(1);
+    expect(text()).toBe("0201 earlier");
+    expect(made).toHaveLength(1);
   });
 
   it("when another basket is sent before the answer to the first", async () => {
-    let answer = () => {};
-    network = (call, reach) => {
-      if (call !== "POST /orders" || sent() > 1) return reach();
-      return new Promise((resolve) => { answer = () => resolve(reach()); });
-    };
+    let arrive = () => {};
+    network = once((reach) => new Promise((resolve) => { arrive = () => resolve(reach()); }));
     await press();
-    open(h(Elsewhere));
-    open(h(Form));
-    await press(more);
-    expect(sent()).toBe(1);
-    answer();
+    leaveAndComeBack();
+    await press(order({ si_1: 5 }));
+    expect(keys).toHaveLength(1);
+    arrive();
     await pass();
-    expect(text()).toBe("0201 goods");
-    expect(placed.size).toBe(1);
+    expect(text()).toBe("0201 earlier goods");
+    expect(made).toHaveLength(1);
   });
 });
 
 describe("after a lost answer", () => {
-  it("finds the order, and that is the success", async () => {
+  it.each<[string, typeof network]>([
+    ["the server made the order", answerLost],
+    ["the server got nothing", down],
+    ["a server in between broke", (reach) => { reach(); return new Response("Bad gateway", { status: 502 }); }],
+  ])("the app sends the same again by itself, when %s", async (_what, wrong) => {
+    network = once(wrong);
+    act(() => form.mutate(basket));
+    await pass();
+    expect(text()).toBe("pending");
+    await pass(SECOND);
+    expect(text()).toBe("0201");
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+    expect(made).toHaveLength(1);
+  });
+
+  it("it is NETWORK after three times", async () => {
     network = answerLost;
     await press();
-    expect(text()).toBe("0201");
-    expect(sent()).toBe(1);
-  });
-
-  it("finds it too when a server in between broke", async () => {
-    network = (call, reach) => { const answer = reach(); return call === "POST /orders" ? new Response("Bad gateway", { status: 502 }) : answer; };
-    await press();
-    expect(text()).toBe("0201");
-  });
-
-  it("is NETWORK when there is no order, and the same goods keep their key", async () => {
-    network = (call, reach) => (call === "POST /orders" ? new Response("", { status: 503 }) : reach());
-    await press();
     expect(text()).toBe("NETWORK");
-    const keys: (string | null)[] = [];
-    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
-      keys.push(new Headers(init.headers).get("Idempotency-Key"));
-      return server(url, init);
-    });
-    const [{ key }] = JSON.parse(localStorage.getItem(ATTEMPTS)!);
-    network = good;
-    await press();
-    expect(text()).toBe("0201");
-    expect(keys).toEqual([key]);
+    await pass(MINUTE);
+    expect(keys).toHaveLength(3);
   });
 
-  it.each([
+  it("nothing is sent again after a refusal, not even when the first answer was lost", async () => {
+    network = () => failure(409, "BASKET_CHANGED");
+    await press();
+    expect(text()).toBe("BASKET_CHANGED");
+    expect(keys).toHaveLength(1);
+    let turn = 0;
+    network = () => (turn++ === 0 ? lost() : failure(429, "TOO_MANY_REQUESTS"));
+    await press();
+    expect(text()).toBe("TOO_MANY_REQUESTS");
+    expect(keys).toHaveLength(3);
+  });
+
+  it("an offline phone says so at once, and sends nothing later", async () => {
+    act(() => onlineManager.setOnline(false));
+    network = down;
+    act(() => form.mutate(basket));
+    await pass();
+    expect(text()).toBe("NETWORK");
+    network = good;
+    act(() => onlineManager.setOnline(true));
+    await pass(MINUTE);
+    expect(made).toHaveLength(0);
+  });
+});
+
+describe("one key, until the buyer has seen the order", () => {
+  it.each<[string, () => unknown]>([
     ["presses again", () => {}],
-    ["leaves the form and comes back", () => { open(h(Elsewhere)); open(h(Form)); }],
-    ["opens the app again", () => { reload(); open(h(Form)); }],
-    ["waits an hour", () => vi.advanceTimersByTime(60 * MINUTE)],
-  ])("makes no second order when nobody could find out and the buyer %s", async (_what, happens) => {
-    network = allLost;
+    ["leaves the form and comes back", leaveAndComeBack],
+    ["opens the app again", reload],
+    ["empties the basket and fills it again", () => { useBasket.setState({ "SO-0031": { si_1: 2 } }, true); useBasket.setState({}, true); }],
+    ["is told to wait a moment", () => { network = () => failure(429, "TOO_MANY_REQUESTS"); return press(order({ si_8: 1 })); }],
+  ])("gives the first order when nobody knew about it and the buyer %s", async (_what, happens) => {
+    network = answerLost;
     await press();
-    expect(text()).toBe("NETWORK");
-    happens();
+    await happens();
     network = good;
-    await press({ ...basket, sales: [cucumbers, { ...vegetables, items: [...vegetables.items].reverse() }] });
-    expect(text()).toBe("0201");
-    expect(placed.size).toBe(1);
+    await pass(60 * MINUTE);
+    await press();
+    expect(text()).toBe("0201 earlier");
+    expect(form.data?.placedAt).toBe(new Date(made[0].at).toISOString());
+    expect(made).toHaveLength(1);
+
+    // Now the buyer knows, so this is a new order.
+    leaveAndComeBack();
+    await press();
+    expect(text()).toBe("0202");
   });
 
   it.each<[string, PlaceOrderInput, string]>([
-    ["more of the goods", more, "0201 goods"],
-    ["other goods", other, "0201 goods"],
-    ["another pickup point", { ...basket, dropoffPointId: "phnom_penh" }, "0201 point"],
-    ["another phone number", { ...basket, phone: "099 999 999" }, "0201 phone"],
-    ["everything", { ...more, dropoffPointId: "phnom_penh", phone: "099 999 999" }, "0201 goods point phone"],
-    ["only the spaces in the phone number", { ...basket, phone: "012345678" }, "0201"],
-  ])("gives the first order, and says what is different, after changing to %s", async (_what, changed, result) => {
-    network = allLost;
+    ["more of the goods", order({ si_1: 2, si_7: 2 }), "goods"],
+    ["as many kg of other goods", order({ si_2: 2, si_8: 1 }), "goods"],
+    ["another pickup point", { ...basket, dropoffPointId: "phnom_penh" }, "point"],
+    ["another phone number", { ...basket, phone: "099 999 999" }, "phone"],
+    ["everything", order({ si_8: 3 }, "phnom_penh", "099 999 999"), "goods point phone"],
+    ["only the spaces in the phone number", { ...basket, phone: "012345678" }, ""],
+  ])("says what is not in the first order after changing to %s", async (_what, changed, different) => {
+    network = answerLost;
     await press();
     network = good;
     await press(changed);
-    expect(text()).toBe(result);
-    expect(placed.size).toBe(1);
+    expect(text()).toBe(`0201 earlier ${different}`.trim());
+    expect(made).toHaveLength(1);
   });
 
-  it("orders what the buyer changed to on the next visit, once the first order was shown", async () => {
-    network = allLost;
-    await press();
-    network = good;
-    await press(more);
-    open(h(Elsewhere));
-    open(h(Form));
-    await press(more);
-    expect(text()).toBe("0202");
-  });
-
-  it("sends the changed order when the first one was not made", async () => {
+  it("sends the changed order when the first one was not made, and does not say that it differs", async () => {
     network = down;
     await press();
     network = good;
-    await press({ ...more, dropoffPointId: "phnom_penh" });
+    await press(order({ si_2: 2, si_8: 1 }, "phnom_penh"));
     expect(text()).toBe("0201");
-    expect(orders).toMatchObject([{ dropoffPoint: { id: "phnom_penh" } }]);
+    expect(made[0].input).toEqual(order({ si_2: 2, si_8: 1 }, "phnom_penh"));
   });
 
-  it("does not send a changed order until it knows about the first", async () => {
-    network = allLost;
-    await press();
-    for (const check of [down, () => failure(500, "UNKNOWN")]) {
-      network = (call, reach) => (call === "GET /orders" ? check(call, reach) : reach());
-      await press(more);
-      expect(text()).toBe("NETWORK");
-    }
-    expect(sent()).toBe(1);
-  });
-
-  it("makes one order when another basket was refused in between, also when the first request came late", async () => {
+  it("makes one order when the first request comes late, after the basket changed", async () => {
     let late = () => {};
-    network = (call, reach) => { if (call === "POST /orders") late = () => void reach(); return lost(); };
+    network = (reach) => { late = () => void reach(); return new Response("", { status: 504 }); };
     await press();
-    network = (call, reach) => (call === "POST /orders" ? failure(409, "BASKET_CHANGED") : reach());
-    await press(more);
-    expect(text()).toBe("BASKET_CHANGED");
-    late();
+    // As many kg, so only the names of the goods tell which one it was.
+    network = once((reach) => { late(); return reach(); });
+    await press(order({ si_2: 2, si_8: 1 }));
+    expect(text()).toBe("0201 earlier goods");
+    expect(made).toHaveLength(1);
+  });
+
+  it("says that goods or a phone number are perhaps different when it cannot find out", async () => {
+    network = down;
+    await press();
+    network = good;
+    others = () => failure(500, "UNKNOWN"); // The names of the goods.
+    await press(order({ si_2: 2, si_8: 1 }));
+    expect(text()).toBe("0201 goods");
+
+    leaveAndComeBack();
+    network = down;
+    await press();
+    network = good;
+    await press({ ...basket, phone: "099 999 999" });
+    // An order does not say its phone number.
+    expect(text()).toBe("0202 phone");
+  });
+
+  it("a refused phone number is not one of the possible ones", async () => {
+    network = () => failure(400, "INVALID_INPUT");
+    await press({ ...basket, phone: "12" });
     network = good;
     await press();
     expect(text()).toBe("0201");
-    expect(placed.size).toBe(1);
+    expect(new Set(keys).size).toBe(1);
   });
 
-  it("makes a new order from the same goods after the basket was empty", async () => {
-    network = allLost;
+  it("does not take an order that succeeded a moment ago for the next one", async () => {
     await press();
-    // The buyer finds the order in My orders, and wants the same again later.
-    open(h(Elsewhere));
-    useBasket.setState({}, true);
-    await pass(60 * MINUTE);
-    useBasket.setState({ "SO-0031": { si_1: 2 } }, true);
-    network = good;
-    open(h(Form));
-    await press();
-    expect(text()).toBe("0202");
-  });
-
-  it("forgets it after a day", async () => {
-    network = allLost;
-    await press();
-    await pass(24 * 60 * MINUTE);
-    network = good;
-    await press();
-    expect(text()).toBe("0202");
-  });
-
-  it("does not take an older order with the same goods for this one", async () => {
-    orders = [toOrder("0099", basket)];
-    // Known, because the list was loaded.
-    await client.fetchQuery(ordersQuery);
-    network = (call, reach) => (call === "POST /orders" ? lost() : reach());
-    await press();
+    leaveAndComeBack();
+    network = down;
+    await press(order({ si_1: 1, si_8: 2 }));
     expect(text()).toBe("NETWORK");
-    // Not known, but too old. It was made on another phone.
+    network = good;
+    await press(order({ si_1: 1, si_8: 2 }));
+    expect(text()).toBe("0202");
+  });
+
+  it("ends after a day without a press", async () => {
+    network = answerLost;
+    await press();
+    network = good;
+    await pass(24 * 60 * MINUTE + MINUTE);
+    await press();
+    expect(text()).toBe("0202");
+  });
+});
+
+describe("on the phone", () => {
+  it("each buyer has a key of their own, and finds it again", async () => {
+    network = answerLost;
+    await press();
     reload();
-    localStorage.clear();
-    await pass(2 * MINUTE);
-    open(h(Form));
+    network = good;
+    await signIn("sokha");
     await press();
-    expect(text()).toBe("NETWORK");
+    expect(text()).toBe("0202");
+    expect(new Set(keys).size).toBe(2);
+    reload();
+    await signIn("dara");
+    await press(order({ si_8: 1 }));
+    expect(text()).toBe("0201 earlier goods");
+    expect(made.map(({ buyer }) => buyer)).toEqual(["dara", "sokha"]);
   });
 
-  it.each(["{", "null", "[null]", '[{"key":"x"}]', '"text"'])("works when the phone holds %s", async (broken) => {
-    localStorage.setItem(ATTEMPTS, broken);
+  it("a key that another tab has started is not taken away", async () => {
+    await press();
+    // The other tab saw this order too, left its form and sent the next one.
+    const next = { dara: { key: "next", sent: [{ input: basket, at: serverTime() }] } };
+    localStorage.setItem(KEYS, JSON.stringify(next));
+    open(h(Elsewhere));
+    expect(JSON.parse(localStorage.getItem(KEYS)!)).toEqual(next);
+  });
+
+  it.each(["{", "null", "[null]", '"text"', '{"dara":5}', '{"dara":{"key":"x"}}', '{"dara":{"key":"x","sent":[null]}}'])("works with %s there", async (broken) => {
+    localStorage.setItem(KEYS, broken);
     await press();
     expect(text()).toBe("0201");
   });
@@ -338,54 +415,147 @@ describe("after a lost answer", () => {
   it("works when storage is blocked", async () => {
     const blocked = () => { throw new Error("blocked"); };
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
-    network = allLost;
+    network = answerLost;
     await press();
-    open(h(Elsewhere));
-    open(h(Form));
+    leaveAndComeBack();
     network = good;
     await press();
-    expect(text()).toBe("0201");
-    expect(placed.size).toBe(1);
+    expect(text()).toBe("0201 earlier");
     open(h(Elsewhere)); // Not kept for the next test.
   });
 });
 
-it("a refusal is an answer: the next basket is sent without asking first", async () => {
-  network = (call, reach) => (call === "POST /orders" ? failure(409, "BASKET_CHANGED") : reach());
-  await press();
-  expect(text()).toBe("BASKET_CHANGED");
-  network = good;
-  await press(more);
-  expect(text()).toBe("0201");
-  expect(calls).toEqual(["POST /orders", "POST /orders"]);
-});
-
-it("sends nothing later when the phone was offline", async () => {
-  act(() => onlineManager.setOnline(false));
-  network = down;
-  await press();
-  expect(text()).toBe("NETWORK");
-  network = good;
-  act(() => onlineManager.setOnline(true));
-  await pass(MINUTE);
-  expect(placed.size).toBe(0);
-});
-
 it("puts the order in the cache, and refreshes orders and sales, also after an error", async () => {
-  orders = [toOrder("0147", more)];
   const load = () => Promise.all([client.fetchQuery(ordersQuery), client.fetchQuery(openSalesQuery)]);
   const areOld = () => [["orders"], ["sales"]].map((key) => client.getQueryState(key)?.isInvalidated);
+  await press();
+  leaveAndComeBack();
   await load();
   await press();
-  expect(client.getQueryData(["orders", "0201"])).toMatchObject({ number: "0201" });
-  expect(client.getQueryData(ordersQuery.queryKey)?.map(({ number }) => number)).toEqual(["0201", "0147"]);
+  expect(client.getQueryData(["orders", "0202"])).toMatchObject({ number: "0202" });
+  expect(client.getQueryData(ordersQuery.queryKey)?.map(({ number }) => number)).toEqual(["0202", "0201"]);
   expect(areOld()).toEqual([true, true]);
 
-  open(h(Elsewhere));
-  open(h(Form));
+  leaveAndComeBack();
   await load();
-  network = () => failure(409, "BASKET_CHANGED");
-  await press(more);
+  await press(order({ si_1: 100 }));
   expect(text()).toBe("BASKET_CHANGED");
   expect(areOld()).toEqual([true, true]);
+});
+
+// Fixed seeds, so a failure is the same every time. The message has everything that happened.
+it("what the buyer was told is what the server has, whatever happens", { timeout: 60_000 }, async () => {
+  for (let run = 0; run < 300; run++) {
+    let seed = run * 7919 + 1;
+    const random = (below: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return (seed >> 8) % below;
+    };
+    const pick = <T,>(all: readonly T[]) => all[random(all.length)];
+    const story: string[] = [`run ${run}`];
+    // Not expect(), because React Query keeps an error in a callback to itself.
+    const problems: string[] = [];
+    const right = (is: boolean, problem: string) => { if (!is) problems.push(`${problem}: ${story.join(", ")}`); };
+
+    made = [];
+    network = good;
+    open(null);
+    localStorage.clear();
+    reload();
+    const buyer = "dara";
+    await signIn(buyer);
+
+    const networks: Record<string, typeof network> = {
+      good, down, answerLost,
+      broken: (reach) => { if (random(2)) reach(); return new Response("", { status: 502 }); },
+      late: (reach) => { setTimeout(reach, random(50) * SECOND); return new Response("", { status: 504 }); },
+      slow: (reach) => new Promise((resolve) => {
+        setTimeout(() => { const response = reach(); setTimeout(() => resolve(response), random(10) * SECOND); }, random(10) * SECOND);
+      }),
+      busy: () => failure(429, "TOO_MANY_REQUESTS"),
+    };
+    let goods: Goods = { si_1: 1 };
+    let point = "sen_sok";
+    let phone = "012345678";
+    const told = new Set<string>();
+    /** The buyer has seen an order, so the next press is for something new. */
+    let isDone = false;
+
+    /** The number goes along to the server, so the test knows which press made an order. The app does not look at it. */
+    let presses = 0;
+    const send = (times = 1) => {
+      const input = { ...order(goods, point, phone), press: ++presses };
+      const at = serverTime();
+      story.push(`press ${JSON.stringify(goods)} ${point} ${phone}`);
+      const onSuccess = (result: PlacedOrder) => {
+        story.push(`told ${say(result)}`);
+        const real = made.find(({ number }) => number === result.number)!;
+        const isThis = (real.input as typeof input).press === input.press;
+        const said = (what: "goods" | "point" | "phone") => result.notAsSent.includes(what);
+        right(isDone || !told.has(real.number), "an old order for something new");
+        right(real.buyer === buyer, "an order of another buyer");
+        right(said("goods") === (JSON.stringify(real.input.sales) !== JSON.stringify(input.sales)), "goods");
+        right(said("point") === (real.input.dropoffPointId !== input.dropoffPointId), "point");
+        right(said("phone") || real.input.phone === input.phone, "phone");
+        right(!result.placedEarlier || !isThis, "not placed earlier");
+        // The phone's clock can be behind by as long as an answer took.
+        right(result.placedEarlier || isThis || (real.at > at - 12 * SECOND && !said("goods") && !said("point")), "placed earlier");
+        told.add(real.number);
+        isDone = true;
+      };
+      for (let time = 0; time < times; time++) form.mutate(input, { onSuccess });
+    };
+    const change = () => {
+      const id = pick(["si_1", "si_2", "si_7", "si_8"]);
+      goods = { ...goods, [id]: random(3) };
+      if (random(10) === 0) goods[id] = 100; // More than there is.
+      if (Object.values(goods).every((kg) => kg === 0)) goods = { [id]: 1 };
+    };
+
+    for (let step = 0; step < 14; step++) {
+      if (isDone && !form.isPending && random(3) > 0) {
+        story.push("something new");
+        leaveAndComeBack();
+        await pass(random(90) * SECOND);
+        isDone = false;
+        change();
+      }
+      const what = pick(["press", "press", "press", "press", "double", "goods", "swap", "point", "phone", "leave", "reload", "wait", "network", "network", "buyer"]);
+      if (what === "press" || what === "double") {
+        act(() => send(what === "double" ? 2 : 1));
+        await pass(pick([0, 4 * SECOND, 8 * SECOND]));
+      } else if (what === "goods") change();
+      else if (what === "swap") goods = { [pick(["si_1", "si_2"])]: 1 };
+      else if (what === "point") point = pick(["sen_sok", "phnom_penh"]);
+      else if (what === "phone") phone = pick(["012345678", "099999999"]);
+      else if (what === "network") { const name = pick(Object.keys(networks)); network = networks[name]; story.push(name); }
+      else {
+        story.push(what);
+        if (what === "leave") leaveAndComeBack();
+        if (what === "wait") await pass(random(80) * SECOND);
+        // The other buyer orders something, and then it is Dara again.
+        if (what === "buyer") {
+          reload();
+          // Closing the app ends what it was sending. Here that goes on, so wait for it.
+          await pass(5 * MINUTE);
+          await signIn("sokha");
+          await press();
+          reload();
+          await signIn("dara");
+        }
+        if (what === "reload") reload();
+        // Leaving a form that has its order ends that key.
+        if (what !== "wait") isDone = false;
+      }
+    }
+
+    // At last everything works. Then the buyer has been told about each order.
+    network = good;
+    if (Object.values(goods).some((kg) => kg > 99)) goods = { si_1: 1 };
+    await pass(5 * MINUTE);
+    if (!isDone) { act(() => send()); await pass(10 * SECOND); }
+    const orders = made.filter((one) => one.buyer === buyer).map(({ number }) => number);
+    right(form.isSuccess && orders.every((number) => told.has(number)), `an order nobody was told about, in ${orders}`);
+    expect(problems).toEqual([]);
+  }
 });
