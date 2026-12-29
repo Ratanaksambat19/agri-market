@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, ConfirmSheet } from "../src";
+import { Button, ConfirmSheet, GO_BACK, TextField, useBackGuard } from "../src";
 import { Example } from "./Example";
 import { LONG_KHMER, wait } from "./samples";
 
@@ -19,7 +19,34 @@ const examples: { name: string; text: string; after: After }[] = [
   { name: "Then replaces this page", text: LONG_KHMER, after: "replace" },
 ];
 
-export function ConfirmSheetGallery() {
+/** What a form does with useBackGuard. */
+function UnsavedChanges() {
+  const router = useRouter();
+  const [note, setNote] = useState("");
+  const [asking, setAsking] = useState(false);
+  useBackGuard(note !== "", () => setAsking(true));
+  function leave() {
+    setAsking(false);
+    setNote("");
+    router.replace("/dev/ui", GO_BACK);
+  }
+  return (
+    <Example name="Write something, then use the phone's back button">
+      <TextField label="ចំណាំ" value={note} onChange={setNote} />
+      <ConfirmSheet
+        open={asking}
+        title="ចាកចេញដោយមិនរក្សាទុក?"
+        onClose={() => setAsking(false)}
+        confirm={<Button onClick={leave}>ចាកចេញ</Button>}
+        cancelLabel="នៅទីនេះ"
+      >
+        <p>អ្វីដែលអ្នកបានសរសេរនឹងបាត់។</p>
+      </ConfirmSheet>
+    </Example>
+  );
+}
+
+function Confirms() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [{ text, after }, setExample] = useState(examples[0]);
@@ -57,5 +84,14 @@ export function ConfirmSheetGallery() {
         <p>{text}</p>
       </ConfirmSheet>
     </Example>
+  );
+}
+
+export function ConfirmSheetGallery() {
+  return (
+    <>
+      <Confirms />
+      <UnsavedChanges />
+    </>
   );
 }

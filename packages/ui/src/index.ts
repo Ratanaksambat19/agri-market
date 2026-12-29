@@ -33,5 +33,6 @@ export { StatusChip } from "./StatusChip";
 export { TabBar, type TabItem } from "./TabBar";
 export { TextField } from "./TextField";
 export { showToast, Toast } from "./Toast";
+export { useBackGuard } from "./useBackGuard";
 export { useKeyboard } from "./useKeyboard";
 export { useSwipeBack } from "./useSwipeBack";

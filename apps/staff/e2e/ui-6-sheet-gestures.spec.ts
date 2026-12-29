@@ -274,3 +274,48 @@ for (const [name, before] of [
     await expect(title(page)).toHaveText("@agri/ui");
   });
 }
+
+test("the back button asks about unsaved changes, and the answer counts", async ({ page }) => {
+  await page.goto("/dev/ui/Card");
+  await page.locator("header a").click();
+  await page.getByRole("link", { name: "ConfirmSheet", exact: true }).click();
+  await expect(title(page)).toHaveText("ConfirmSheet");
+  const note = page.getByRole("textbox");
+  await note.fill("abc");
+  // Stay, in three ways, and it asks again each time.
+  for (const stay of [
+    () => button(page, "នៅទីនេះ").click(),
+    () => page.goBack(),
+    () => page.keyboard.press("Escape"),
+  ]) {
+    await page.goBack();
+    await expect(sheet(page)).toHaveAccessibleName("ចាកចេញដោយមិនរក្សាទុក?");
+    // The entries of both are there again.
+    await expect.poll(() => page.evaluate(() => window.history.state.agriSheets)).toBe(2);
+    await stay();
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(title(page)).toHaveText("ConfirmSheet");
+    await expect(note).toHaveValue("abc");
+    await expect.poll(() => page.evaluate(() => window.history.state.agriSheets)).toBe(1);
+  }
+  // Nothing to lose any more: back leaves at once.
+  await note.fill("");
+  await page.goBack();
+  await expect(title(page)).toHaveText("@agri/ui");
+
+  // Leave.
+  await page.getByRole("link", { name: "ConfirmSheet", exact: true }).click();
+  await expect(title(page)).toHaveText("ConfirmSheet");
+  await note.fill("abc");
+  await page.goBack();
+  await button(page, "ចាកចេញ").click();
+  await expect(title(page)).toHaveText("@agri/ui");
+  // Late steps through the history would show by now.
+  await page.waitForTimeout(700);
+  await expect(page).toHaveURL(/\/dev\/ui$/);
+  // The form is not in the way of the next steps back: once for the list before it, once for what was before that.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dev\/ui$/);
+  await page.goBack();
+  await expect(title(page)).toHaveText("Card");
+});
