@@ -96,6 +96,29 @@ export function applyChanges(changes: BasketChange[]): void {
   );
 }
 
+/**
+ * Takes out sales and goods that the server no longer has. They get no card from basketGroups, but they would still be
+ * in the order, and the server refuses all of it as invalid. A closed sale stays, because the server still knows it.
+ *
+ * Call it in an effect when the sales have loaded, with `groups.map(({ sale }) => sale)`: each sale of the basket must
+ * be in `sales`, or it goes away. True when it took something out, so the screen can say so.
+ */
+export function removeUnknown(sales: BuyerSale[]): boolean {
+  const basket = useBasket.getState();
+  const known = readBasket(
+    Object.fromEntries(
+      Object.entries(basket).map(([saleNumber, goods]) => {
+        const items = sales.find(({ number }) => number === saleNumber)?.items ?? [];
+        return [saleNumber, Object.fromEntries(Object.entries(goods).filter(([id]) => items.some((item) => item.id === id)))];
+      }),
+    ),
+  );
+  const count = (one: Basket) => Object.values(one).flatMap(Object.keys).length;
+  if (count(known) === count(basket)) return false;
+  useBasket.setState(known, true);
+  return true;
+}
+
 export function clear(): void {
   useBasket.setState({}, true);
   forgetChanges();
@@ -103,7 +126,7 @@ export function clear(): void {
 
 /**
  * One group for each sale in `sales`. A closed sale stays in the list, but not in the totals.
- * Goods that the server no longer knows have no group, though they are still in the basket.
+ * Goods that the server no longer knows have no group, though they are still in the basket. See removeUnknown.
  */
 export function basketGroups(basket: Basket, sales: BuyerSale[]) {
   const groups = sales.flatMap((sale): BasketGroup[] => {

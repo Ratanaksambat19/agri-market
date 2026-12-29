@@ -106,6 +106,33 @@ describe("what the basket costs", () => {
   });
 });
 
+describe("goods that the server no longer has", () => {
+  /** What the basket screen shows and can order. */
+  const shown = () => store.basketGroups(basket(), sales).groups.map(({ sale }) => sale);
+
+  it("go away, so the rest can be ordered", () => {
+    store.setKg("SO-9999", "si_1", 1);
+    store.setKg("SO-0032", "si_99", 3);
+    expect(store.removeUnknown(shown())).toBe(true);
+    expect(basket()).toEqual(SAMPLE);
+    expect(onPhone()).toEqual(SAMPLE);
+    expect(store.toOrderInput(basket(), "sen_sok", "012345678").sales).toHaveLength(2);
+    store.setKg("SO-9999", "si_1", 1);
+    store.removeSale("SO-0031");
+    store.removeSale("SO-0032");
+    expect(store.removeUnknown(shown())).toBe(true);
+    expect(basket()).toEqual({});
+  });
+
+  it("changes nothing when all are known, also in a closed sale, so an effect does not run for ever", () => {
+    let updates = 0;
+    store.useBasket.subscribe(() => updates++);
+    expect(store.removeUnknown([vegetables, { ...cucumbers, isOpen: false }])).toBe(false);
+    expect(updates).toBe(0);
+    expect(basket()).toEqual(SAMPLE);
+  });
+});
+
 describe("when the server says that the basket changed", () => {
   const closed: BasketChange = { reason: "SALE_CLOSED", saleNumber: "SO-0032" };
   const less: BasketChange = { reason: "NOT_ENOUGH_LEFT", saleNumber: "SO-0031", saleItemId: "si_3", wantedKg: 2, leftKg: 1 };
