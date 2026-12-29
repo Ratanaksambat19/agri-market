@@ -3,7 +3,6 @@ import { create } from "zustand";
 import { ApiError, buyerApi, createClient, type BuyerApi, type BuyerMe, type BuyerMeInput } from "@agri/api";
 import { setServerTime } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
-import { DEMO } from "@/features/demo/config";
 import { getLocale } from "@/lib/i18n";
 import { getInitData } from "@/lib/telegram";
 
@@ -33,8 +32,8 @@ const { startSession: postSession, ...signedInCalls } = buyerApi(
   }),
 );
 
-/** Outside Telegram there is nothing to send. The mock API then knows a sample buyer. */
-const initData = () => getInitData() ?? (DEMO ? "mock:dara" : "");
+/** Outside Telegram there is nothing to send. With the demo, the mock API then knows a sample buyer. */
+const initData = () => getInitData() ?? (process.env.NEXT_PUBLIC_DEMO === "true" ? "mock:dara" : "");
 
 async function askForSession(): Promise<BuyerMe> {
   const { status } = useSessionState.getState();

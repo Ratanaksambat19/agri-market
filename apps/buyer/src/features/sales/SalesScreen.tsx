@@ -6,7 +6,6 @@ import { formatTime } from "@agri/shared";
 import { Screen } from "@/components/Screen";
 import { StubNote } from "@/components/StubNote";
 import { FloatingBasket } from "@/features/basket/FloatingBasket";
-import { DEMO } from "@/features/demo/config";
 import { t } from "@/lib/i18n";
 import { useOpenSales } from "@/queries/sales";
 
@@ -18,7 +17,7 @@ export function SalesScreen() {
       title={t("salesList.title")}
       subtitle={t("app.miniService")}
       first
-      back={DEMO ? "/demo/channel" : undefined}
+      back={process.env.NEXT_PUBLIC_DEMO === "true" ? "/demo/channel" : undefined}
       backIcon="close"
       tab="sales"
       floating={<FloatingBasket />}

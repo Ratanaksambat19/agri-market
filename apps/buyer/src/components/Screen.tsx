@@ -18,7 +18,6 @@ import {
   Skeleton,
   TabBar,
 } from "@agri/ui";
-import { DEMO } from "@/features/demo/config";
 import { useLongPress } from "@/features/demo/useLongPress";
 import { AppMenu } from "@/features/menu/AppMenu";
 import { t } from "@/lib/i18n";
@@ -83,7 +82,7 @@ export function Screen({
       subtitle={
         <>
           <span className={oneLine}>{subtitle}</span>
-          {DEMO && (
+          {process.env.NEXT_PUBLIC_DEMO === "true" && (
             <span className="rounded-full bg-neutral-bg px-1.5 text-[11px] leading-4 font-semibold text-neutral">
               {t("demo.label")}
             </span>

@@ -5,7 +5,6 @@ import { ActionButton } from "@/access";
 import { Screen } from "@/components/Screen";
 import { StubNote } from "@/components/StubNote";
 import { usePreload } from "@/components/usePreload";
-import { DEMO } from "@/features/demo/config";
 import { t } from "@/lib/i18n";
 import { safePath } from "@/lib/safePath";
 import { useStartSession } from "@/queries/session";
@@ -33,7 +32,7 @@ export function WelcomeScreen() {
       title={t("app.name")}
       subtitle={t("app.miniService")}
       first
-      back={DEMO ? "/demo/channel" : undefined}
+      back={process.env.NEXT_PUBLIC_DEMO === "true" ? "/demo/channel" : undefined}
       backIcon="close"
       bottom={
         <ActionButton action="session.start" loading={session.isPending} onClick={start}>{t("session.button")}</ActionButton>
