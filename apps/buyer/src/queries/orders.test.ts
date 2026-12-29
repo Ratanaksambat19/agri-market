@@ -129,6 +129,19 @@ describe("the pickup code", () => {
     expect(text()).toBe("token-0147, 6800");
   });
 
+  it("stays on a weak signal, when the phone says that it is online and every request fails", async () => {
+    // As in the app, which tries again before it calls it an error.
+    client.setDefaultOptions({ queries: { retry: 2 } });
+    await client.fetchQuery(ordersQuery);
+    await pass();
+    vi.stubGlobal("fetch", lost);
+    expect(open(h(Pickup))).toBe("token-0147, 6800");
+    for (const time of [5_000, LIVE, 30 * MINUTE]) {
+      await pass(time);
+      expect(text()).toBe("token-0147, 6800");
+    }
+  });
+
   it("is there as soon as the order is, when the app was closed and has a weak signal", async () => {
     open(h(Pickup));
     await pass();
@@ -220,6 +233,14 @@ it("an order shows the status of the list, not the older one of the last visit",
   await pass();
   setOnline(false);
   expect(open(h(Order))).toBe("ready_for_pickup");
+});
+
+it("an order from the list is brought up to date at once", async () => {
+  await client.fetchQuery(ordersQuery);
+  orders = [order("0147", "ready_for_pickup", 22_300)];
+  expect(open(h(Order))).toBe("partly_ready");
+  await pass();
+  expect(text()).toBe("ready_for_pickup");
 });
 
 describe("placing an order", () => {

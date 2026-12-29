@@ -105,7 +105,10 @@ export function useOrders() {
   return useQuery({ ...ordersQuery, refetchInterval: LIVE, enabled: can("order.view") });
 }
 
-/** B08. Shows the order from the list at once, while the newest version loads. */
+/**
+ * B08. Shows the order from the list at once, while the newest version loads. That copy also stays when loading fails:
+ * on a weak signal the pickup screen has nothing else.
+ */
 export function useOrder(number: string) {
   const client = useQueryClient();
   const { can } = useAccess();
@@ -117,7 +120,9 @@ export function useOrder(number: string) {
       else forgetCodes(client, (one) => one === number);
       return order;
     },
-    placeholderData: () => client.getQueryData(ordersQuery.queryKey)?.find((order) => order.number === number),
+    initialData: () => client.getQueryData(ordersQuery.queryKey)?.find((order) => order.number === number),
+    // As old as the list, so the newest version is asked for at once.
+    initialDataUpdatedAt: () => client.getQueryState(ordersQuery.queryKey)?.dataUpdatedAt,
     refetchInterval: LIVE,
     gcTime: KEEP,
     enabled: can("order.view"),
