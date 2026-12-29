@@ -126,6 +126,7 @@ it("no page loads for ever when one permission is missing", () => {
   expect(opened.size).toBeGreaterThan(14);
   expect(closed).toContain("/sales/new without ITEMS.VIEW");
   expect(closed).toContain("/sales/[number]/edit/details without SALES.CREATE");
+  expect(closed).toContain("/sales/[number]/edit/items without SALES.EDIT");
 });
 
 /** The page behind an address of the sample data. */

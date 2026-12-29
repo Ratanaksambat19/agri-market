@@ -37,9 +37,17 @@ export function NewSaleRoute() {
   return <ChooseItems />;
 }
 
-/** /sales/[number]/edit/items */
+/** /sales/[number]/edit/items. Saving a draft that exists needs its own permission. */
 export function DraftItemsRoute() {
-  return <LoadDraft>{(sale) => <ChooseItems sale={sale} />}</LoadDraft>;
+  return (
+    <LoadDraft>
+      {(sale) => (
+        <RequireAccess action="sales.edit" status={sale.status} fallback={<NoAccessScreen />}>
+          <ChooseItems sale={sale} />
+        </RequireAccess>
+      )}
+    </LoadDraft>
+  );
 }
 
 /** Loading the items needs its own permission. Without it, the screen would load for ever. */

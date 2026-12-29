@@ -11,8 +11,8 @@ export function SalesScreen() {
   const active = useSales("active");
   const completed = useSales("completed");
   const { can } = useAccess();
-  // A draft opens at the first step of creating it.
-  const canOpenDrafts = can("sales.create") && can("items.view");
+  // A draft opens at its first step, which needs all three.
+  const canOpenDrafts = can("sales.create") && can("sales.edit", { status: "draft" }) && can("items.view");
   return (
     <ScreenLayout title={t("sales.title")} tabs={<StaffTabs current="sales" />}>
       <StubNote task="STAFF-2">

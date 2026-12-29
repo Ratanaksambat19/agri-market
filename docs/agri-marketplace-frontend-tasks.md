@@ -66,7 +66,6 @@ Wave 0 is built. Read the part for your kind of task before you start.
 - DATA-5 and BUYER-5: use one key for one attempt. After a success, make a new key for the next payment or order.
 - DATA-6: the 401 rule is already in `session.ts`, with tests.
 - DATA-9: until this is done, a reload empties the basket.
-
 - Test pages go in `src/app/(staff)/dev/data/<name>/page.dev.tsx` or `src/app/(buyer)/dev/data/<name>/page.dev.tsx`. The address is `/dev/data/<name>`.
 - Staff: a new key in `queries/keys.ts` also needs a sample answer in `shell/pageAccess.test.ts`.
 
@@ -665,7 +664,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 | `/sign-in` | `auth/SignInScreen` | STAFF-1 | None |
 | `/sales` | `sales/SalesScreen` | STAFF-2 | `sales.view` |
 | `/sales/new` | `draft/ItemsStep` | STAFF-3 | `sales.create` and `items.view` |
-| `/sales/[number]/edit/items` | `draft/ItemsStep` | STAFF-3 | `sales.edit` and `items.view` |
+| `/sales/[number]/edit/items` | `draft/ItemsStep` | STAFF-3 | `sales.edit`, `sales.create` and `items.view` |
 | `/sales/[number]/edit/details` | `draft/DetailsStep` | STAFF-4 | `sales.edit` and `sales.create` |
 | `/sales/[number]/edit/check` | `draft/CheckStep` | STAFF-5 | `sales.edit` |
 | All `/sales/[number]/edit/*`, in the header | `draft/DraftMenu` | STAFF-6 | `sales.delete` |
