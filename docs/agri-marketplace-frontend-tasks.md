@@ -83,6 +83,45 @@ Wave 0 is built. Read the part for your kind of task before you start.
 - BUYER-5: empty the basket only when the form goes away, or "Your basket is empty" shows for a moment. `CheckoutForm` has a note.
 - STAFF-2 and STAFF-14: do not link a sale or delivery that the person may not open. The page would say "You cannot open this page".
 
+### What wave 1 left for you
+
+Wave 1 is built. Each hook and component has a comment that says how to use it. Read it before you use one. The lines below are what is easy to miss.
+
+**Every screen**
+
+- `ActionButton` and `Button`: always pass `loading={mutation.isPending}`, also while it is false. Without it a double tap counts twice.
+- Two buttons side by side go in a grid, so they are equally wide.
+- Moving to the first error: find `[aria-invalid="true"]` and focus it.
+- Show the answer of a change in the callbacks of `mutate()`, because the screen can be replaced right after.
+- `ApiError.details` is `unknown`. Read only the parts that the note of the hook names.
+- Lists that load more: load the next page only when `hasNextPage && !isFetchingNextPage && !isFetchNextPageError`. Without the last part a failing page is asked for without end.
+- A new language file or a new sheet needs nothing special. The phone's back button closes a sheet by itself. To leave the screen from a sheet, use `router.push` or `router.replace`, not `router.back()`.
+- `PullToRefresh`: one for each screen, directly in `ScreenLayout`. Return the promise, such as `query.refetch()`.
+- For browser tests, load the data you need with `/__mock/reset`. The addresses of all controls are in `apps/mock-api/README.md`.
+
+**Staff**
+
+- STAFF-3, 4, 5, 6: on `CHANGED`, say that someone else changed the draft, and fill the form again from the `sale` prop. Deleting can give `CHANGED` too. On `NETWORK`, stay on the step.
+- STAFF-5: opening gives `INVALID_STATUS` when it is already open. The page then moves by itself.
+- STAFF-7: `/__mock/fail-post` makes the channel post fail, so you can see the warning.
+- STAFF-13: `onBusy` of `PhotoPicker` is true from choosing the photo until it is uploaded. Saving waits for it. The picker shows only `photoUrl`, so make an object URL from the photo after the upload, and release it later. The phone's back button is caught with `useBackGuard`, the header button and the swipe with `onBack` of `ScreenLayout`.
+- STAFF-16: look at `arrivedBy` first. If it is not this person: "Already confirmed by Chenda". If `savedAsSent` is false: an earlier count was saved, not this one. Only then: "29 buyers were messaged".
+- STAFF-18: after a code or a problem the camera is off. Set `active` to false and then true to scan again.
+- STAFF-19: show `method` and `amount` from the answer, not from the form. On `AMOUNT_CHANGED`, clear the method. With `details.saved`, say that 6,800 ៛ was already taken and the new amount is for the new goods. On `ALREADY_PAID` with `moreToCome`, say that the rest has not arrived. On `NETWORK`, offer "Try again" and the pickup list.
+- STAFF-20: `INVALID_STATUS` with `status: "finished"` means that it is done.
+
+**Buyer**
+
+- BUYER-1, 5, 9: save the phone number and pickup point when the buyer leaves the field, with one `useSaveBuyer()` for each field. The server saves the phone number without spaces.
+- BUYER-3, 4: `dataUpdatedAt` says how old the goods on screen are.
+- BUYER-5: always open the order that comes back.
+  - `placedEarlier`: say "You already placed this order at 14:05", and name what is in `notAsSent` as not ordered.
+  - Only `notAsSent`: say "perhaps not ordered", with what is in it.
+  - Call `removeUnknown(groups.map(({ sale }) => sale))` in an effect when the goods have loaded. If it returns true, say that some goods are no longer sold. BUYER-4 does not call it.
+  - The button can stay busy for some seconds after a lost connection, while the hook tries again.
+- BUYER-7: the code stays on the phone after it was loaded once, also without a signal.
+- BUYER-10: the types of the messages are in `apps/mock-api/src/routes/control.ts`. Copy them, because an app cannot import the mock.
+
 ### How to do a task
 
 1. Take any task from the current wave on the [task board](#11-task-board).
@@ -993,7 +1032,7 @@ PullToRefresh: { onRefresh(): Promise<unknown>; children }
 - **Needs:** FND-6
 
 ```ts
-PhotoPicker: { photoUrl: string | null; onPick(file: Blob): Promise<void>; disabled? }
+PhotoPicker: { photoUrl: string | null; onPick(file: Blob): Promise<void>; onBusy?(busy: boolean): void; disabled? }
 ```
 
 **Build**
@@ -2149,6 +2188,28 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 | STAFF-19 | Goods that have not arrived show in grey below the ready ones |
 | BUYER-6 | How "Not collected" looks (PRD question 4) |
 
+### Questions for the backend team
+
+The mock had to choose an answer for each of these. The screens are built on that answer, so tell us if the real one will be different.
+
+| # | Question | What the mock does |
+|---|---|---|
+| 1 | The same `Idempotency-Key` with another body: orders (B06) | The key alone decides, as in SRS 8.2. It returns the first order. **The buyer app needs this** |
+| 2 | The same key with another method or amount: payment (A22) | Returns the first payment. With other goods it gives `400 INVALID_INPUT` |
+| 3 | Can `DELETE` of a draft (A09) take a `version`? | No. Between looking and deleting, someone's change can still be lost |
+| 4 | Can the answer to Arrived (A18) say who pressed it first? | No. The app loads the delivery again to find the name |
+| 5 | An order that is partly paid, with the rest still to come: what does a scan say? | `NOT_READY` |
+| 6 | Items have one `name` in the contract, but two languages on screen | A new name replaces both languages |
+| 7 | How is a field of a draft cleared? | Send `""`. `null` is refused |
+| 8 | Is a sale refused when it is opened on another day than its selling day? | Yes, `400` with `sellingDate` |
+| 9 | Does `buyers` count people or orders? | Orders |
+| 10 | Can the sorting list be exported while the sale is open? | Yes, but it cannot be viewed yet |
+| 11 | May a draft have hidden items? | Yes |
+| 12 | Do My orders (B07) and the delivery list (A16) have pages? | No |
+| 13 | Does repeating an order that was already placed count towards 10 a minute? | Yes |
+| 14 | How is the photo sent to the upload link? | `PUT` |
+| 15 | Which `details` do `WRONG_POINT`, `ALREADY_PAID` and `AMOUNT_CHANGED` have? | `{ point: { id, name } }`, `{ paidAt, paidBy }`, `{ amount }` |
+
 ---
 
 ## 11. Task board
@@ -2175,34 +2236,35 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 
 | Done | Task | Name | Size | Needs | Branch | Pull request |
 |:-:|---|---|:-:|---|---|---|
-| ☐ | UI-1 | Button states | S | FND-6 | `ui-1-button` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-1-button?quick_pull=1&title=UI-1%3A%20Button%20states) |
-| ☐ | UI-2 | Form fields | M | FND-6 | `ui-2-form-fields` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-2-form-fields?quick_pull=1&title=UI-2%3A%20Form%20fields) |
-| ☐ | UI-3 | Item rows | S | FND-6 | `ui-3-item-rows` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-3-item-rows?quick_pull=1&title=UI-3%3A%20Item%20rows) |
-| ☐ | UI-4 | Search field | S | FND-6 | `ui-4-search-field` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-4-search-field?quick_pull=1&title=UI-4%3A%20Search%20field) |
-| ☐ | UI-5 | Segmented tabs | S | FND-6 | `ui-5-segmented-tabs` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-5-segmented-tabs?quick_pull=1&title=UI-5%3A%20Segmented%20tabs) |
-| ☐ | UI-6 | Sheet gestures and confirm sheet | M | FND-6 | `ui-6-sheet-gestures` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-6-sheet-gestures?quick_pull=1&title=UI-6%3A%20Sheet%20gestures%20and%20confirm%20sheet) |
-| ☐ | UI-7 | Status chip and progress bar | S | FND-6 | `ui-7-status-chip` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-7-status-chip?quick_pull=1&title=UI-7%3A%20Status%20chip%20and%20progress%20bar) |
-| ☐ | UI-8 | Option buttons | S | FND-6 | `ui-8-option-buttons` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-8-option-buttons?quick_pull=1&title=UI-8%3A%20Option%20buttons) |
-| ☐ | UI-9 | Notice and offline bar | S | FND-6 | `ui-9-notice` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-9-notice?quick_pull=1&title=UI-9%3A%20Notice%20and%20offline%20bar) |
-| ☐ | UI-10 | Pull to refresh | M | FND-6 | `ui-10-pull-to-refresh` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-10-pull-to-refresh?quick_pull=1&title=UI-10%3A%20Pull%20to%20refresh) |
-| ☐ | UI-11 | Photo picker | M | FND-6 | `ui-11-photo-picker` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-11-photo-picker?quick_pull=1&title=UI-11%3A%20Photo%20picker) |
-| ☐ | UI-12 | Keyboard and bottom buttons | M | FND-6 | `ui-12-keyboard-layout` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-12-keyboard-layout?quick_pull=1&title=UI-12%3A%20Keyboard%20and%20bottom%20buttons) |
-| ☐ | UI-13 | Code scanner | M | FND-6 | `ui-13-qr-scanner` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-13-qr-scanner?quick_pull=1&title=UI-13%3A%20Code%20scanner) |
-| ☐ | DATA-1 | Staff: items | S | FND-8 | `data-1-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-1-items?quick_pull=1&title=DATA-1%3A%20Staff%3A%20items) |
-| ☐ | DATA-2 | Staff: sales | M | FND-8 | `data-2-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-2-sales?quick_pull=1&title=DATA-2%3A%20Staff%3A%20sales) |
-| ☐ | DATA-3 | Staff: orders and exports | S | FND-8 | `data-3-orders-exports` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-3-orders-exports?quick_pull=1&title=DATA-3%3A%20Staff%3A%20orders%20and%20exports) |
-| ☐ | DATA-4 | Staff: deliveries | S | FND-8 | `data-4-deliveries` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-4-deliveries?quick_pull=1&title=DATA-4%3A%20Staff%3A%20deliveries) |
-| ☐ | DATA-5 | Staff: pickup and payment | M | FND-8 | `data-5-pickup-payment` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-5-pickup-payment?quick_pull=1&title=DATA-5%3A%20Staff%3A%20pickup%20and%20payment) |
-| ☐ | DATA-6 | Buyer: session, profile and points | M | FND-9 | `data-6-buyer-session` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-6-buyer-session?quick_pull=1&title=DATA-6%3A%20Buyer%3A%20session%2C%20profile%20and%20points) |
-| ☐ | DATA-7 | Buyer: sales | S | FND-9 | `data-7-buyer-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-7-buyer-sales?quick_pull=1&title=DATA-7%3A%20Buyer%3A%20sales) |
-| ☐ | DATA-8 | Buyer: orders | S | FND-9 | `data-8-buyer-orders` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-8-buyer-orders?quick_pull=1&title=DATA-8%3A%20Buyer%3A%20orders) |
-| ☐ | DATA-9 | Buyer: basket for many sales | M | FND-9 | `data-9-basket-store` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-9-basket-store?quick_pull=1&title=DATA-9%3A%20Buyer%3A%20basket%20for%20many%20sales) |
-| ☐ | MOCK-1 | Items | S | FND-4 | `mock-1-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-1-items?quick_pull=1&title=MOCK-1%3A%20Items) |
-| ☐ | MOCK-2 | Sales | M | FND-4 | `mock-2-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-2-sales?quick_pull=1&title=MOCK-2%3A%20Sales) |
-| ☐ | MOCK-3 | Placing orders | M | FND-4 | `mock-3-place-order` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-3-place-order?quick_pull=1&title=MOCK-3%3A%20Placing%20orders) |
-| ☐ | MOCK-4 | Deliveries | M | FND-4 | `mock-4-deliveries` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-4-deliveries?quick_pull=1&title=MOCK-4%3A%20Deliveries) |
-| ☐ | MOCK-5 | Scan and payment | M | FND-4 | `mock-5-scan-payment` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-5-scan-payment?quick_pull=1&title=MOCK-5%3A%20Scan%20and%20payment) |
-| ☐ | MOCK-6 | Exports and Telegram pages | S | FND-4 | `mock-6-exports-telegram` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-6-exports-telegram?quick_pull=1&title=MOCK-6%3A%20Exports%20and%20Telegram%20pages) |
+| ☑ | UI-1 | Button states | S | FND-6 | `ui-1-button` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-1-button?quick_pull=1&title=UI-1%3A%20Button%20states) |
+| ☑ | UI-2 | Form fields | M | FND-6 | `ui-2-form-fields` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-2-form-fields?quick_pull=1&title=UI-2%3A%20Form%20fields) |
+| ☑ | UI-3 | Item rows | S | FND-6 | `ui-3-item-rows` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-3-item-rows?quick_pull=1&title=UI-3%3A%20Item%20rows) |
+| ☑ | UI-4 | Search field | S | FND-6 | `ui-4-search-field` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-4-search-field?quick_pull=1&title=UI-4%3A%20Search%20field) |
+| ☑ | UI-5 | Segmented tabs | S | FND-6 | `ui-5-segmented-tabs` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-5-segmented-tabs?quick_pull=1&title=UI-5%3A%20Segmented%20tabs) |
+| ☑ | UI-6 | Sheet gestures and confirm sheet | M | FND-6 | `ui-6-sheet-gestures` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-6-sheet-gestures?quick_pull=1&title=UI-6%3A%20Sheet%20gestures%20and%20confirm%20sheet) |
+| ☑ | UI-7 | Status chip and progress bar | S | FND-6 | `ui-7-status-chip` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-7-status-chip?quick_pull=1&title=UI-7%3A%20Status%20chip%20and%20progress%20bar) |
+| ☑ | UI-8 | Option buttons | S | FND-6 | `ui-8-option-buttons` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-8-option-buttons?quick_pull=1&title=UI-8%3A%20Option%20buttons) |
+| ☑ | UI-9 | Notice and offline bar | S | FND-6 | `ui-9-notice` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-9-notice?quick_pull=1&title=UI-9%3A%20Notice%20and%20offline%20bar) |
+| ☑ | UI-10 | Pull to refresh | M | FND-6 | `ui-10-pull-to-refresh` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-10-pull-to-refresh?quick_pull=1&title=UI-10%3A%20Pull%20to%20refresh) |
+| ☑ | UI-11 | Photo picker | M | FND-6 | `ui-11-photo-picker` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-11-photo-picker?quick_pull=1&title=UI-11%3A%20Photo%20picker) |
+| ☑ | UI-12 | Keyboard and bottom buttons | M | FND-6 | `ui-12-keyboard-layout` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-12-keyboard-layout?quick_pull=1&title=UI-12%3A%20Keyboard%20and%20bottom%20buttons) |
+| ☑ | UI-13 | Code scanner | M | FND-6 | `ui-13-qr-scanner` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...ui-13-qr-scanner?quick_pull=1&title=UI-13%3A%20Code%20scanner) |
+| ☑ | DATA-1 | Staff: items | S | FND-8 | `data-1-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-1-items?quick_pull=1&title=DATA-1%3A%20Staff%3A%20items) |
+| ☑ | DATA-2 | Staff: sales | M | FND-8 | `data-2-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-2-sales?quick_pull=1&title=DATA-2%3A%20Staff%3A%20sales) |
+| ☑ | DATA-3 | Staff: orders and exports | S | FND-8 | `data-3-orders-exports` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-3-orders-exports?quick_pull=1&title=DATA-3%3A%20Staff%3A%20orders%20and%20exports) |
+| ☑ | DATA-4 | Staff: deliveries | S | FND-8 | `data-4-deliveries` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-4-deliveries?quick_pull=1&title=DATA-4%3A%20Staff%3A%20deliveries) |
+| ☑ | DATA-5 | Staff: pickup and payment | M | FND-8 | `data-5-pickup-payment` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-5-pickup-payment?quick_pull=1&title=DATA-5%3A%20Staff%3A%20pickup%20and%20payment) |
+| ☑ | DATA-6 | Buyer: session, profile and points | M | FND-9 | `data-6-buyer-session` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-6-buyer-session?quick_pull=1&title=DATA-6%3A%20Buyer%3A%20session%2C%20profile%20and%20points) |
+| ☑ | DATA-7 | Buyer: sales | S | FND-9 | `data-7-buyer-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-7-buyer-sales?quick_pull=1&title=DATA-7%3A%20Buyer%3A%20sales) |
+| ☑ | DATA-8 | Buyer: orders | S | FND-9 | `data-8-buyer-orders` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-8-buyer-orders?quick_pull=1&title=DATA-8%3A%20Buyer%3A%20orders) |
+| ☑ | DATA-9 | Buyer: basket for many sales | M | FND-9 | `data-9-basket-store` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...data-9-basket-store?quick_pull=1&title=DATA-9%3A%20Buyer%3A%20basket%20for%20many%20sales) |
+| ☑ | MOCK-1 | Items | S | FND-4 | `mock-1-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-1-items?quick_pull=1&title=MOCK-1%3A%20Items) |
+| ☑ | MOCK-2 | Sales | M | FND-4 | `mock-2-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-2-sales?quick_pull=1&title=MOCK-2%3A%20Sales) |
+| ☑ | MOCK-3 | Placing orders | M | FND-4 | `mock-3-place-order` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-3-place-order?quick_pull=1&title=MOCK-3%3A%20Placing%20orders) |
+| ☑ | MOCK-4 | Deliveries | M | FND-4 | `mock-4-deliveries` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-4-deliveries?quick_pull=1&title=MOCK-4%3A%20Deliveries) |
+| ☑ | MOCK-5 | Scan and payment | M | FND-4 | `mock-5-scan-payment` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-5-scan-payment?quick_pull=1&title=MOCK-5%3A%20Scan%20and%20payment) |
+| ☑ | MOCK-6 | Exports and Telegram pages | S | FND-4 | `mock-6-exports-telegram` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-6-exports-telegram?quick_pull=1&title=MOCK-6%3A%20Exports%20and%20Telegram%20pages) |
+| ☑ | W1-END | Limits of the mock, toasts, this board and the notes for wave 2. **Merge it last** | S | All of wave 1 | `wave-1-finish` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-1-finish?quick_pull=1&title=Wave%201%3A%20Finish) |
 
 ### Wave 2: Screens
 
