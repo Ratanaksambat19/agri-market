@@ -95,7 +95,7 @@ Wave 1 is built. Each hook and component has a comment that says how to use it. 
 - Show the answer of a change in the callbacks of `mutate()`, because the screen can be replaced right after.
 - `ApiError.details` is `unknown`. Read only the parts that the note of the hook names.
 - Lists that load more: load the next page only when `hasNextPage && !isFetchingNextPage && !isFetchNextPageError`. Without the last part a failing page is asked for without end.
-- A new language file or a new sheet needs nothing special. The phone's back button closes a sheet by itself. To leave the screen from a sheet, use `router.push` or `router.replace`, not `router.back()`.
+- The phone's back button closes a sheet by itself. What is inside a sheet is gone when it closes, so keep what must stay in the screen. To leave the screen from a sheet, use `router.push` or `router.replace`, not `router.back()`.
 - `PullToRefresh`: one for each screen, directly in `ScreenLayout`. Return the promise, such as `query.refetch()`.
 - For browser tests, load the data you need with `/__mock/reset`. The addresses of all controls are in `apps/mock-api/README.md`.
 
@@ -104,7 +104,7 @@ Wave 1 is built. Each hook and component has a comment that says how to use it. 
 - STAFF-3, 4, 5, 6: on `CHANGED`, say that someone else changed the draft, and fill the form again from the `sale` prop. Deleting can give `CHANGED` too. On `NETWORK`, stay on the step.
 - STAFF-5: opening gives `INVALID_STATUS` when it is already open. The page then moves by itself.
 - STAFF-7: `/__mock/fail-post` makes the channel post fail, so you can see the warning.
-- STAFF-13: `onBusy` of `PhotoPicker` is true from choosing the photo until it is uploaded. Saving waits for it. The picker shows only `photoUrl`, so make an object URL from the photo after the upload, and release it later. The phone's back button is caught with `useBackGuard`, the header button and the swipe with `onBack` of `ScreenLayout`.
+- STAFF-13: `onBusy` of `PhotoPicker` is true from choosing the photo until it is uploaded. Saving waits for it. The picker shows only `photoUrl`, so make an object URL from the photo after the upload, and release it later. To ask before leaving with unsaved changes, use `useBackGuard(dirty, ask)` for the phone's back button, and `onBack` of `ScreenLayout` for the header button and the swipe. It returns false to stay. To leave, clear `dirty` first and then call `router.replace(back, GO_BACK)`.
 - STAFF-16: look at `arrivedBy` first. If it is not this person: "Already confirmed by Chenda". If `savedAsSent` is false: an earlier count was saved, not this one. Only then: "29 buyers were messaged".
 - STAFF-18: after a code or a problem the camera is off. Set `active` to false and then true to scan again.
 - STAFF-19: show `method` and `amount` from the answer, not from the form. On `AMOUNT_CHANGED`, clear the method. With `details.saved`, say that 6,800 ៛ was already taken and the new amount is for the new goods. On `ALREADY_PAID` with `moreToCome`, say that the rest has not arrived. On `NETWORK`, offer "Try again" and the pickup list.
