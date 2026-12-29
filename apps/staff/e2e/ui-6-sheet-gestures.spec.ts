@@ -125,7 +125,7 @@ test("a long sheet scrolls up and down without closing", async ({ page }) => {
   await expect(sheet(page)).toHaveCount(0);
 });
 
-test("a swipe on a text field does nothing, and one on a button does not press it", async ({ page }) => {
+test("a swipe on a text field does nothing, and one on a checkbox or a button does not press it", async ({ page }) => {
   await open(page, "Sheet", "Fields, and a sheet over it");
   const { drag, letGo } = await fingers(page);
   const start = await top(page);
@@ -133,6 +133,13 @@ test("a swipe on a text field does nothing, and one on a button does not press i
   await drag([180, field.y + 10], [180, 730]);
   expect(await top(page)).toBe(start);
   await letGo();
+  const tick = page.getByRole("checkbox");
+  const box = (await tick.boundingBox())!;
+  await drag([box.x + 12, box.y + 12], [box.x + 12, box.y + 62]);
+  expect(await top(page)).toBeGreaterThan(start + 30);
+  await letGo();
+  await expect.poll(() => top(page)).toBe(start);
+  await expect(tick).not.toBeChecked();
   const another = (await button(page, "Open another sheet").boundingBox())!;
   await drag([180, another.y + 10], [180, another.y + 60]);
   expect(await top(page)).toBeGreaterThan(start + 30);

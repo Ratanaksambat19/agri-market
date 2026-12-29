@@ -29,6 +29,9 @@ interface Options {
   onAway: () => void;
 }
 
+/** Here a drag moves the cursor, or opens the phone's own list. */
+const FIELDS = "input:not([type=radio], [type=checkbox]), textarea, select";
+
 /** A sheet follows the finger down from its header, or from its content when that is at the top. */
 export function useSheetSwipe(ref: RefObject<HTMLDialogElement | null>, { enabled, isLocked, onAway }: Options) {
   const locked = useEffectEvent(isLocked);
@@ -40,11 +43,11 @@ export function useSheetSwipe(ref: RefObject<HTMLDialogElement | null>, { enable
     let drag: Drag | null = null;
     let scrolled = -Infinity;
 
-    /** Text fields use a drag for the cursor, and content that is not at its top scrolls. */
+    /** Not from a field, and not from content that can still scroll up. */
     function canStart(target: Element) {
       if (target.closest("dialog") !== dialog || locked()) return false;
       if (target.closest("header")) return true;
-      if (target.closest("input, textarea, select") || performance.now() - scrolled < AFTER_SCROLL) return false;
+      if (target.closest(FIELDS) || performance.now() - scrolled < AFTER_SCROLL) return false;
       for (let box: Element | null = target; box && box !== dialog; box = box.parentElement) {
         if (box.scrollTop > 0) return false;
       }
