@@ -144,3 +144,19 @@ it("lets fingers through for a moment after it opens, each time", async () => {
   await wait(300);
   expect(letsThrough()).toBe(true);
 });
+
+it("does not look for the focus for ever when two sheets opened each other", async () => {
+  const two = (open: "a" | "b" | null) =>
+    show(["a", "b"].map((name) => <Sheet key={name} open={open === name} title={name} onClose={() => {}}>text</Sheet>));
+  const opener = document.body.appendChild(document.createElement("button"));
+  opener.focus();
+  two("a");
+  two("b");
+  await wait(0);
+  two("a");
+  await wait(0);
+  opener.remove();
+  two(null);
+  await wait(0);
+  expect(document.querySelector("dialog[open]")).toBeNull();
+});

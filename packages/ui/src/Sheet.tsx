@@ -22,10 +22,13 @@ const openers = new WeakMap<HTMLDialogElement, { opener: HTMLElement; below: HTM
 function returnFocus(dialog: HTMLDialogElement) {
   // The browser takes the focus out of a closed dialog a little later.
   const isLost = () => document.activeElement === document.body || document.activeElement?.closest("dialog:not([open])");
-  let from = openers.get(dialog);
-  while (from && isLost()) {
-    from.opener.focus({ preventScroll: true });
-    from = from.below ? openers.get(from.below) : undefined;
+  let sheet: HTMLDialogElement | null = dialog;
+  while (sheet && isLost()) {
+    const from = openers.get(sheet);
+    // Each one counts once, because two sheets can open each other.
+    openers.delete(sheet);
+    from?.opener.focus({ preventScroll: true });
+    sheet = from?.below ?? null;
   }
 }
 
