@@ -1,8 +1,7 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { BasketChange, BuyerSale, BuyerSaleItem, Kg, PlaceOrderInput, Riel } from "@agri/api";
-
-// A simple version for the shell. DATA-9 finishes it: it saves the basket on the phone as "agri-basket-v3",
-// remembers the last changes, and adds the tests. The names and arguments stay the same.
+import { safeStorage } from "@agri/shared";
 
 /** Sale number, then sale item id, then kg. One basket holds goods from many sales. */
 export type Basket = Record<string, Record<string, Kg>>;
@@ -21,33 +20,91 @@ export interface BasketGroup {
   amount: Riel;
 }
 
-export const useBasket = create<Basket>(() => ({}));
+// A new name, so a basket of version 2 is ignored.
+const NAME = "agri-basket-v3";
+
+/** What is on the phone can be broken, or changed by hand. Keeps only whole kg, and no empty sale. */
+function readBasket(saved: unknown): Basket {
+  const sales = Object.entries(Object(saved)).map(([saleNumber, items]) => {
+    const goods = Object.entries(Object(items)).filter(([, kg]) => Number.isInteger(kg) && (kg as Kg) > 0);
+    return [saleNumber, Object.fromEntries(goods)] as [string, Record<string, Kg>];
+  });
+  return Object.fromEntries(sales.filter(([, items]) => Object.keys(items).length > 0));
+}
+
+/**
+ * The basket, also after a reload. When storage is full or blocked, it lasts until the app closes.
+ * The server renders an empty one, and so does React while it takes over that page.
+ */
+export const useBasket = create<Basket>()(
+  persist(() => ({}), {
+    name: NAME,
+    storage: createJSONStorage(() => safeStorage),
+    merge: readBasket,
+  }),
+);
+
+// Another tab changed the basket. Without this, the next change here would undo that one.
+// The key is null when all storage was cleared.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", ({ key }) => {
+    if (key === NAME || key === null) void useBasket.persist.rehydrate();
+  });
+}
+
+/** The basket with this many kg. 0 removes the item, and the sale when it is empty. */
+function withKg(basket: Basket, saleNumber: string, saleItemId: string, kg: Kg): Basket {
+  const items = { ...basket[saleNumber], [saleItemId]: kg };
+  if (kg <= 0) delete items[saleItemId];
+  return Object.keys(items).length === 0 ? withoutSale(basket, saleNumber) : { ...basket, [saleNumber]: items };
+}
+
+function withoutSale(basket: Basket, saleNumber: string): Basket {
+  const rest = { ...basket };
+  delete rest[saleNumber];
+  return rest;
+}
 
 /** 0 removes the item, and the sale when it is empty. */
-export function setKg(saleNumber: string, saleItemId: string, kg: Kg): void {
-  const items = { ...useBasket.getState()[saleNumber], [saleItemId]: kg };
-  if (kg <= 0) delete items[saleItemId];
-  if (Object.keys(items).length === 0) removeSale(saleNumber);
-  else useBasket.setState({ [saleNumber]: items });
-}
+export const setKg = (saleNumber: string, saleItemId: string, kg: Kg) =>
+  useBasket.setState((basket) => withKg(basket, saleNumber, saleItemId, kg), true);
 
-export function removeSale(saleNumber: string): void {
-  const basket = { ...useBasket.getState() };
-  delete basket[saleNumber];
-  useBasket.setState(basket, true);
-}
+export const removeSale = (saleNumber: string) => useBasket.setState((basket) => withoutSale(basket, saleNumber), true);
 
-/** What the server says after BASKET_CHANGED. */
+/**
+ * What the last BASKET_CHANGED changed, so the basket can explain it. It stays until the next one, clear() or
+ * forgetChanges(), and is not saved on the phone. When everything was taken out, only this tells why the basket is empty.
+ * A change has no names. useSalesByNumber finds them, also for a closed sale.
+ */
+export const useBasketChanges = create<BasketChange[]>(() => []);
+
+export const forgetChanges = () => useBasketChanges.setState([], true);
+
+/** What the server says after BASKET_CHANGED. It only ever takes goods out. */
 export function applyChanges(changes: BasketChange[]): void {
-  for (const change of changes) {
-    if (change.reason === "SALE_CLOSED") removeSale(change.saleNumber);
-    else setKg(change.saleNumber, change.saleItemId, change.leftKg);
-  }
+  useBasketChanges.setState(changes, true);
+  // All in one step, so no screen shows a basket that is half changed.
+  useBasket.setState(
+    (basket) =>
+      changes.reduce((rest, change) => {
+        if (change.reason === "SALE_CLOSED") return withoutSale(rest, change.saleNumber);
+        // The buyer may have taken it out in another tab since. Then it must not come back.
+        const kg = rest[change.saleNumber]?.[change.saleItemId] ?? 0;
+        return withKg(rest, change.saleNumber, change.saleItemId, Math.min(kg, change.leftKg));
+      }, basket),
+    true,
+  );
 }
 
-export const clear = () => useBasket.setState({}, true);
+export function clear(): void {
+  useBasket.setState({}, true);
+  forgetChanges();
+}
 
-/** One group for each sale in `sales`. A closed sale stays in the list, but not in the totals. */
+/**
+ * One group for each sale in `sales`. A closed sale stays in the list, but not in the totals.
+ * Goods that the server no longer knows have no group, though they are still in the basket.
+ */
 export function basketGroups(basket: Basket, sales: BuyerSale[]) {
   const groups = sales.flatMap((sale): BasketGroup[] => {
     const lines = sale.items.flatMap((item): BasketLine[] => {
