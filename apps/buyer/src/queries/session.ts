@@ -90,29 +90,65 @@ export const useSession = () => useSessionState();
 /** B01 */
 export const useStartSession = () => useActionMutation("session.start", {}, { mutationFn: () => startSession() });
 
-/** B02 */
+/** The last call to /buyer/me, finished or not. */
+let last: Promise<unknown> = Promise.resolve();
+/** False after a save that failed. Without an answer, the server may still have it. */
+let isKnown = true;
+
+/**
+ * Calls to /buyer/me go one after another. So after two quick saves, or a change of language during one,
+ * an older answer never replaces a newer one. The session's copy is the newest that the server gave.
+ */
+function inTurn(call: () => Promise<BuyerMe>): Promise<BuyerMe> {
+  const answer = last.then(call).then((buyer) => {
+    isKnown = true;
+    // Another request may have found out in the meantime that nobody is signed in.
+    if (useSessionState.getState().status === "signed-in") useSessionState.setState({ status: "signed-in", buyer });
+    return buyer;
+  });
+  last = answer.catch(() => {});
+  return answer;
+}
+
+/** Leaving a field without changing it sends nothing. */
+const saveBuyer = (input: BuyerMeInput) =>
+  inTurn(async () => {
+    const { buyer } = useSessionState.getState();
+    const fields = Object.keys(input) as (keyof BuyerMeInput)[];
+    if (buyer && isKnown && fields.every((field) => input[field] === buyer[field])) return buyer;
+    isKnown = false;
+    return api.updateMe(input);
+  });
+
+/** B02. The session came with the buyer, so there is something to show at once, also when loading fails. */
 export function useBuyer() {
   const { can } = useAccess();
   const { buyer } = useSession();
   return useQuery({
     queryKey: ["buyer"],
-    queryFn: api.getMe,
-    // The session came with the buyer, so show that at once.
-    placeholderData: buyer ?? undefined,
-    staleTime: Infinity,
+    queryFn: () => inTurn(() => api.getMe()),
+    initialData: buyer ?? undefined,
+    // Ask once, because the session can be hours old. After that only a save changes it, so it never changes
+    // under somebody who is typing.
+    staleTime: ({ state }) => (state.dataUpdateCount === 0 ? 0 : Infinity),
     enabled: can("profile.edit"),
   });
 }
 
-/** B02 */
+/**
+ * B02. Call it when the buyer leaves a field, with only that field, and only when the text is valid.
+ * Nothing changes in useBuyer until the server has saved it, so after an error the old value is still there.
+ * Give each field its own useSaveBuyer(). It shows only the error of its last save.
+ */
 export function useSaveBuyer() {
   const client = useQueryClient();
   return useActionMutation("profile.edit", {}, {
-    mutationFn: (input: BuyerMeInput) => api.updateMe(input),
+    mutationFn: saveBuyer,
     onSuccess: (buyer) => {
       client.setQueryData(["buyer"], buyer);
-      useSessionState.setState({ status: "signed-in", buyer });
     },
+    // The server may have saved it, only without an answer.
+    onError: () => void client.invalidateQueries({ queryKey: ["buyer"] }),
   });
 }
 
