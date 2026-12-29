@@ -190,12 +190,12 @@ async function sendAndCheck(payment: Payment, method: PaymentMethod, send: Send)
   try {
     return await send(payment.key);
   } catch (error) {
+    // The server knows the key with the other method. That is no "no" to this payment, so the key and the earlier try stay.
+    if (isOther && isAboutKey(error)) throw new ApiError(0, "NETWORK", { cause: error });
     const mayHaveWorked = error instanceof ApiError && (error.status === 0 || error.status >= 500);
-    const isKeyRefused = isOther && isAboutKey(error);
-    const result = mayHaveWorked || isKeyRefused ? await findSaved(payment) : null;
-    if (result) return result;
-    // Not a "no" to this payment, so the key and the earlier try stay.
-    throw isKeyRefused ? new ApiError(0, "NETWORK", { cause: error }) : error;
+    const result = mayHaveWorked ? await findSaved(payment) : null;
+    if (!result) throw error;
+    return result;
   }
 }
 
