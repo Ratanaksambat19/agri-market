@@ -13,3 +13,8 @@ it("has the offline bar between the header and the content", () => {
   show(<ScreenLayout title="Title">text</ScreenLayout>);
   expect(document.querySelector("header + aside + main")).not.toBeNull();
 });
+
+it("keeps the tabs in the page, and hides them only with the keyboard", () => {
+  show(<ScreenLayout title="Title" tabs={<nav />}>text</ScreenLayout>);
+  expect(document.querySelector("nav")!.parentElement!.className).toBe("in-data-keyboard:hidden");
+});

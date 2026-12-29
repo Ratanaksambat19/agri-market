@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { OfflineBar } from "./OfflineBar";
 import { BackLink, HeaderBar, HeaderSlot, HeaderTitle } from "./ScreenHeader";
 import { ScreenTransition } from "./ScreenTransition";
+import { watchKeyboard } from "./useKeyboard";
 import { useSwipeBack } from "./useSwipeBack";
 
 type Header =
@@ -34,7 +35,10 @@ type Props = Header & {
   children: ReactNode;
 };
 
-/** One phone screen. Only the middle scrolls: the header, bottom buttons and tabs stay still. */
+/**
+ * One phone screen. Only the middle scrolls: the header, bottom buttons and tabs stay still.
+ * While the keyboard is open the screen fills only the part above it, without tabs. See useKeyboard.ts.
+ */
 export function ScreenLayout({
   title,
   subtitle,
@@ -51,9 +55,15 @@ export function ScreenLayout({
   children,
 }: Props) {
   const swipeBack = useSwipeBack(back, ignoreEdge);
+  useEffect(() => watchKeyboard(), []);
   return (
     <ScreenTransition>
-      <div {...swipeBack} className={`mx-auto flex max-w-[430px] flex-col ${background}`} style={{ height }}>
+      <div
+        {...swipeBack}
+        // The keyboard covers the phone's own bar at the bottom, so that needs no space then.
+        className={`mx-auto flex max-w-[430px] flex-col in-data-keyboard:[--safe-bottom:0px] ${background}`}
+        style={{ height: `min(${height}, var(--visible-height, ${height}))`, marginTop: "var(--visible-top, 0px)" }}
+      >
         <header className="box-content h-(--header) shrink-0 border-b border-line bg-white">
           {header ?? (
             <HeaderBar>
@@ -77,7 +87,7 @@ export function ScreenLayout({
             {bottom}
           </div>
         )}
-        {tabs}
+        {tabs && <div className="in-data-keyboard:hidden">{tabs}</div>}
       </div>
     </ScreenTransition>
   );
