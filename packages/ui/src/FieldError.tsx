@@ -4,9 +4,9 @@ import { AlertIcon } from "./icons";
 /** Link it to its field: the field's aria-describedby is this id. */
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-danger">
+    <p id={id} role="alert" className="mt-1.5 flex items-center gap-1.5 text-sm/normal font-medium text-danger">
       <AlertIcon className="size-4" />
-      {children}
+      <span className="min-w-0 break-words">{children}</span>
     </p>
   );
 }
@@ -22,10 +22,10 @@ export const describedBy = (id: string, error?: string, help?: string) =>
 export function FieldFrame({ id, label, error, help, children }: { id: string; label: string; error?: string; help?: string; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold break-words">{label}</label>
       {children}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-      {help && <p id={`${id}-help`} className="mt-1.5 text-sm leading-5 text-muted">{help}</p>}
+      {help && <p id={`${id}-help`} className="mt-1.5 text-sm/normal break-words text-muted">{help}</p>}
     </div>
   );
 }
