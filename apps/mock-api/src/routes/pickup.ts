@@ -43,10 +43,16 @@ function refusal(state: State, parts: StoredPart[]): Failure {
   return new Failure("ALREADY_PAID", { paidAt: isoTime(last.takenAt), paidBy: last.takenBy });
 }
 
-/** The payment this key already made. A key is for one payment, so it cannot belong to another order. */
-function findPayment(state: State, order: StoredOrder, key: string): StoredPayment | undefined {
+/**
+ * The payment this key already made. A key is for one payment of the same goods, so with another order or other parts
+ * it is a mistake. The old answer would then say "paid" for goods that are not.
+ */
+function findPayment(state: State, order: StoredOrder, key: string, partIds: string[]): StoredPayment | undefined {
   const payment = state.payments.find((one) => one.key === key);
-  if (payment && payment.orderNumber !== order.number) throw new Failure("INVALID_INPUT", { fields: ["Idempotency-Key"] });
+  if (!payment) return undefined;
+  const paid = order.parts.filter(({ paymentId }) => paymentId === payment.id);
+  const isSame = paid.length > 0 && paid.length === partIds.length && paid.every(({ id }) => partIds.includes(id));
+  if (!isSame) throw new Failure("INVALID_INPUT", { fields: ["Idempotency-Key"] });
   return payment;
 }
 
@@ -65,7 +71,7 @@ export function takePayment(
   order: StoredOrder,
   { method, partIds, by, key }: Omit<HandoverInput, "expectedAmount"> & { by: string; key: string },
 ): HandoverResult {
-  const repeated = findPayment(state, order, key);
+  const repeated = findPayment(state, order, key, partIds);
   if (repeated) return paymentResult(repeated);
 
   const parts = findParts(state, order, partIds);
@@ -154,7 +160,7 @@ export const pickup = new Hono<Env>()
     const order = findOrder(state, orderNumber);
     checkPoint(c.var, order, pointId);
     // The same key gives the same answer, so the amount is only checked for a new payment.
-    if (!findPayment(state, order, key)) checkAmount(state, order, partIds, expectedAmount);
+    if (!findPayment(state, order, key, partIds)) checkAmount(state, order, partIds, expectedAmount);
     return c.json(takePayment(state, order, { method, partIds, by: staff.name, key }));
   })
   // A23

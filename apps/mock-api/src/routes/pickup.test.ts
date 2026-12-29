@@ -206,16 +206,27 @@ describe("two phones and the same order", () => {
 });
 
 describe("the same key", () => {
-  it("records one payment and gives the same answer, whatever comes with it", async () => {
+  it("records one payment and gives the same answer, also with another method or amount", async () => {
     const state = await start("day2");
     // Sent twice at the same time, as after a lost connection.
     const [first, second] = await Promise.all([pay({}, "k"), pay({}, "k")]);
     expect(second).toEqual(first);
-    expect(await pay({ method: "KHQR" }, "k")).toEqual(first);
-    goodsArrive(state, "SO-0031", SS);
-    expect(await pay({ partIds: [SECOND], expectedAmount: 15_500 }, "k", chenda)).toEqual(first);
+    expect(await pay({ method: "KHQR", expectedAmount: 1 }, "k", chenda)).toEqual(first);
     expect(paymentsOf(state)).toMatchObject([{ method: "CASH", amount: 6_800, takenBy: "Sophea" }]);
     expect(paidMessages(state)).toHaveLength(1);
+  });
+
+  it("cannot pay for other goods, because the first answer would say they are paid", async () => {
+    const state = await start("day2");
+    await pay({}, "k");
+    goodsArrive(state, "SO-0031", SS);
+    const refused = failure(400, "INVALID_INPUT", { fields: ["Idempotency-Key"] });
+    await expect(pay({ partIds: [SECOND], expectedAmount: 15_500 }, "k")).rejects.toEqual(refused);
+    await expect(pay(both, "k")).rejects.toEqual(refused);
+    expect(paymentsOf(state)).toHaveLength(1);
+    expect((await sophea.getHandover(SS, "0147")).amount).toBe(15_500);
+    // With a new key it works.
+    expect(await outcome(pay({ partIds: [SECOND], expectedAmount: 15_500 }))).toBe("ok");
   });
 
   it("cannot pay for another order", async () => {
