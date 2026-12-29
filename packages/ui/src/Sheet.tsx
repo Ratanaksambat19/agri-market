@@ -36,7 +36,10 @@ interface Props {
   children: ReactNode;
 }
 
-/** A bottom sheet or side drawer. It closes with a swipe down, a tap outside, Escape and the phone's back button. */
+/**
+ * A bottom sheet or side drawer. It closes with a swipe down, a tap outside, Escape and the phone's back button.
+ * Its children exist only while it is open, so they start fresh each time. Keep what must stay in the screen.
+ */
 export function Sheet(props: Props) {
   return <SheetFrame {...props} />;
 }
@@ -55,9 +58,10 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
   const limit = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pressedOutside = useRef(false);
   const titleId = useId();
-  // While it slides away, keep showing what was there, even if the reason for asking is gone.
-  const [last, setLast] = useState({ title, children, footer });
-  if (open && (last.title !== title || last.children !== children || last.footer !== footer)) setLast({ title, children, footer });
+  // While it slides away, keep showing what was there, even if the reason for asking is gone. After that, and before
+  // the first time, nothing: what is drawn also runs, such as a camera.
+  const [last, setLast] = useState<Pick<FrameProps, "title" | "children" | "footer"> | null>(null);
+  if (open && (last?.title !== title || last.children !== children || last.footer !== footer)) setLast({ title, children, footer });
   const shown = open ? { title, children, footer } : last;
 
   /** Every way to close comes here. */
@@ -92,6 +96,7 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
         dialog.close();
         dialog.style.transform = "";
         returnFocus(dialog);
+        setLast(null);
       };
       // Closes after the closing animation, or at once when there is none.
       const running = dialog.getAnimations({ subtree: true }).filter(ends);
@@ -105,7 +110,7 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
   const bottom = "pb-[calc(1.5rem+var(--safe-bottom))]";
   const name = (
     <h2 ref={heading} id={titleId} tabIndex={-1} className="min-w-0 text-[22px] leading-8 font-bold break-words outline-none">
-      {shown.title}
+      {shown?.title}
     </h2>
   );
   return (
@@ -139,7 +144,7 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
         drawer ? "drawer" : "sheet mx-auto mt-auto mb-(--visible-bottom,0px) w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-white"
       }`}
     >
-      {drawer ? (
+      {!shown ? null : drawer ? (
         <div
           className={`ml-auto flex h-full w-[min(80%,320px)] flex-col gap-3 bg-white px-4 pt-[calc(0.5rem+var(--safe-top))] ${scrolls} ${bottom}`}
         >

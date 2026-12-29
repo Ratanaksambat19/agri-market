@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Button } from "./Button";
 import { SheetFrame } from "./Sheet";
 
@@ -16,18 +16,18 @@ interface Props {
 
 /** Asks before something that cannot be undone. */
 export function ConfirmSheet({ open, title, onClose, confirm, cancelLabel, children }: Props) {
-  const buttons = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
 
   // The button belongs to the screen, so its own mark for screen readers tells that it is loading.
-  useEffect(() => {
-    const box = buttons.current;
-    if (!box) return;
+  const watch = useCallback((box: HTMLDivElement) => {
     const look = () => setBusy(box.querySelector("[aria-busy=true]") !== null);
     const observer = new MutationObserver(look);
     observer.observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-busy"] });
     look();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      setBusy(false);
+    };
   }, []);
 
   return (
@@ -37,7 +37,7 @@ export function ConfirmSheet({ open, title, onClose, confirm, cancelLabel, child
       onClose={onClose}
       locked={busy}
       footer={
-        <div ref={buttons} className="flex flex-col gap-2.5">
+        <div ref={watch} className="flex flex-col gap-2.5">
           {confirm}
           <Button variant="secondary" disabled={busy} onClick={onClose}>{cancelLabel}</Button>
         </div>

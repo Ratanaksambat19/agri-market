@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act } from "react";
+import { act, useEffect } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { show, withPage } from "../test/render";
 import { Sheet } from "./Sheet";
@@ -102,4 +102,29 @@ it("takes over the back button of an app like Telegram while it is open", () => 
   expect(onClose).toHaveBeenCalledOnce();
   show(<Sheet open={false} title="Title" onClose={onClose}>text</Sheet>);
   expect(pressed).toHaveLength(0);
+});
+
+it("draws its children only while it is open or closing", async () => {
+  const running = vi.fn();
+  function Camera() {
+    useEffect(() => {
+      running(true);
+      return () => running(false);
+    }, []);
+    return "camera";
+  }
+  const scan = (open: boolean) => show(<Sheet open={open} title="Scan" onClose={() => {}}><Camera /></Sheet>);
+  scan(false);
+  expect(running).not.toHaveBeenCalled();
+  for (let time = 1; time <= 2; time++) {
+    scan(true);
+    expect(running).toHaveBeenLastCalledWith(true);
+    animations({ finished: new Promise((resolve) => setTimeout(resolve, 250)), endTime: 250 });
+    scan(false);
+    await wait(200);
+    expect(document.body.textContent).toBe("Scancamera");
+    await wait(60);
+    expect(running).toHaveBeenLastCalledWith(false);
+    expect(document.body.textContent).toBe("");
+  }
 });
