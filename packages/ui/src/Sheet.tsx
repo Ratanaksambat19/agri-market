@@ -9,21 +9,23 @@ import { useSheetSwipe } from "./useSheetSwipe";
 /** Longer than any closing animation. Then the sheet closes anyway, because while open it blocks the whole app. */
 const CLOSE_LIMIT = 1000;
 
+/** The second tap of a double tap would land on whatever the sheet puts under the finger, such as "Delete". */
+const OPENING = 350;
+
 /** A Spinner or a Skeleton never ends, so nothing may wait for one. */
 const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
 
-/** What had the focus when each sheet opened. */
-const openers = new WeakMap<HTMLDialogElement, HTMLElement>();
+/** What had the focus when each sheet opened, and the sheet it was in. */
+const openers = new WeakMap<HTMLDialogElement, { opener: HTMLElement; below: HTMLDialogElement | null }>();
 
 /** For when the browser finds nothing to focus, such as when a sheet was opened from another one that is gone. */
 function returnFocus(dialog: HTMLDialogElement) {
   // The browser takes the focus out of a closed dialog a little later.
   const isLost = () => document.activeElement === document.body || document.activeElement?.closest("dialog:not([open])");
-  let opener = openers.get(dialog);
-  while (opener && isLost()) {
-    opener.focus({ preventScroll: true });
-    const below: HTMLDialogElement | null = opener.closest("dialog");
-    opener = below ? openers.get(below) : undefined;
+  let from = openers.get(dialog);
+  while (from && isLost()) {
+    from.opener.focus({ preventScroll: true });
+    from = from.below ? openers.get(from.below) : undefined;
   }
 }
 
@@ -56,6 +58,7 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const limit = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const opening = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pressedOutside = useRef(false);
   const titleId = useId();
   // While it slides away, keep showing what was there, even if the reason for asking is gone. After that, and before
@@ -78,14 +81,20 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
     delete dialog.dataset.closing;
     dialog.style.transform = dialog.style.animation = "";
     if (!dialog.open) {
-      if (document.activeElement instanceof HTMLElement) openers.set(dialog, document.activeElement);
+      const opener = document.activeElement;
+      if (opener instanceof HTMLElement) openers.set(dialog, { opener, below: opener.closest("dialog") });
       dialog.showModal();
       // Not the first button or field, which could be "Delete", or open the keyboard.
       heading.current?.focus({ preventScroll: true });
     }
+    // Fingers go through the sheet until then. Keys and screen readers do not need the wait.
+    dialog.dataset.opening = "";
+    opening.current = setTimeout(() => delete dialog.dataset.opening, OPENING);
     const removeSheet = addSheet({ close: () => closeFromBack() });
     return () => {
       removeSheet();
+      clearTimeout(opening.current);
+      delete dialog.dataset.opening;
       dialog.dataset.closing = "";
       // A swipe turned the animations off. The one for closing goes on from where the finger left the sheet.
       dialog.style.animation = "";
@@ -140,7 +149,8 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
       }}
       // The screen behind has its own swipes.
       onTouchStart={(event) => event.stopPropagation()}
-      className={`text-ink backdrop:bg-black/45 data-closing:pointer-events-none ${
+      // Older phones pass nothing on to the backdrop: no variables, so the colour is a plain value, and no "pointer-events".
+      className={`text-ink backdrop:bg-[rgb(0_0_0/0.45)] data-closing:pointer-events-none data-opening:pointer-events-none data-opening:backdrop:pointer-events-none ${
         drawer ? "drawer" : "sheet mx-auto mt-auto mb-(--visible-bottom,0px) w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-white"
       }`}
     >
@@ -163,7 +173,7 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
         </div>
       ) : (
         // While the keyboard is open, useKeyboard says how much of the page can still be seen.
-        <div className="flex max-h-[min(85dvh,var(--visible-height,85dvh))] flex-col">
+        <div className="flex max-h-[min(85dvh,var(--visible-height,100dvh)-var(--safe-top))] flex-col">
           <header className="shrink-0 touch-none px-4 pb-1">
             {/* The grip. It is also the way to close for screen readers. */}
             <button

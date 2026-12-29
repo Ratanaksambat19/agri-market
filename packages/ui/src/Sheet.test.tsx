@@ -128,3 +128,19 @@ it("draws its children only while it is open or closing", async () => {
     expect(document.body.textContent).toBe("");
   }
 });
+
+it("lets fingers through for a moment after it opens, each time", async () => {
+  const letsThrough = () => "opening" in document.querySelector("dialog")!.dataset;
+  sheet(true);
+  await wait(300);
+  expect(letsThrough()).toBe(true);
+  await wait(100);
+  expect(letsThrough()).toBe(false);
+  animations({ finished: never, endTime: 250 });
+  sheet(false);
+  sheet(true);
+  expect(letsThrough()).toBe(true);
+  // A timer from the last time does not end it early.
+  await wait(300);
+  expect(letsThrough()).toBe(true);
+});

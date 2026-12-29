@@ -7,8 +7,11 @@ test.use({ viewport: { width: 360, height: 740 }, language: "km" });
 const sheet = (page: Page) => page.getByRole("dialog");
 const top = async (page: Page) => (await sheet(page).boundingBox())!.y;
 const scrolled = (page: Page) => sheet(page).evaluate((dialog) => Math.max(...[...dialog.querySelectorAll("*")].map((box) => box.scrollTop)));
-const stopped = (page: Page) =>
-  sheet(page).evaluate(async (dialog) => void (await Promise.all(dialog.getAnimations().map(({ finished }) => finished))));
+/** It has stopped moving, and takes taps. */
+const stopped = async (page: Page) => {
+  await expect(sheet(page)).not.toHaveAttribute("data-opening");
+  await sheet(page).evaluate(async (dialog) => void (await Promise.all(dialog.getAnimations().map(({ finished }) => finished))));
+};
 
 async function open(page: Page, component: "Sheet" | "ConfirmSheet", name: string) {
   await page.goto("/dev/ui");
@@ -146,6 +149,38 @@ test("a swipe on a text field does nothing, and one on a checkbox or a button do
   await letGo();
   await expect.poll(() => top(page)).toBe(start);
   await expect(sheet(page)).toHaveCount(1);
+});
+
+test("a long sheet above the keyboard stays below the phone's own bar at the top", async ({ page }) => {
+  await open(page, "Sheet", "Long, scrolls inside");
+  // What useKeyboard and the phone say.
+  await page.evaluate(() => {
+    const { style } = document.documentElement;
+    for (const [name, value] of [["--visible-height", "400px"], ["--visible-bottom", "340px"], ["--safe-top", "50px"]]) style.setProperty(name, value);
+  });
+  expect(await sheet(page).boundingBox()).toMatchObject({ y: 50, height: 350 });
+});
+
+test("a double tap on what opens a sheet presses nothing in the sheet, and does not close it", async ({ page }) => {
+  await open(page, "ConfirmSheet", "Short");
+  const confirm = (await button(page, "លុប").boundingBox())!;
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  const opener = button(page, "Short");
+  // Under the finger there will be the button of the sheet, and then the backdrop.
+  for (const y of [confirm.y + confirm.height / 2, 60]) {
+    await opener.evaluate((one, y) => Object.assign(one.style, { position: "fixed", left: 0, top: `${y - 20}px`, zIndex: 1 }), y);
+    for (let tap = 1; tap <= 4; tap++) {
+      await page.touchscreen.tap(180, y);
+      await page.waitForTimeout(40);
+    }
+    await stopped(page);
+    await expect(sheet(page)).toBeVisible();
+    // Not saving: the button does not spin.
+    await expect(button(page, "លុប")).toBeEnabled();
+    await page.goBack();
+    await expect(sheet(page)).toHaveCount(0);
+  }
 });
 
 test("the back button closes the sheet, and then leaves the screen", async ({ page }) => {
