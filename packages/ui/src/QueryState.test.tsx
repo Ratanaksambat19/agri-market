@@ -7,7 +7,11 @@ import { show, text, withPage } from "../test/render";
 import { QueryState } from "./QueryState";
 
 withPage();
-beforeEach(() => setLocale("en"));
+let client: QueryClient;
+beforeEach(() => {
+  setLocale("en");
+  client = new QueryClient();
+});
 afterEach(() => {
   onlineManager.setOnline(true);
   load.mockReset().mockImplementation(async () => "goods");
@@ -20,14 +24,14 @@ function Screen({ enabled = true }) {
   return <QueryState query={query}>{(data) => data}</QueryState>;
 }
 
-/** Like a screen for one sale. Its list asks again on refresh(). */
-let refresh = () => {};
+/** Like a screen for one sale. */
 function Sale({ number = "1" }) {
   const query = useQuery({ queryKey: ["sale", number], queryFn: load, retry: false });
-  refresh = () => void query.refetch();
   const notFound = { title: "No such sale", text: "", link: { href: "/", label: "Back" } };
   return <QueryState query={query} notFound={notFound}>{(data) => data}</QueryState>;
 }
+/** What refetchInterval does every few seconds. */
+const refresh = () => void client.refetchQueries({ queryKey: ["sale"] });
 /** The next answer waits until the test gives it. */
 function hold() {
   let fail: (error: Error) => void = () => {};
@@ -37,7 +41,7 @@ function hold() {
 }
 const missing = () => Object.assign(new Error(), { code: "NOT_FOUND" });
 
-const open = (screen = <Screen />) => show(<QueryClientProvider client={new QueryClient()}>{screen}</QueryClientProvider>);
+const open = (screen = <Screen />) => show(<QueryClientProvider client={client}>{screen}</QueryClientProvider>);
 /** Lets React Query finish. */
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 const tryAgain = () => document.querySelector<HTMLButtonElement>("[role=alert] button");
@@ -145,7 +149,6 @@ it("does not lock the button when Try again is pressed offline", async () => {
 
 it("starts with the skeleton again for another sale", async () => {
   load.mockRejectedValueOnce(missing());
-  const client = new QueryClient();
   const sale = (number: string) => show(<QueryClientProvider client={client}><Sale number={number} /></QueryClientProvider>);
   sale("1");
   await settle();
