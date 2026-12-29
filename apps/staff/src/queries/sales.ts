@@ -1,12 +1,16 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { DraftInput, SaleDetail } from "@agri/api";
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { ApiError, type DraftInput, type Page, type SaleDetail, type SaleSummary } from "@agri/api";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
 import { keys, LIVE } from "./keys";
 
-// DATA-2 finishes this file: save the returned sale, refresh `sales`, and load the sale again on CHANGED.
-
-/** GET /staff/sales?group=. Call fetchNextPage at the end of the list. `data` holds every page so far. */
+/**
+ * GET /staff/sales?group=. `data` holds the rows of every page so far, so the result fits QueryState,
+ * and its `refetch` fits PullToRefresh. A refresh loads all those pages again, and shows them together.
+ *
+ * At the end of the list: if (hasNextPage && !isFetchingNextPage) void fetchNextPage().
+ * When isFetchNextPageError is true, the rows stay. Show "Try again" below them.
+ */
 export function useSales(group: "active" | "completed") {
   const api = useApi();
   const { can } = useAccess();
@@ -21,6 +25,8 @@ export function useSales(group: "active" | "completed") {
   });
 }
 
+const isDraft = ({ state }: { state: { data?: SaleDetail } }) => state.data?.status === "draft";
+
 /** GET /staff/sales/:number */
 export function useSale(number: string) {
   const api = useApi();
@@ -29,10 +35,12 @@ export function useSale(number: string) {
     queryKey: keys.sale(number),
     queryFn: ({ signal }) => api.getSale(number, { signal }),
     enabled: can("sales.view"),
-    // Not while it is a draft. A new version would come in silently, and saving would then undo
-    // someone else's change instead of giving CHANGED.
-    refetchInterval: ({ state }) => state.data?.status !== "draft" && LIVE,
-    refetchOnWindowFocus: ({ state }) => state.data?.status !== "draft",
+    // None of these while it is a draft. A new version would come in silently, below a form with the old values,
+    // and saving would then undo someone else's change instead of giving CHANGED.
+    refetchInterval: (query) => !isDraft(query) && LIVE,
+    refetchOnMount: (query) => !isDraft(query),
+    refetchOnWindowFocus: (query) => !isDraft(query),
+    refetchOnReconnect: (query) => !isDraft(query),
   });
 }
 
@@ -48,16 +56,42 @@ export function useProvinces() {
   });
 }
 
+/**
+ * What happens after every change, before the screen hears of it. A new status can open another screen,
+ * so show messages from the callbacks of mutate(). Those still come when this screen is about to go.
+ */
+function useAfterChange(number?: string) {
+  const client = useQueryClient();
+  return {
+    onSuccess: (sale: SaleDetail) => {
+      // An answer that is still on its way has the old sale.
+      void client.cancelQueries({ queryKey: keys.sale(sale.number) });
+      client.setQueryData(keys.sale(sale.number), sale);
+    },
+    onError: async (error: Error) => {
+      if (!number || !(error instanceof ApiError) || !["CHANGED", "INVALID_STATUS"].includes(error.code)) return;
+      // The button stays busy until the new version is here, so the next tap cannot send the old one again.
+      await client.refetchQueries({ queryKey: keys.sale(number) });
+    },
+    // Also after an error, because a lost connection does not tell whether the change was made.
+    onSettled: () => void client.invalidateQueries({ queryKey: keys.sales }),
+  };
+}
+
 /** POST /staff/sales */
 export function useCreateDraft() {
   const api = useApi();
-  return useActionMutation("sales.create", {}, { mutationFn: (input: DraftInput) => api.createDraft(input) });
+  return useActionMutation("sales.create", {}, {
+    ...useAfterChange(),
+    mutationFn: (input: DraftInput) => api.createDraft(input),
+  });
 }
 
-/** PATCH /staff/sales/:number, with the version of the sale */
+/** PATCH /staff/sales/:number, with the version of the sale. After CHANGED, `sale` is the new version: fill the form again. */
 export function useSaveDraft(sale: SaleDetail) {
   const api = useApi();
   return useActionMutation("sales.edit", { status: sale.status }, {
+    ...useAfterChange(sale.number),
     mutationFn: (input: DraftInput) => api.updateDraft(sale.number, { ...input, version: sale.version }),
   });
 }
@@ -65,13 +99,30 @@ export function useSaveDraft(sale: SaleDetail) {
 /** DELETE /staff/sales/:number */
 export function useDeleteDraft(sale: SaleDetail) {
   const api = useApi();
-  return useActionMutation("sales.delete", { status: sale.status }, { mutationFn: () => api.deleteDraft(sale.number) });
+  const client = useQueryClient();
+  return useActionMutation("sales.delete", { status: sale.status }, {
+    ...useAfterChange(sale.number),
+    mutationFn: () =>
+      api.deleteDraft(sale.number).catch((error: unknown) => {
+        // Someone else deleted it, or the first try did and its answer got lost. Gone is what the person wants.
+        if (!(error instanceof ApiError && error.code === "NOT_FOUND")) throw error;
+      }),
+    onSuccess: () => {
+      // The screen that shows the draft keeps it until it closes. Opening it again gives NOT_FOUND.
+      client.removeQueries({ queryKey: keys.sale(sale.number) });
+      client.setQueriesData<InfiniteData<Page<SaleSummary>>>({ queryKey: keys.sales }, (list) => list && {
+        ...list,
+        pages: list.pages.map((page) => ({ ...page, items: page.items.filter(({ number }) => number !== sale.number) })),
+      });
+    },
+  });
 }
 
 /** POST /staff/sales/:number/publish, with the version of the sale */
 export function usePublishSale(sale: SaleDetail) {
   const api = useApi();
   return useActionMutation("sales.publish", { status: sale.status }, {
+    ...useAfterChange(sale.number),
     mutationFn: () => api.publishSale(sale.number, { version: sale.version }),
   });
 }
@@ -80,6 +131,7 @@ export function usePublishSale(sale: SaleDetail) {
 export function useSetClosingTime(sale: SaleDetail) {
   const api = useApi();
   return useActionMutation("sales.setClosing", { status: sale.status }, {
+    ...useAfterChange(sale.number),
     mutationFn: (closingTime: string) => api.setClosingTime(sale.number, { closingTime }),
   });
 }
