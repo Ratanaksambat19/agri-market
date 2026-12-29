@@ -119,3 +119,15 @@ it("asks for another photo when the browser cannot read this one", async () => {
   expect(onPick).toHaveBeenCalledOnce();
   expect(text()).toBe("");
 });
+
+it("says that it is busy from the choice until the upload ends, also after a failure", async () => {
+  const events: string[] = [];
+  onPick.mockImplementation(async () => void events.push("upload"));
+  show(<PhotoPicker photoUrl={null} onPick={onPick} onBusy={(busy) => events.push(busy ? "busy" : "ready")} />);
+  await choose();
+  expect(events).toEqual(["busy", "upload", "ready"]);
+
+  events.length = 0;
+  await choose("photo.heic");
+  expect(events).toEqual(["busy", "ready"]);
+});

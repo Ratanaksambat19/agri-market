@@ -63,11 +63,16 @@ interface Props {
   photoUrl: string | null;
   /** Uploads the photo: a JPEG of at most 1,200 px. The old one stays on screen until photoUrl changes. */
   onPick: (file: Blob) => Promise<void>;
+  /**
+   * True from the moment a photo is chosen until onPick has ended, also when that fails. Making a photo smaller
+   * takes a second or two on a weak phone, before onPick is called. A form that is saved then must wait for it.
+   */
+  onBusy?: (busy: boolean) => void;
   disabled?: boolean;
 }
 
 /** Opens the phone's own choice of camera or photos. */
-export function PhotoPicker({ photoUrl, onPick, disabled = false }: Props) {
+export function PhotoPicker({ photoUrl, onPick, onBusy, disabled = false }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   /** The photo that did not upload, for "Try again". "unreadable" needs another photo. */
@@ -76,6 +81,7 @@ export function PhotoPicker({ photoUrl, onPick, disabled = false }: Props) {
   async function send(getPhoto: () => Promise<Blob>) {
     setSending(true);
     setFailed(null);
+    onBusy?.(true);
     let photo: Blob | undefined;
     try {
       photo = await getPhoto();
@@ -84,6 +90,7 @@ export function PhotoPicker({ photoUrl, onPick, disabled = false }: Props) {
       setFailed(photo ?? "unreadable");
     } finally {
       setSending(false);
+      onBusy?.(false);
     }
   }
 
