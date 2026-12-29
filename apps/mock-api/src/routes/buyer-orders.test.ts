@@ -1,6 +1,8 @@
 import { newKey, type PlaceOrderInput } from "@agri/api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { as, load, outcome, request, withMockServer } from "../testing";
+import { getSession } from "../sessions";
+import { findOrder } from "../state";
+import { as, control, load, outcome, request, withMockServer } from "../testing";
 
 // Placing an order (SRS 8.2) through the real API client.
 
@@ -230,8 +232,20 @@ describe("a wrong basket", () => {
     await expect(dara.placeOrder(input, newKey())).rejects.toEqual(refused("INVALID_INPUT", { fields }));
   });
 
-  it.each(["012 345 678", "+855 12 345 678", "12345678"])("this phone number is fine: %s", async (phone) => {
-    expect(await outcome(dara.placeOrder(basket(good, { phone }), newKey()))).toBe("ok");
+  // The only place that shows an order's phone number is the staff app, after a failed message. So this looks at the state.
+  it.each([
+    ["012 345 678", "012345678"],
+    ["+855 12 345 678", "+85512345678"],
+    ["12345678", "12345678"],
+  ])("this phone number is fine, and is saved without spaces: %s", async (phone, saved) => {
+    await control("reset", { scenario: "day1" }, "phone");
+    const answer = await request(
+      "/api/v1/buyer/orders",
+      { method: "POST", headers: { Authorization: "Bearer dara", "Idempotency-Key": "k" }, body: JSON.stringify(basket(good, { phone })) },
+      "phone",
+    );
+    expect(answer.status).toBe(201);
+    expect(findOrder(getSession("phone").state, "0147").phone).toBe(saved);
   });
 });
 

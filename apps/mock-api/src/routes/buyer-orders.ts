@@ -40,9 +40,11 @@ function isBasket(state: State, sales: unknown): sales is Basket {
 /** Names every wrong field at once, so the basket can show them all. */
 function checkInput(state: State, { dropoffPointId, phone, sales }: Partial<PlaceOrderInput>): PlaceOrderInput {
   const point = state.points.find(({ id }) => id === dropoffPointId);
-  const phoneIsRight = typeof phone === "string" && PHONE.test(phone.replace(/\s/g, ""));
+  // Saved without spaces, so staff always call a number that works.
+  const compact = typeof phone === "string" ? phone.replace(/\s/g, "") : "";
+  const phoneIsRight = PHONE.test(compact);
   const basketIsRight = isBasket(state, sales);
-  if (point && phoneIsRight && basketIsRight) return { dropoffPointId: point.id, phone, sales };
+  if (point && phoneIsRight && basketIsRight) return { dropoffPointId: point.id, phone: compact, sales };
   const fields = [!point && "dropoffPointId", !phoneIsRight && "phone", !basketIsRight && "sales"].filter(Boolean);
   throw new Failure("INVALID_INPUT", { fields });
 }
