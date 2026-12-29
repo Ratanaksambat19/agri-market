@@ -34,3 +34,22 @@ test("long text stays inside the screen", async ({ page }) => {
     expect(await main.evaluate((box) => box.scrollWidth - box.clientWidth), name).toBe(0);
   }
 });
+
+test("with text of 200% the number goes below the item, and covers nothing", async ({ page }) => {
+  await page.goto("/dev/ui/CheckRow");
+  const row = page.locator("section").first().locator("label").nth(1).locator("..");
+  const parts = async () => {
+    const [text, end] = [await row.getByText("Morning glory").boundingBox(), await row.locator("> div").boundingBox()];
+    return { text: text!, end: end! };
+  };
+  const before = await parts();
+  expect(before.end.x).toBeGreaterThan(before.text.x + before.text.width);
+
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  const { text, end } = await parts();
+  expect(end.y).toBeGreaterThan(text.y + text.height);
+  // Room for a word of seven letters.
+  expect(text.width).toBeGreaterThan(110);
+  const main = page.getByRole("main");
+  expect(await main.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+});

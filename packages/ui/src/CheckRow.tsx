@@ -1,4 +1,4 @@
-import { itemEnd, ItemText, type ItemRowProps } from "./ItemRow";
+import { itemEnd, itemRow, itemStart, ItemText, type ItemRowProps } from "./ItemRow";
 
 interface Props extends ItemRowProps {
   checked: boolean;
@@ -11,8 +11,8 @@ interface Props extends ItemRowProps {
  */
 export function CheckRow({ checked, onChange, end, ...item }: Props) {
   return (
-    <div className="flex items-center gap-3">
-      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+    <div className={itemRow}>
+      <label className={`flex min-h-11 cursor-pointer items-center gap-3 ${itemStart}`}>
         <input
           type="checkbox"
           checked={checked}
