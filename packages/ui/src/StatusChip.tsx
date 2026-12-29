@@ -1,9 +1,22 @@
-import type { DeliveryStatus, OrderStatus, PartStatus, ShownStatus } from "@agri/api";
+import type { DeliveryStatus, OrderStatus, PartStatus, SaleStatus, ShownStatus } from "@agri/api";
 import { t } from "@agri/shared";
 import { Chip, type Tone } from "./Chip";
 
-// The only place that gives a status a colour. TypeScript reports a status without one.
-const tones = {
+/** Every status that the API can send. */
+interface Statuses {
+  sale: SaleStatus | ShownStatus;
+  delivery: DeliveryStatus;
+  /** An order, and the part of it from one sale. */
+  order: OrderStatus | PartStatus;
+}
+type Kind = keyof Statuses;
+export type StatusTones = { [K in Kind]: Record<Statuses[K], Tone> };
+
+/**
+ * The only place that gives a status a colour. TypeScript reports a new one that is missing here.
+ * "ready": someone can act now. "waiting": nothing to do until something arrives. "info": in between. "neutral": not started, or over.
+ */
+export const statusTones: StatusTones = {
   sale: {
     draft: "neutral",
     open: "ready",
@@ -31,13 +44,16 @@ const tones = {
     not_collected: "neutral",
     past: "neutral",
   },
-} satisfies {
-  sale: Record<ShownStatus, Tone>;
-  delivery: Record<DeliveryStatus, Tone>;
-  order: Record<OrderStatus | PartStatus, Tone>;
 };
 
-export function StatusChip({ kind, status }: { kind: keyof typeof tones; status: string }) {
-  const tone = (tones[kind] as Partial<Record<string, Tone>>)[status] ?? "neutral";
-  return <Chip tone={tone}>{t(`status.${kind}.${status}` as "status.sale.open")}</Chip>;
+type TextKey = { [K in Kind]: `status.${K}.${Statuses[K]}` }[Kind];
+/** `t` does not accept this while one of them has no text in the shared language files. */
+const text = (key: TextKey) => t(key);
+
+/** The name of a status always stands in the chip, so nothing depends on its colour alone. */
+export function StatusChip({ kind, status }: { kind: Kind; status: string }) {
+  const tones: Partial<Record<string, Tone>> = statusTones[kind];
+  // An app from before a new status shows it as the server wrote it.
+  if (!Object.hasOwn(tones, status)) return <Chip tone="neutral">{status}</Chip>;
+  return <Chip tone={tones[status]!}>{text(`status.${kind}.${status}` as TextKey)}</Chip>;
 }

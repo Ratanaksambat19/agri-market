@@ -1,11 +1,7 @@
-import { StatusChip } from "../src";
+import { Card, StatusChip } from "../src";
+import { statusTones } from "../src/StatusChip";
 import { Example } from "./Example";
-
-const statuses = {
-  sale: ["draft", "open", "closed", "packing", "on_the_way", "arrived", "ready_for_pickup", "completed"],
-  delivery: ["waiting_goods", "packing", "on_the_way", "arrived", "ready_for_pickup", "finished", "skipped"],
-  order: ["ordered", "partly_ready", "ready_for_pickup", "paid", "not_collected", "past"],
-} as const;
+import { LONG_KHMER } from "./samples";
 
 export function StatusChipGallery() {
   return (
@@ -13,10 +9,19 @@ export function StatusChipGallery() {
       {(["sale", "delivery", "order"] as const).map((kind) => (
         <Example key={kind} name={kind}>
           <div className="flex flex-wrap gap-2">
-            {statuses[kind].map((status) => <StatusChip key={status} kind={kind} status={status} />)}
+            {Object.keys(statusTones[kind]).map((status) => <StatusChip key={status} kind={kind} status={status} />)}
           </div>
         </Example>
       ))}
+      <Example name="next to a long name">
+        <Card>
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 font-semibold break-words">{LONG_KHMER}</p>
+            <StatusChip kind="order" status="past" />
+          </div>
+        </Card>
+      </Example>
+      <Example name="a status this app does not know yet"><div><StatusChip kind="sale" status="on_hold" /></div></Example>
     </>
   );
 }
