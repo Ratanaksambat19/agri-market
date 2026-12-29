@@ -186,26 +186,38 @@ test.describe("a Khmer title", () => {
     await page.goto("/orders");
     // Letters that hang far below the line, with signs above it.
     const hard = "កន្ត្រក ខ្ញុំ ជញ្ជូន ស្ត្រី";
-    const cutsNothing = async (box: Locator, texts: Locator) => {
+    const cutsNothing = async (texts: Locator) => {
       // Not the locator again: the text it looks for is about to change.
       const lines = await texts.elementHandles();
       for (const line of lines) await line.evaluate((one, text) => (one.textContent = text), hard);
-      const shown = await box.screenshot({ animations: "disabled" });
+      // Each line, and the 6 px below it. More than that has borders, which are not always drawn the same.
+      const pictures = async () => {
+        const all: Buffer[] = [];
+        for (const line of lines) {
+          const { x, y, width } = (await line.boundingBox())!;
+          const height = 6 + (await line.evaluate((one) => parseFloat(getComputedStyle(one as HTMLElement).lineHeight)));
+          all.push(await page.screenshot({ clip: { x, y, width, height } }));
+        }
+        return Buffer.concat(all);
+      };
+      const shown = await pictures();
       for (const line of lines) await line.evaluate((one) => ((one as HTMLElement).style.overflow = "visible"));
-      return shown.equals(await box.screenshot({ animations: "disabled" }));
+      return shown.equals(await pictures());
     };
     const header = page.locator("header").filter({ visible: true });
     await expect(header.getByRole("heading", { level: 1 })).toBeVisible();
     const lines = header.locator("h1, p > span:first-child");
     await expect(lines).toHaveCount(2);
-    expect(await cutsNothing(header, lines)).toBe(true);
+    expect(await cutsNothing(lines)).toBe(true);
     expect((await header.boundingBox())?.height).toBe(61);
 
     await button(page, "ម៉ឺនុយ").click();
-    const link = page.getByRole("dialog").getByRole("link");
-    const name = link.getByText("Dara", { exact: true });
+    const menu = page.getByRole("dialog");
+    const name = menu.getByRole("link").getByText("Dara", { exact: true });
     await expect(name).toBeVisible();
-    expect(await cutsNothing(link, name)).toBe(true);
+    // Two pictures are only the same when the menu has stopped sliding.
+    await menu.evaluate((one) => Promise.all(one.getAnimations({ subtree: true }).map(({ finished }) => finished)));
+    expect(await cutsNothing(name)).toBe(true);
   });
 });
 
