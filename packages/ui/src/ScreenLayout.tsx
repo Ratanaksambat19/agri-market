@@ -22,6 +22,11 @@ type Header =
 type Props = Header & {
   /** Where the back button and a swipe to the right go. Leave out for neither. */
   back?: string;
+  /**
+   * The back button of the header and the swipe call it first, and stay on the screen when it returns false,
+   * such as to ask about unsaved changes. For the phone's own back button, use useBackGuard as well.
+   */
+  onBack?: () => boolean;
   /** False where the edge of the screen is free for our own swipe. See useSwipeBack. */
   ignoreEdge?: boolean;
   background?: "bg-page" | "bg-chat";
@@ -46,6 +51,7 @@ export function ScreenLayout({
   end,
   header,
   back,
+  onBack,
   ignoreEdge,
   background = "bg-page",
   height = "100dvh",
@@ -54,7 +60,7 @@ export function ScreenLayout({
   tabs,
   children,
 }: Props) {
-  const swipeBack = useSwipeBack(back, ignoreEdge);
+  const swipeBack = useSwipeBack(back, ignoreEdge, onBack);
   useEffect(() => watchKeyboard(), []);
   return (
     <ScreenTransition>
@@ -67,7 +73,7 @@ export function ScreenLayout({
         <header className="box-content h-(--header) shrink-0 border-b border-line bg-white">
           {header ?? (
             <HeaderBar>
-              <HeaderSlot>{back && <BackLink href={back} icon={backIcon} />}</HeaderSlot>
+              <HeaderSlot>{back && <BackLink href={back} icon={backIcon} onBack={onBack} />}</HeaderSlot>
               <HeaderTitle title={title ?? ""} subtitle={subtitle} />
               <HeaderSlot>{end}</HeaderSlot>
             </HeaderBar>

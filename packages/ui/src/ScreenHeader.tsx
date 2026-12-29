@@ -44,9 +44,25 @@ export function HeaderTitle({ title, subtitle, centered = true, className = "", 
   );
 }
 
-export function BackLink({ href, icon = "back" }: { href: string; icon?: "back" | "close" }) {
+interface BackLinkProps {
+  href: string;
+  icon?: "back" | "close";
+  /** See ScreenLayout. */
+  onBack?: () => boolean;
+}
+
+export function BackLink({ href, icon = "back", onBack }: BackLinkProps) {
   return (
-    <Link href={href} {...GO_BACK} aria-label={icon === "back" ? t("common.back") : t("common.close")} className={headerButton}>
+    <Link
+      href={href}
+      {...GO_BACK}
+      // Next.js does not open a link whose click was stopped.
+      onClick={(event) => {
+        if (onBack?.() === false) event.preventDefault();
+      }}
+      aria-label={icon === "back" ? t("common.back") : t("common.close")}
+      className={headerButton}
+    >
       {icon === "back" ? <BackIcon /> : <CloseIcon />}
     </Link>
   );
