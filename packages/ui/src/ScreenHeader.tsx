@@ -33,7 +33,8 @@ export const oneLine = "truncate pb-1.5 -mb-1.5";
 export function HeaderTitle({ title, subtitle, centered = true, className = "", ...props }: HeaderTitleProps) {
   return (
     <div {...props} className={`min-w-0 flex-1 ${centered ? "text-center" : ""} ${className}`}>
-      <h1 className={`min-h-7.5 text-[17px] leading-6 font-semibold ${oneLine}`}>{title}</h1>
+      {/* "relative" draws it over the line below, so nothing there covers the lowest letters. */}
+      <h1 className={`relative min-h-7.5 text-[17px] leading-6 font-semibold ${oneLine}`}>{title}</h1>
       {subtitle && (
         <p className={`flex items-center gap-1.5 text-[13px] leading-5 text-muted ${centered ? "justify-center" : ""}`}>
           {typeof subtitle === "string" ? <span className={oneLine}>{subtitle}</span> : subtitle}
