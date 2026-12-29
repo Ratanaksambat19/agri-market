@@ -186,10 +186,12 @@ test.describe("a Khmer title", () => {
     await page.goto("/orders");
     // Letters that hang far below the line, with signs above it.
     const hard = "កន្ត្រក ខ្ញុំ ជញ្ជូន ស្ត្រី";
-    const cutsNothing = async (box: Locator, lines: Locator) => {
-      for (const line of await lines.all()) await line.evaluate((one, text) => (one.textContent = text), hard);
+    const cutsNothing = async (box: Locator, texts: Locator) => {
+      // Not the locator again: the text it looks for is about to change.
+      const lines = await texts.elementHandles();
+      for (const line of lines) await line.evaluate((one, text) => (one.textContent = text), hard);
       const shown = await box.screenshot({ animations: "disabled" });
-      for (const line of await lines.all()) await line.evaluate((one) => (one.style.overflow = "visible"));
+      for (const line of lines) await line.evaluate((one) => ((one as HTMLElement).style.overflow = "visible"));
       return shown.equals(await box.screenshot({ animations: "disabled" }));
     };
     const header = page.locator("header").filter({ visible: true });
@@ -201,8 +203,8 @@ test.describe("a Khmer title", () => {
 
     await button(page, "ម៉ឺនុយ").click();
     const link = page.getByRole("dialog").getByRole("link");
-    const name = link.locator("span > span").last();
-    await expect(name).toHaveText("Dara");
+    const name = link.getByText("Dara", { exact: true });
+    await expect(name).toBeVisible();
     expect(await cutsNothing(link, name)).toBe(true);
   });
 });
