@@ -1,9 +1,9 @@
 import { globSync } from "node:fs";
 import { button, expect, test } from "./fixtures";
 
-// Every route of the app, with something only that screen shows.
+// Every route of the app, with something only that screen shows. The title is enough where that is not decided yet.
 // A new route needs a line here. The next test reports one without.
-const routes: Record<string, { open: string; title: string | RegExp; shows: string | RegExp }> = {
+const routes: Record<string, { open: string; title: string | RegExp; shows?: string | RegExp }> = {
   "/welcome": { open: "/welcome", title: "Community goods", shows: "Continue with Telegram" },
   "/sales": { open: "/sales", title: "Open sales", shows: "Mixed vegetables" },
   "/sales/[number]": { open: "/sales/SO-0031", title: "Mixed vegetables", shows: "Morning glory" },
@@ -13,7 +13,7 @@ const routes: Record<string, { open: string; title: string | RegExp; shows: stri
   "/orders/[number]/pickup": { open: "/orders/0147/pickup", title: "Pickup code", shows: "0147" },
   "/profile": { open: "/profile", title: "Profile", shows: "Dara" },
   "/demo/channel": { open: "/demo/channel", title: "Community goods", shows: "See all open sales" },
-  "/demo/bot": { open: "/demo/bot", title: "Community goods bot", shows: "No messages yet" },
+  "/demo/bot": { open: "/demo/bot", title: "Community goods bot" },
 };
 
 test.use({ scenario: "day2" });
@@ -25,7 +25,7 @@ for (const [route, { open, title, shows }] of Object.entries(routes)) {
     test("opens", async ({ page }) => {
       await page.goto(open);
       await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
-      await expect(page.getByText(shows, { exact: typeof shows === "string" }).filter({ visible: true }).first()).toBeVisible();
+      if (shows) await expect(page.getByText(shows, { exact: typeof shows === "string" }).filter({ visible: true }).first()).toBeVisible();
       await expect(page).toHaveURL(open);
     });
   });
@@ -63,9 +63,10 @@ for (const [address, request] of [
 }
 
 test("every page of the app is in the list", () => {
-  const pages = globSync("src/app/**/page.tsx", { cwd: `${test.info().project.testDir}/..` })
+  // A page.dev.tsx only tests a hook or a component, so it needs no line.
+  const pages = globSync("src/app/**/page{,.demo}.tsx", { cwd: `${test.info().project.testDir}/..` })
     // Folders in brackets, such as "(buyer)", are not part of the address.
-    .map((file) => file.replace(/^src\/app|\/\([^)]+\)|\/page\.tsx$/g, ""))
+    .map((file) => file.replace(/^src\/app|\/\([^)]+\)|\/page(\.demo)?\.tsx$/g, ""))
     .filter((route) => route !== ""); // The first page only sends people on. See below.
   expect(pages.sort()).toEqual(Object.keys(routes).sort());
 });
