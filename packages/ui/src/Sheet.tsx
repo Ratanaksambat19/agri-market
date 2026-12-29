@@ -40,6 +40,7 @@ interface Props {
 
 /**
  * A bottom sheet or side drawer. It closes with a swipe down, a tap outside, Escape and the phone's back button.
+ * router.back() while it is open closes only the sheet.
  * Its children exist only while it is open, so they start fresh each time. Keep what must stay in the screen.
  */
 export function Sheet(props: Props) {
@@ -72,6 +73,9 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
     if (open && !locked) onClose();
   };
   const closeFromBack = useEffectEvent(close);
+  const leave = useEffectEvent(() => {
+    if (open) onClose();
+  });
   useSheetSwipe(ref, { enabled: open && !drawer, isLocked: () => locked, onAway: close });
 
   useEffect(() => {
@@ -90,7 +94,7 @@ export function SheetFrame({ open, title, onClose, drawer = false, children, foo
     // Fingers go through the sheet until then. Keys and screen readers do not need the wait.
     dialog.dataset.opening = "";
     opening.current = setTimeout(() => delete dialog.dataset.opening, OPENING);
-    const removeSheet = addSheet({ close: () => closeFromBack() });
+    const removeSheet = addSheet({ close: () => closeFromBack(), leave: () => leave() });
     return () => {
       removeSheet();
       clearTimeout(opening.current);

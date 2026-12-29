@@ -19,7 +19,7 @@ async function open(page: Page, component: "Sheet" | "ConfirmSheet", name: strin
   await expect(title(page)).toHaveText(component);
   // A screen that slides in takes no taps.
   await page.waitForTimeout(400);
-  await button(page, name).click();
+  await page.getByRole("button", { name, exact: true }).click();
   await expect(sheet(page)).toBeVisible();
   await stopped(page);
 }
@@ -255,6 +255,7 @@ test("nothing closes a confirm sheet while it is saving", async ({ page }) => {
 for (const [name, before] of [
   ["Then closes and opens a page", "ConfirmSheet"],
   ["Then opens a page", "ConfirmSheet"],
+  ["Then opens a page, and forgets to stop saving", "ConfirmSheet"],
   ["Then replaces this page", "@agri/ui"],
 ]) {
   test(`${name}, and going back finds the right one`, async ({ page }) => {

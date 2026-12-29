@@ -14,7 +14,12 @@ const LEAVE_TIME = 100;
 export interface OpenSheet {
   /** Asks the sheet to close. It may stay open, such as while it is saving. */
   close: () => void;
-  /** Its screen was left. Then it closes too, or it would be open when the person comes back. */
+  /**
+   * Its screen was left. It closes even while it is saving, or it would still be open when the person comes back,
+   * and nothing could close it.
+   */
+  leave: () => void;
+  /** Set until the screen has let go of it. */
   left?: boolean;
 }
 
@@ -22,6 +27,9 @@ export interface OpenSheet {
 const sheets: OpenSheet[] = [];
 /** The address all entries of open sheets have. */
 let address = "";
+/** How many there are, and how many of them the back button has just passed. */
+let entries = 0;
+let returnTo = 0;
 
 type Change = [data: unknown, unused: string, url?: string | URL | null];
 interface Trip {
@@ -63,13 +71,17 @@ function arrive(moved: boolean) {
   settle();
 }
 
-/** Makes the history fit the open sheets. `returns`: the entries that are missing are still there, one step forward. */
-function settle(returns = false) {
+/** Makes the history fit the open sheets. */
+function settle() {
   if (!started || trip) return;
   const steps = sheets.length - depth();
-  if (steps < 0 || (steps > 0 && returns)) return go(steps);
+  // Rather an old entry than a new one: Chrome skips a page that adds entries without a tap.
+  const known = Math.min(steps, returnTo - depth());
+  returnTo = 0;
+  if (steps < 0 || known > 0) return go(steps < 0 ? steps : known);
   for (let step = 0; step < steps; step++) push(marked(window.history.state, depth() + 1), "");
   address = window.location.href;
+  entries = depth();
 }
 
 /** The app opens another screen while a sheet, or only its entry, is on top. */
@@ -84,16 +96,16 @@ function onPopState(event: PopStateEvent) {
     event.stopImmediatePropagation();
     return arrive(true);
   }
-  const left = sheets.slice(depth());
-  if (left.length > 0) {
-    if (window.location.href === address) event.stopImmediatePropagation();
-    left.reverse().forEach((sheet) => sheet.close());
-    // React has closed them by then, except those that stay open.
-    setTimeout(settle, 0, true);
-  } else {
-    // Perhaps an entry without its sheet, such as after going forward.
-    settle();
-  }
+  // Perhaps an entry without its sheet, such as after going forward.
+  if (sheets.length <= depth()) return settle();
+  if (window.location.href !== address) return leave();
+  event.stopImmediatePropagation();
+  // The entries that this step left behind are still there, one or more steps forward.
+  returnTo = entries;
+  // One step closes one sheet, also when the browser skipped an entry.
+  sheets.at(-1)!.close();
+  // React has closed it by then, except when it stays open.
+  setTimeout(settle);
 }
 
 /**
@@ -140,7 +152,7 @@ export function addSheet(sheet: OpenSheet) {
   const hideButton = showBackButton(() => sheets.at(-1)?.close());
   return () => {
     sheets.splice(sheets.indexOf(sheet), 1);
-    if (sheet.left) queueMicrotask(sheet.close);
+    if (sheet.left) queueMicrotask(sheet.leave);
     queueMicrotask(settle);
     hideButton();
   };

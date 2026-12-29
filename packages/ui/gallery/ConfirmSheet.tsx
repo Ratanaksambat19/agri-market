@@ -9,12 +9,13 @@ import { LONG_KHMER, wait } from "./samples";
 const NEXT = "/dev/ui/Card";
 
 /** What a screen does when the server has answered. */
-type After = "close" | "close and open" | "open" | "replace";
+type After = "close" | "close and open" | "open" | "replace" | "still saving, open";
 const examples: { name: string; text: string; after: After }[] = [
   { name: "Short", text: "មិនអាចយកមកវិញបានទេ។", after: "close" },
   { name: "Long text, the buttons stay", text: `${LONG_KHMER} `.repeat(12), after: "close" },
   { name: "Then closes and opens a page", text: LONG_KHMER, after: "close and open" },
   { name: "Then opens a page", text: LONG_KHMER, after: "open" },
+  { name: "Then opens a page, and forgets to stop saving", text: LONG_KHMER, after: "still saving, open" },
   { name: "Then replaces this page", text: LONG_KHMER, after: "replace" },
 ];
 
@@ -27,7 +28,7 @@ export function ConfirmSheetGallery() {
   async function save() {
     setSaving(true);
     await wait(1500);
-    setSaving(false);
+    if (!after.startsWith("still")) setSaving(false);
     if (after.startsWith("close")) setOpen(false);
     if (after.endsWith("open")) router.push(NEXT);
     if (after === "replace") router.replace(NEXT);
