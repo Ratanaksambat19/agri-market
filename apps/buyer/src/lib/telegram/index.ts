@@ -8,7 +8,7 @@ interface WebApp {
   /** Signed by Telegram. Only the server can check it. */
   initData: string;
   /** Not checked by anyone. */
-  initDataUnsafe: { start_param?: string };
+  initDataUnsafe: { start_param?: string; user?: { photo_url?: string } };
   isVersionAtLeast(version: string): boolean;
   ready(): void;
   expand(): void;
@@ -63,6 +63,9 @@ function run(version: string, action: (app: WebApp) => void): void {
 }
 
 export const isTelegram = () => webApp() !== null;
+
+/** The buyer's own photo, only to show it on their own screen. Null when there is none, or when they hide it. */
+export const getPhotoUrl = (): string | null => webApp()?.initDataUnsafe?.user?.photo_url ?? null;
 
 export function startTelegram(): void {
   run("6.0", (app) => app.expand());

@@ -154,7 +154,7 @@ export function useSaveBuyer() {
 
 export const pointsQuery = queryOptions({
   queryKey: ["dropoff-points"],
-  queryFn: api.getDropoffPoints,
+  queryFn: async ({ signal }) => (await api.getDropoffPoints({ signal })).points,
   staleTime: Infinity,
 });
 

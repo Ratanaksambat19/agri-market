@@ -17,7 +17,7 @@ const KEYS = "agri-order-keys";
 
 const item = (id: string, name: string, pricePerKg: number) => ({ id, name, pricePerKg, photoUrl: null, offeredKg: 99, leftKg: 99 });
 const sale = (number: string, ...items: BuyerSale["items"]): BuyerSale =>
-  ({ number, name: number, province: "", closesAt: "2026-12-28T08:00:00Z", pickupDate: "2026-12-29", isOpen: true, items });
+  ({ number, name: number, province: "", sellingDate: "2026-12-28", pickupDate: "2026-12-29", closesAt: "2026-12-28T08:00:00Z", isOpen: true, items });
 const SALES = [
   sale("SO-0031", item("si_1", "Morning glory", 3000), item("si_2", "Long beans", 4500)),
   sale("SO-0032", item("si_7", "Cucumber", 2600), item("si_8", "Pumpkin", 2100)),
@@ -49,13 +49,13 @@ const serverTime = () => Date.now(); // eslint-disable-line no-restricted-proper
 
 function toOrder({ number, input, at }: Made): BuyerOrder {
   return {
-    number, status: "ordered", dropoffPoint: { id: input.dropoffPointId, name: "", address: "", hours: "", mapUrl: "" },
-    placedAt: new Date(at).toISOString(), totalKg: 0, totalAmount: 0, readyKg: 0, readyAmount: 0,
+    number, status: "ordered", dropoffPoint: { id: input.dropoffPointId, name: "", address: "", hours: "", mapUrl: null },
+    phone: input.phone.replace(/^0/, "+855").replace(/ /g, ""), placedAt: new Date(at).toISOString(), totalKg: 0, totalAmount: 0, readyKg: 0, readyAmount: 0,
     parts: input.sales.map(({ saleNumber, items }) => ({
-      saleNumber, saleName: "", pickupDate: "2026-12-29", status: "ordered", amount: 0, kg: 0, readyAt: null, paidAt: null, method: null,
+      saleNumber, saleName: "", pickupDate: "2026-12-29", status: "ordered", amount: 0, totalKg: 0, readyAt: null, paidAt: null, paymentMethod: null,
       lines: items.map(({ saleItemId, kg }) => {
         const { name, pricePerKg } = SALES.flatMap(({ items }) => items).find(({ id }) => id === saleItemId)!;
-        return { name, photoUrl: null, kg, amount: kg * pricePerKg };
+        return { saleItemId, name, photoUrl: null, kg, pricePerKg, amount: kg * pricePerKg };
       }),
     })),
   };
@@ -67,11 +67,11 @@ function answer(call: string, init: RequestInit): Response {
   const body = init.body ? JSON.parse(String(init.body)) : undefined;
   if (call === "POST /session") {
     const name = body.initData.replace("mock:", "");
-    return Response.json({ token: name, expiresAt: "2026-12-29T08:00:00Z", buyer: { name, username: null, photoUrl: null, phone: null, defaultPointId: null, locale: "km", canMessage: true } });
+    return Response.json({ token: name, expiresAt: "2026-12-29T08:00:00Z", buyer: { name, username: null, phone: null, defaultPointId: null, locale: "km", canMessage: true } });
   }
-  if (call === "GET /sales") return Response.json(SALES);
+  if (call === "GET /sales") return Response.json({ sales: SALES });
   if (call.startsWith("GET /sales/")) return Response.json(SALES.find(({ number }) => call.endsWith(number)));
-  if (call === "GET /orders") return Response.json(made.filter((one) => one.buyer === buyer).map(toOrder).reverse());
+  if (call === "GET /orders") return Response.json({ orders: made.filter((one) => one.buyer === buyer).map(toOrder).reverse(), nextCursor: null });
   const key = headers.get("Idempotency-Key")!;
   let one = made.find((one) => one.buyer === buyer && one.key === key);
   if (!one) {
@@ -326,28 +326,20 @@ describe("one key, until the buyer has seen the order", () => {
     let late = () => {};
     network = (reach) => { late = () => void reach(); return new Response("", { status: 504 }); };
     await press();
-    // As many kg, so only the names of the goods tell which one it was.
+    // As many kg, so only the goods tell which one it was.
     network = once((reach) => { late(); return reach(); });
     await press(order({ si_2: 2, si_8: 1 }));
     expect(text()).toBe("0201 earlier goods");
     expect(made).toHaveLength(1);
   });
 
-  it("says that goods or a phone number are perhaps different when it cannot find out", async () => {
+  it("needs nothing but the order to say what is in it", async () => {
     network = down;
     await press();
     network = good;
-    others = () => failure(500, "UNKNOWN"); // The names of the goods.
-    await press(order({ si_2: 2, si_8: 1 }));
-    expect(text()).toBe("0201 goods");
-
-    leaveAndComeBack();
-    network = down;
-    await press();
-    network = good;
-    await press({ ...basket, phone: "099 999 999" });
-    // An order does not say its phone number.
-    expect(text()).toBe("0202 phone");
+    others = () => failure(500, "UNKNOWN");
+    await press({ ...order({ si_2: 2, si_8: 1 }), phone: "099 999 999" });
+    expect(text()).toBe("0201");
   });
 
   it("a refused phone number is not one of the possible ones", async () => {
@@ -400,7 +392,7 @@ describe("on the phone", () => {
   it("a key that another tab has started is not taken away", async () => {
     await press();
     // The other tab saw this order too, left its form and sent the next one.
-    const next = { dara: { key: "next", sent: [{ input: basket, at: serverTime() }] } };
+    const next = { dara: { key: "next", sent: [serverTime()] } };
     localStorage.setItem(KEYS, JSON.stringify(next));
     open(h(Elsewhere));
     expect(JSON.parse(localStorage.getItem(KEYS)!)).toEqual(next);
@@ -426,14 +418,14 @@ describe("on the phone", () => {
 });
 
 it("puts the order in the cache, and refreshes orders and sales, also after an error", async () => {
-  const load = () => Promise.all([client.fetchQuery(ordersQuery), client.fetchQuery(openSalesQuery)]);
+  const load = () => Promise.all([client.fetchInfiniteQuery(ordersQuery), client.fetchQuery(openSalesQuery)]);
   const areOld = () => [["orders"], ["sales"]].map((key) => client.getQueryState(key)?.isInvalidated);
   await press();
   leaveAndComeBack();
   await load();
   await press();
   expect(client.getQueryData(["orders", "0202"])).toMatchObject({ number: "0202" });
-  expect(client.getQueryData(ordersQuery.queryKey)?.map(({ number }) => number)).toEqual(["0202", "0201"]);
+  expect(client.getQueryData(ordersQuery.queryKey)?.pages.flatMap(({ orders }) => orders).map(({ number }) => number)).toEqual(["0202", "0201"]);
   expect(areOld()).toEqual([true, true]);
 
   leaveAndComeBack();
@@ -496,7 +488,7 @@ it("what the buyer was told is what the server has, whatever happens", { timeout
         right(real.buyer === buyer, "an order of another buyer");
         right(said("goods") === (JSON.stringify(real.input.sales) !== JSON.stringify(input.sales)), "goods");
         right(said("point") === (real.input.dropoffPointId !== input.dropoffPointId), "point");
-        right(said("phone") || real.input.phone === input.phone, "phone");
+        right(said("phone") === (real.input.phone !== input.phone), "phone");
         right(!result.placedEarlier || !isThis, "not placed earlier");
         // The phone's clock can be behind by as long as an answer took.
         right(result.placedEarlier || isThis || (real.at > at - 12 * SECOND && !said("goods") && !said("point")), "placed earlier");

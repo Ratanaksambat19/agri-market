@@ -19,7 +19,7 @@ export function usePreload(signedIn: boolean): void {
   useEffect(() => {
     if (!signedIn) return;
     void client.prefetchQuery({ ...openSalesQuery, staleTime: LIVE });
-    void client.prefetchQuery({ ...ordersQuery, staleTime: LIVE });
+    void client.prefetchInfiniteQuery({ ...ordersQuery, staleTime: LIVE });
     void client.prefetchQuery(pointsQuery);
   }, [client, signedIn]);
 }

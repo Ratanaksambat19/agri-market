@@ -9,7 +9,7 @@ import { LIVE } from "./live";
 import { openSalesQuery, useOpenSales, useSale, useSalesByNumber } from "./sales";
 
 const sale = (number: string, leftKg: number, isOpen = true): BuyerSale => ({
-  number, name: number, province: "Kampong Thom", closesAt: "2026-12-28T08:00:00Z", pickupDate: "2026-12-29", isOpen,
+  number, name: number, province: "Kampong Thom", sellingDate: "2026-12-28", pickupDate: "2026-12-29", closesAt: "2026-12-28T08:00:00Z", isOpen,
   items: [{ id: `item-${number}`, name: "Cucumber", photoUrl: null, pricePerKg: 2500, offeredKg: 50, leftKg }],
 });
 
@@ -25,7 +25,7 @@ let release: () => void;
 async function server(url: string, { signal }: RequestInit): Promise<Response> {
   const path = url.replace("/api/v1/buyer/", "");
   calls.push(path);
-  const found = path === "sales" ? sales.filter(({ isOpen }) => isOpen) : sales.find(({ number }) => path === `sales/${number}`);
+  const found = path === "sales" ? { sales: sales.filter(({ isOpen }) => isOpen) } : sales.find(({ number }) => path === `sales/${number}`);
   const status = refuse[path] ?? (found ? 200 : 404);
   await waiting;
   signal?.throwIfAborted();
