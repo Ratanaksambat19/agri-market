@@ -3,6 +3,7 @@ import { ApiError, type DraftChange, type DraftInput, type SaleDetail, type Sale
 import { formatTime } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
+import { forgetNewSale } from "@/lib/newSale";
 import { keys, LIVE } from "./keys";
 
 /**
@@ -151,14 +152,20 @@ async function requireSameVersion(api: StaffApi, sale: SaleDetail): Promise<void
 }
 
 /**
- * POST /staff/sales. The server needs every field, also of a draft.
+ * POST /staff/sales, at the end of step 2. The server needs every field, also of a draft. A success empties useNewSale.
+ * Then leave with router.replace, so nobody comes back to the form and makes a second draft.
  * After a lost answer nobody can tell whether there is a new draft, so look in the list first.
  */
 export function useCreateDraft() {
   const api = useApi();
+  const { onSuccess, ...after } = useAfterChange();
   return useActionMutation("sales.create", {}, {
-    ...useAfterChange(),
+    ...after,
     mutationFn: (input: DraftInput) => api.createDraft(input),
+    onSuccess: (sale) => {
+      onSuccess(sale);
+      forgetNewSale();
+    },
   });
 }
 

@@ -8,6 +8,7 @@ import { AccessProvider } from "@/access";
 import { ApiContext, connect } from "@/api";
 import { signIn } from "@/auth";
 import { LIVE } from "./keys";
+import { changeNewSale, useNewSale } from "@/lib/newSale";
 import { useCreateDraft, useDeleteDraft, usePublishSale, useSale, useSales, useSaveDraft, useSetClosingTime } from "./sales";
 
 // The real hooks, cache and API client, with a server that keeps sales, versions and pages like SRS 7.1 and 9.1.
@@ -287,6 +288,21 @@ describe("changing a sale", () => {
     instead["GET /staff/sales/SO-0003"] = () => new Promise(() => {});
     await show(next.page);
     expect(next.now().sale.name).toBe("New");
+  });
+
+  it("keeps what was filled in until the draft is saved", async () => {
+    const { Probe, now } = probe(() => useCreateDraft());
+    await visit()(createElement(Probe));
+    changeNewSale(NEW);
+    instead["POST /staff/sales"] = lost;
+    act(() => now().mutate(NEW));
+    await pass();
+    expect(now().error).toMatchObject({ code: "NETWORK" });
+    expect(useNewSale.getState()).toEqual(NEW);
+    instead = {};
+    act(() => now().mutate(NEW));
+    await pass();
+    expect(useNewSale.getState()).toEqual({});
   });
 
   // The new status opens another screen. The old one must still hear that it worked, or its message never shows.

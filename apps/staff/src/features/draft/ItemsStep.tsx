@@ -8,7 +8,7 @@ import { useItems } from "@/queries/items";
 import { StubNote } from "@/shell/StubNote";
 import { DraftMenu } from "./DraftMenu";
 
-/** Step 1. Without a sale it is a new one, which is saved when the person continues. */
+/** Step 1. Without a sale it is a new one. Its items stay in useNewSale, because the server needs step 2 as well. */
 export function ItemsStep({ sale }: { sale?: SaleDetail }) {
   const items = useItems();
   return (
