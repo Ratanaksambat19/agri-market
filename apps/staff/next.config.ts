@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
         : []),
     ];
   },
+  // The badge of Next.js covers the first tab on a phone. Errors still show.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   // All data lives in the browser, so AppGate renders no page on the server.
