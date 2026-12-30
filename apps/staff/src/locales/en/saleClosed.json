@@ -1,3 +1,24 @@
 {
-  "title": "Closed sale"
+  "days": "{{from}} to {{to}}",
+  "kgAndBuyers": "{{kg}}, {{buyers}}",
+  "buyers_one": "{{count}} buyer",
+  "buyers_other": "{{count}} buyers",
+  "toProvince": "Send the total to the province",
+  "toProvinceText": "Download it, then send it to {{province}}.",
+  "total": "Total",
+  "exportFailed": "The file could not be downloaded. Check your connection and try again.",
+  "totalKg": "Total weight",
+  "allOrders": "Orders",
+  "notCollected": "Not collected",
+  "totalAmount": "Total value",
+  "paidOnPickup": "Buyers pay at the drop-off point.",
+  "seeOrders": "See orders",
+  "points": "By drop-off point",
+  "pointDetail": "{{who}}, {{packs}}",
+  "orders_one": "{{count}} order",
+  "orders_other": "{{count}} orders",
+  "packs_one": "{{count}} pack",
+  "packs_other": "{{count}} packs",
+  "noOrders": "No orders",
+  "noOrdersText": "Nobody ordered in this sale."
 }

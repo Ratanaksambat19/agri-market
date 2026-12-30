@@ -1,3 +1,24 @@
 {
-  "title": "ការលក់ដែលបានបិទ"
+  "days": "{{from}} ដល់ {{to}}",
+  "kgAndBuyers": "{{kg}}, {{buyers}}",
+  "buyers_one": "អ្នកទិញ {{count}} នាក់",
+  "buyers_other": "អ្នកទិញ {{count}} នាក់",
+  "toProvince": "ផ្ញើបរិមាណសរុបទៅខេត្ត",
+  "toProvinceText": "ទាញយក រួចផ្ញើទៅខេត្ត{{province}}។",
+  "total": "សរុប",
+  "exportFailed": "មិនអាចទាញយកឯកសារបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។",
+  "totalKg": "បរិមាណសរុប",
+  "allOrders": "ការបញ្ជាទិញ",
+  "notCollected": "មិនបានមកយក",
+  "totalAmount": "តម្លៃសរុប",
+  "paidOnPickup": "អ្នកទិញបង់ប្រាក់ នៅចំណុចទទួលទំនិញ។",
+  "seeOrders": "មើលការបញ្ជាទិញ",
+  "points": "តាមចំណុចទទួលទំនិញ",
+  "pointDetail": "{{who}}, {{packs}}",
+  "orders_one": "{{count}} ការបញ្ជាទិញ",
+  "orders_other": "{{count}} ការបញ្ជាទិញ",
+  "packs_one": "{{count}} កញ្ចប់",
+  "packs_other": "{{count}} កញ្ចប់",
+  "noOrders": "គ្មានការបញ្ជាទិញ",
+  "noOrdersText": "គ្មានអ្នកបញ្ជាទិញក្នុងការលក់នេះទេ។"
 }
