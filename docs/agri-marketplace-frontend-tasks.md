@@ -73,7 +73,7 @@ Wave 0 is built. Read the part for your kind of task before you start.
 
 - Change the state in `state.ts` through your own file in `routes/`. The answers in `views/` follow it.
 - `/__mock/next` takes a `path` and a `method`, so a background refresh does not use up your planned failure.
-- MOCK-6: Excel and PDF need no package.
+- MOCK-6: Excel needs no package. The PDF uses `pdfkit`, for its Khmer letters.
 
 **Screens**
 
@@ -2236,6 +2236,7 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 | What | Where | Rule |
 |---|---|---|
 | **`pricePerKg`, optional** | `SaleItemInputDto`, so in `POST /staff/sales` and `PATCH /staff/sales/{number}` | Whole riel, at least 1. It counts for this sale only. Without it the draft follows the price of the item, as now. With it, a new price of the item does not change the draft, and opening the sale keeps it |
+| **Excel and PDF in Khmer** | `POST /staff/sales/{number}/exports`, all three types | Always, also when the app is in English. The app sends `Accept-Language: km` with it. A PDF needs a Khmer font inside, and letters that are put together the right way (SRS 10.4). The mock's files show how it should look |
 | **`photoUrl`** of each item | `items` of a delivery, and `lines` of a handover (`GET /staff/deliveries/{number}/{pointId}`, `GET /staff/points/{pointId}/orders/{orderNumber}/handover`) | Like in a sale. Until then these rows show the grey picture |
 | The payment that was already saved | `details` of `NOT_READY`, as in `ALREADY_PAID` | Only for an order that was partly paid. Without it, after a lost answer and a reload the screen says "not arrived yet" and not what was paid. No money is taken twice |
 

@@ -60,7 +60,7 @@ The apps forward `/__mock` with a rewrite. **A production build leaves it out**,
 |---|---|
 | `routes/` | The endpoints, one file for each area |
 | `views/` | Turn the state into the answers in `@agri/api` |
-| `exports/` | Make the Excel and PDF files. `table.ts` chooses the rows, `xlsx.ts` and `pdf.ts` write the file. The PDF is in English, because it has no Khmer font |
+| `exports/` | Make the Excel and PDF files. `table.ts` chooses the rows, `xlsx.ts` and `pdf.ts` write the file. Both are always in Khmer. The PDF has the font in `fonts/` inside, a TTF because pdfkit draws a WOFF2 wrongly |
 | `state.ts` | What the mock remembers. `move()` is the only way to change a status |
 | `fixtures.ts`, `fixtureOrders.ts` | The sample data and the scenarios |
 | `auth.ts` | Who may call what. Put `requires(...)` on every staff endpoint |

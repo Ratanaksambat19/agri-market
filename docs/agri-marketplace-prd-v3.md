@@ -351,6 +351,7 @@ Permission: `ORDERS.EXPORT`. Screen: [Closed sale][Closed]
 
 - After closing, the screen shows the final kg for each item.
 - The distributor downloads Excel or PDF and sends it to the province outside the platform.
+- Excel and PDF files are **always in Khmer**, whatever language the app is in **[D]**. The names of buyers stay as they are in Telegram.
 - A file made while the sale is still open says that the numbers are not final **[P]**.
 - The province file contains totals only, with no buyer names **[P]**.
 

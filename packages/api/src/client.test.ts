@@ -44,6 +44,12 @@ afterEach(() => {
 });
 
 describe("what is sent", () => {
+  it("can ask for another language than the screen has", async () => {
+    answer("[]");
+    await api.json("GET", "/staff/items", { locale: "en" });
+    expect(sent().headers.get("Accept-Language")).toBe("en");
+  });
+
   it("has the token and the language", async () => {
     answer("[]");
     await api.json("GET", "/buyer/sales");

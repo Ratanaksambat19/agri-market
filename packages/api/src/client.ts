@@ -33,6 +33,8 @@ interface Call extends RequestOptions {
   body?: unknown;
   /** Sent as Idempotency-Key, so sending the same thing twice counts once. */
   key?: string;
+  /** Instead of the language of the screen. */
+  locale?: BuyerMe["locale"];
   /** Instead of 30 seconds, for something large. */
   timeout?: number;
 }
@@ -56,7 +58,7 @@ export function createClient({
   async function send<T>(
     method: Method,
     path: string,
-    { params, query, body, key, signal }: Call,
+    { params, query, body, key, signal, locale }: Call,
     read: (response: Response) => Promise<T>,
     timeout?: number,
   ): Promise<T> {
@@ -70,7 +72,7 @@ export function createClient({
         const response = await fetch(url, {
           method,
           headers: {
-            "Accept-Language": getLocale(),
+            "Accept-Language": locale ?? getLocale(),
             ...(token && { Authorization: `Bearer ${token}` }),
             ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
             ...(key !== undefined && { "Idempotency-Key": key }),

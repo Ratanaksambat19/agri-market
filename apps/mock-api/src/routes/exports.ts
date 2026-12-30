@@ -55,7 +55,7 @@ export const exports = new Hono<Env>()
     files.set(key, {
       name,
       contentType: TYPES[input.format],
-      body: new Uint8Array(input.format === "PDF" ? toPdf(table) : toXlsx(table, sale.number)),
+      body: new Uint8Array(input.format === "PDF" ? await toPdf(table) : toXlsx(table, sale.number)),
       expiresAt,
       clock: state.clock,
     });
