@@ -37,8 +37,8 @@ function ProductCard({ item, kg, onChange }: { item: BuyerSaleItem; kg: Kg; onCh
   const soldOut = leftKg === 0;
   return (
     <Card className="h-full p-2 pb-2.5">
-      <div className="relative flex h-34 items-start justify-center rounded-[10px] bg-produce">
-        <span className={soldOut ? "opacity-40" : undefined}><ProductPicture photoUrl={photoUrl} size="card" /></span>
+      <div className="relative h-34">
+        <div className={`h-full ${soldOut ? "opacity-40" : ""}`}><ProductPicture photoUrl={photoUrl} size="card" /></div>
         <div className="absolute right-0 bottom-0">
           {soldOut ? (
             <span className="block p-1.5"><Chip tone="neutral">{t("sale.soldOut")}</Chip></span>
