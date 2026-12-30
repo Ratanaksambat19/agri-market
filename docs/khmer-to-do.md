@@ -180,3 +180,9 @@ The texts are in `apps/buyer/src/locales/km/<file>.json`.
 |---|---|---|---|
 | `session` | `messagesNotSaved` | Messages are not on yet. Turn them on in your profile. | |
 | `session` | `failed` | We could not sign you in | |
+| `sale` | `update` | Update basket, {{kg}}, {{total}} | |
+| `sale` | `remove` | Remove from basket | |
+| `sale` | `removed` | Removed from basket | |
+| `sale` | `notAdded` | The goods you chose here were not added to your basket. | |
+| `sale` | `basketClosed` | The goods from this sale in your basket can no longer be ordered. | |
+| `sale` | `lowered` | {{product}}: only {{left}} left. We lowered your choice from {{wanted}}. | {{product}}ឥឡូវនៅសល់ {{left}}។ អ្នកបានជ្រើស {{wanted}}។ (does not say yet that we lowered it) |
