@@ -7,19 +7,20 @@ import { t } from "@/lib/i18n";
 import type { useDropoffPoints } from "@/queries/session";
 
 interface Props {
+  label: string;
   points: ReturnType<typeof useDropoffPoints>;
   chosen: DropoffPoint | undefined;
   onChoose: (id: string) => void;
-  error: string | undefined;
+  error?: string;
   /** The whole part, also while the points load. */
-  ref: RefObject<HTMLDivElement | null>;
+  ref?: RefObject<HTMLDivElement | null>;
 }
 
-export function PickupPoints({ points, chosen, onChoose, error, ref }: Props) {
+export function PickupPoints({ label, points, chosen, onChoose, error, ref }: Props) {
   const id = useId();
   return (
     <div ref={ref} role="radiogroup" aria-labelledby={id} aria-describedby={error && `${id}-error`} aria-invalid={Boolean(error)}>
-      <h2 id={id} className="mb-2.5 text-[17px] font-semibold">{t("checkout.where")}</h2>
+      <h2 id={id} className="mb-2.5 text-[17px] font-semibold">{label}</h2>
       <QueryState query={points} skeleton={["h-15", "h-15"]}>
         {(all) => (
           <div className="flex flex-col gap-3">
