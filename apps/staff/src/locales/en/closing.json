@@ -1,3 +1,11 @@
 {
-  "title": "Change closing time"
+  "title": "Change closing time",
+  "times": "New time",
+  "note": "The new time also changes in the Telegram post and on the pages of buyers.",
+  "noOther": "There is no other time left today.",
+  "save": "Save, closes {{time}}",
+  "cancel": "Cancel",
+  "saved": "The sale now closes at {{time}}",
+  "justClosed": "This sale has just closed",
+  "passed": "This time has passed. Choose a later one."
 }
