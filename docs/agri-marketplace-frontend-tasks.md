@@ -2236,7 +2236,7 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 | What | Where | Rule |
 |---|---|---|
 | **`pricePerKg`, optional** | `SaleItemInputDto`, so in `POST /staff/sales` and `PATCH /staff/sales/{number}` | Whole riel, at least 1. It counts for this sale only. Without it the draft follows the price of the item, as now. With it, a new price of the item does not change the draft, and opening the sale keeps it |
-| **`photoUrl`** of each item | `items` of a delivery, and `lines` of a handover (`GET /staff/deliveries/{number}/{pointId}`, `GET /staff/points/{pointId}/orders/{orderNumber}`) | Like in a sale. Until then these rows show the grey picture |
+| **`photoUrl`** of each item | `items` of a delivery, and `lines` of a handover (`GET /staff/deliveries/{number}/{pointId}`, `GET /staff/points/{pointId}/orders/{orderNumber}/handover`) | Like in a sale. Until then these rows show the grey picture |
 | The payment that was already saved | `details` of `NOT_READY`, as in `ALREADY_PAID` | Only for an order that was partly paid. Without it, after a lost answer and a reload the screen says "not arrived yet" and not what was paid. No money is taken twice |
 
 Until `pricePerKg` is there, a sale with its own price cannot be saved correctly on the real API. Everything else works, because the app leaves the field out when the price is the usual one. `pnpm check-backend` shows this difference until it is there.
