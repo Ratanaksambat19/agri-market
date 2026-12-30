@@ -77,7 +77,7 @@ export async function signInAs(page: Page, person: Person) {
     ([person, once]) => {
       if (sessionStorage.getItem(once)) return;
       sessionStorage.setItem(once, "done");
-      sessionStorage.setItem("agri-staff-session", JSON.stringify({ token: person, expiresAt: null }));
+      localStorage.setItem("agri-staff-session", JSON.stringify({ token: person, expiresAt: null }));
     },
     [person, `test-sign-in-${randomUUID()}`],
   );

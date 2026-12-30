@@ -3,7 +3,7 @@ import { forgetTabs, showToast } from "@agri/ui";
 import type { IsoTime } from "@agri/api";
 import { forgetNewSale } from "@/lib/newSale";
 import { TEST_PEOPLE } from "./testPeople";
-import { getToken, saveToken } from "./token";
+import { getToken, onOtherTab, saveToken } from "./token";
 
 /** For the list on the sign-in screen, which only works with the mock API. Empty in a real build. */
 export const testPeople = process.env.NEXT_PUBLIC_AUTH === "mock" ? TEST_PEOPLE : [];
@@ -24,26 +24,41 @@ export { getToken };
 /** Looks for a person who signed in earlier. */
 export function startSession(): void {
   useSession.setState({ signedIn: getToken() !== null });
+  onOtherTab(() => {
+    // A 401 there looks the same as "Sign out", so the next person may be someone else.
+    if (useSession.getState().signedIn) {
+      forgetNewSale();
+      leave(false);
+    }
+    if (getToken() !== null) enter();
+  });
 }
 
 /** With the token from POST /staff/session, or the id of a test person. */
 export function signIn(token: string, expiresAt: IsoTime | null = null): void {
   saveToken({ token, expiresAt });
-  useSession.setState(({ visit }) => ({ signedIn: true, visit: visit + 1, comeBack: true }));
+  enter();
 }
 
 /** Also forgets everything the server sent, because the next visit starts with an empty cache. */
 export function signOut(): void {
   // The next person may be someone else. After a 401 it is the same person, who goes on where they were.
   forgetNewSale();
+  saveToken(null);
   leave(false);
 }
 
 /** For a 401. After signing in again, the person is back on the same page. */
-export const endSession = () => leave(true);
+export function endSession(): void {
+  saveToken(null);
+  leave(true);
+}
+
+function enter(): void {
+  useSession.setState(({ visit }) => ({ signedIn: true, visit: visit + 1, comeBack: true }));
+}
 
 function leave(comeBack: boolean): void {
-  saveToken(null);
   forgetTabs();
   showToast(""); // The last message can name an order. An empty one hides it.
   useSession.setState(({ visit }) => ({ signedIn: false, visit: visit + 1, comeBack }));
