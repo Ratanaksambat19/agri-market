@@ -1,3 +1,25 @@
 {
-  "title": "ការលក់"
+  "title": "ការលក់",
+  "create": "បង្កើតការលក់",
+  "inProgress": "កំពុងដំណើរការ",
+  "completed": "បានបញ្ចប់",
+  "dates": "{{number}}, {{start}} ដល់ {{end}}",
+  "draft": "{{kg}}, មិនទាន់បើកលក់",
+  "open": "បញ្ជាទិញ {{ordered}} ក្នុង {{offered}}, បិទ {{time}}",
+  "openBar": "បរិមាណបានបញ្ជាទិញ",
+  "closed_one": "{{kg}}, អ្នកទិញ {{count}} នាក់",
+  "closed_other": "{{kg}}, អ្នកទិញ {{count}} នាក់",
+  "ready_one": "បានមកយក {{collected}} ក្នុង {{count}} ការបញ្ជាទិញ",
+  "ready_other": "បានមកយក {{collected}} ក្នុង {{count}} ការបញ្ជាទិញ",
+  "readyBar": "ការបញ្ជាទិញបានមកយក",
+  "total_one": "{{kg}}, {{count}} ការបញ្ជាទិញ, {{amount}}",
+  "total_other": "{{kg}}, {{count}} ការបញ្ជាទិញ, {{amount}}",
+  "allCollected": "បានមកយកទាំងអស់",
+  "notCollected": "បានមកយក {{collected}}, មិនបានមកយក {{left}}",
+  "noOrders": "គ្មានការបញ្ជាទិញ",
+  "downloadFailed": "ទាញយក {{file}} មិនបានទេ។ សូមព្យាយាមម្ដងទៀត។",
+  "empty": "មិនទាន់មានការលក់ទេ",
+  "emptyText": "ចុច «បង្កើតការលក់» ដើម្បីចាប់ផ្ដើម។",
+  "emptyCompleted": "មិនទាន់មានការលក់ដែលបានបញ្ចប់ទេ",
+  "moreFailed": "មិនអាចបង្ហាញការលក់បន្ថែមបានទេ។"
 }
