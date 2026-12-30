@@ -1,3 +1,25 @@
 {
-  "title": "Sales"
+  "title": "Sales",
+  "create": "Create a sale",
+  "inProgress": "In progress",
+  "completed": "Completed",
+  "dates": "{{number}}, {{start}} to {{end}}",
+  "draft": "{{kg}}, not opened yet",
+  "open": "{{ordered}} of {{offered}} ordered, closes {{time}}",
+  "openBar": "Kg ordered",
+  "closed_one": "{{kg}}, {{count}} buyer",
+  "closed_other": "{{kg}}, {{count}} buyers",
+  "ready_one": "{{collected}} of {{count}} order collected",
+  "ready_other": "{{collected}} of {{count}} orders collected",
+  "readyBar": "Orders collected",
+  "total_one": "{{kg}}, {{count}} order, {{amount}}",
+  "total_other": "{{kg}}, {{count}} orders, {{amount}}",
+  "allCollected": "All collected",
+  "notCollected": "{{collected}} collected, {{left}} not collected",
+  "noOrders": "No orders",
+  "downloadFailed": "{{file}} could not be downloaded. Please try again.",
+  "empty": "No sales yet",
+  "emptyText": "Press “Create a sale” to start.",
+  "emptyCompleted": "No completed sales yet",
+  "moreFailed": "More sales could not be shown."
 }
