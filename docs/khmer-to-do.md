@@ -204,3 +204,11 @@ The texts are in `apps/buyer/src/locales/km/<file>.json`.
 | `order` | `goodsNotSent` | The goods you changed after that were not ordered. | |
 | `order` | `pointNotSent` | It has the pickup point you chose before. | |
 | `order` | `phoneNotSent` | It has the phone number you entered before. | |
+| `ordersList` | `moreFailed` | Older orders did not load. | |
+| `profile` | `messagesOn` | Turn on messages | |
+| `profile` | `messagesWhy` | We tell you when your goods are ready | |
+| `profile` | `phoneNotSaved` | Your phone number was not saved. Check your signal, then try again. | |
+| `profile` | `pointNotSaved` | Your pickup point was not saved. Check your signal, then try again. | |
+| `profile` | `messagesNotSaved` | Messages are not on yet. Check your signal, then try again. | |
+| `profile` | `languageNotSaved` | The language was not changed. Check your signal, then try again. | |
+| `profile` | `saved` | Changes are saved and filled in on your next order. If you change them in the basket, they change here too. | ការកែប្រែត្រូវបានរក្សាទុកក្នុងឧបករណ៍នេះ ហើយបំពេញជូនក្នុងការបញ្ជាទិញបន្ទាប់។ បើអ្នកប្ដូរក្នុងកន្ត្រក វានឹងប្ដូរនៅទីនេះដែរ។ (says "on this device", but it is now saved on the server too) |

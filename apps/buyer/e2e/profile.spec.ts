@@ -85,7 +85,7 @@ test.describe("when saving fails", () => {
     await expect(page.getByText("Your phone number was not saved. Check your signal, then try again.")).toBeVisible();
     await expect(phoneField(page)).toHaveValue("012 345 678");
     await point(page, "Wat Phnom").click();
-    await expect(page.getByText("Your pickup location was not saved. Check your signal, then try again.")).toBeVisible();
+    await expect(page.getByText("Your pickup point was not saved. Check your signal, then try again.")).toBeVisible();
     await expect(point(page, "Sen Sok")).toBeChecked();
   });
 
