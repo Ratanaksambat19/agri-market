@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { OfflineBar } from "./OfflineBar";
 import { BackLink, HeaderBar, HeaderSlot, HeaderTitle } from "./ScreenHeader";
 import { ScreenTransition } from "./ScreenTransition";
@@ -62,6 +62,11 @@ export function ScreenLayout({
 }: Props) {
   const swipeBack = useSwipeBack(back, ignoreEdge, onBack);
   useEffect(() => watchKeyboard(), []);
+  const content = useRef<HTMLElement>(null);
+  // Runs each time a kept screen comes back. React may have moved it in the page by then, which scrolls it to the top.
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = Number(content.current.dataset.scroll ?? 0);
+  }, []);
   return (
     <ScreenTransition>
       <div
@@ -82,7 +87,8 @@ export function ScreenLayout({
         {/* Takes no room while the phone is online. */}
         <OfflineBar />
         <main
-          // Read by useSwipeBack, because a hidden screen reports no scroll position.
+          ref={content}
+          // Read above and by useSwipeBack, because a hidden screen reports no scroll position.
           onScroll={(event) => event.currentTarget.setAttribute("data-scroll", String(event.currentTarget.scrollTop))}
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${floating ? "pb-22" : bottom || tabs ? "pb-4" : "pb-[calc(1rem+var(--safe-bottom))]"} pt-3.5`}>
           {children}
