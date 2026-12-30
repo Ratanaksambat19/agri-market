@@ -4,9 +4,9 @@ import type { SaleSummary } from "@agri/api";
 import { formatKg, formatRiel, formatTime } from "@agri/shared";
 import { Card, ProgressBar, StatusChip } from "@agri/ui";
 import { Can, useAccess } from "@/access";
+import { ExportButtons } from "@/components/ExportButtons";
 import { t } from "@/lib/i18n";
-import { Downloads } from "./Downloads";
-import { saleDates } from "./saleDates";
+import { saleDays } from "@/lib/saleDays";
 
 /** One sale. The card is one link, and the files of a completed sale are buttons below it, outside of the link. */
 export function SaleCard({ sale }: { sale: SaleSummary }) {
@@ -21,7 +21,7 @@ export function SaleCard({ sale }: { sale: SaleSummary }) {
         <h2 className="min-w-0 flex-1 basis-32 text-[17px] leading-6.5 font-bold break-words">{name}</h2>
         <StatusChip kind="sale" status={status} />
       </div>
-      <p className="text-sm leading-5.5 text-muted">{t("sales.dates", { number, ...saleDates(sale) })}</p>
+      <p className="text-sm leading-5.5 text-muted">{number}, {saleDays(sale)}</p>
       <KeyFact sale={sale} />
     </>
   );
@@ -37,7 +37,9 @@ export function SaleCard({ sale }: { sale: SaleSummary }) {
       )}
       {status === "completed" && (
         <Can action="orders.export" status={status}>
-          <Downloads sale={sale} />
+          <div className="flex flex-col gap-2.5 px-3.5 pb-3.5">
+            <ExportButtons sale={sale} list={{ type: "ORDERS" }} />
+          </div>
         </Can>
       )}
     </Card>

@@ -88,7 +88,7 @@ function NewDetails() {
   function open(sale: SaleSummary) {
     setNext("check");
     setFound(sale);
-    forgetNewSale();
+    forgetNewSale(sale.number);
     leave(sale.number, "check", true);
   }
 

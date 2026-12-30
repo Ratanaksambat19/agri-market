@@ -39,4 +39,16 @@ export const useNewSale = create<NewSale>()(
 );
 
 export const changeNewSale = (more: NewSale) => useNewSale.setState(more);
-export const forgetNewSale = () => useNewSale.setState({}, true);
+
+/** Empties the new sale. With a number when it became that draft. */
+export const forgetNewSale = (draft: string | null = null) => {
+  useNewSale.setState({}, true);
+  useMadeDraft.setState({ number: draft });
+};
+
+/**
+ * The draft that the last new sale became. The phone's back button can still open /sales/new after that,
+ * and an empty page there looks as if everything is lost. The list of sales forgets it, so the next new sale is empty.
+ */
+export const useMadeDraft = create<{ number: string | null }>(() => ({ number: null }));
+export const forgetMadeDraft = () => useMadeDraft.setState({ number: null });

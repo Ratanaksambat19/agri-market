@@ -39,4 +39,5 @@ export const PictureIcon = icon(
   <><rect x="3" y="4.5" width="18" height="15" rx="2" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M3.5 17.5l5-4.5 3.5 3 3.5-3.5 5 4.5" /></>,
 );
 export const PlusIcon = icon(<path d="M12 6v12M6 12h12" />, 2.5);
+export const DownloadIcon = icon(<path d="M12 4v11M7 11l5 5 5-5M5 20h14" />);
 export const MinusIcon = icon(<path d="M6 12h12" />, 2.5);

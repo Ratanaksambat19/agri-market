@@ -1,16 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
 import { BasketIcon, Message, PlusIcon, PullToRefresh, QueryState, ScreenLayout, SegmentedTabs, useTabParam } from "@agri/ui";
 import { ActionLink, useAccess } from "@/access";
+import { LoadMore } from "@/components/LoadMore";
 import { t } from "@/lib/i18n";
+import { forgetMadeDraft } from "@/lib/newSale";
 import { useSales } from "@/queries/sales";
 import { StaffTabs } from "@/shell/StaffTabs";
-import { LoadMore } from "./LoadMore";
 import { SaleCard } from "./SaleCard";
 
 export function SalesScreen() {
   const [tab, setTab] = useTabParam("tab", ["in_progress", "completed"]);
   const sales = useSales(tab);
+  // Each time this list shows, also when Next.js kept it.
+  useEffect(forgetMadeDraft, []);
   const { can } = useAccess();
   // The first step also needs the list of items.
   const canCreate = can("sales.create") && can("items.view");
@@ -39,7 +43,7 @@ export function SalesScreen() {
               rows.length > 0 ? (
                 <>
                   {rows.map((sale) => <SaleCard key={sale.number} sale={sale} />)}
-                  <LoadMore sales={sales} />
+                  <LoadMore query={sales} skeleton="h-32" />
                 </>
               ) : (
                 <Message

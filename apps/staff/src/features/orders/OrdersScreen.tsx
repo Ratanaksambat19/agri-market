@@ -5,11 +5,11 @@ import type { SaleDetail } from "@agri/api";
 import { formatKg, formatTime } from "@agri/shared";
 import { PullToRefresh, ScreenLayout, SegmentedTabs, StatusChip, useTabParam } from "@agri/ui";
 import { useAccess } from "@/access";
+import { ExportButtons } from "@/components/ExportButtons";
 import { t } from "@/lib/i18n";
 import { keys } from "@/queries/keys";
 import { ByBuyer } from "./ByBuyer";
 import { ByItem } from "./ByItem";
-import { ExportButtons } from "./ExportButtons";
 
 /** The orders of one sale, by item and by buyer. Also while the sale is open, and then the numbers still change. */
 export function OrdersScreen({ sale }: { sale: SaleDetail }) {
@@ -36,7 +36,7 @@ export function OrdersScreen({ sale }: { sale: SaleDetail }) {
         (isOpen || canExport) && (
           <>
             {isOpen && <p className="text-sm/normal text-muted">{t("orders.notFinal", { time: formatTime(sale.closesAt) })}</p>}
-            {canExport && <ExportButtons sale={sale} />}
+            {canExport && <ExportButtons sale={sale} list={{ type: "ORDERS" }} />}
           </>
         )
       }

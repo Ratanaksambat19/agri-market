@@ -7,7 +7,7 @@ import { Card, ClockIcon, Notice, ProgressBar, PullToRefresh, Row, ScreenLayout,
 import { ActionButton, ActionLink } from "@/access";
 import { ClosingTimeSheet } from "@/features/closing/ClosingTimeSheet";
 import { t } from "@/lib/i18n";
-import { saleDates } from "./saleDates";
+import { saleDays } from "@/lib/saleDays";
 import { useSaleRefresh } from "./useSaleRefresh";
 
 export function OpenSale({ sale }: { sale: SaleDetail }) {
@@ -15,7 +15,7 @@ export function OpenSale({ sale }: { sale: SaleDetail }) {
   const [changing, setChanging] = useState(false);
   const { now, isOver, refresh } = useSaleRefresh(sale);
   return (
-    <ScreenLayout title={sale.name} subtitle={t("saleOpen.subtitle", { number, ...saleDates(sale) })} back="/sales">
+    <ScreenLayout title={sale.name} subtitle={`${number}, ${saleDays(sale)}`} back="/sales">
       <PullToRefresh onRefresh={refresh}>
         <div className="flex flex-col gap-3">
           {channelPost === "failed" && <Notice tone="warning">{t("saleOpen.postFailed")}</Notice>}

@@ -5,11 +5,11 @@ import type { SaleDetail } from "@agri/api";
 import { formatKg, formatRiel } from "@agri/shared";
 import { Card, ItemRow, ListIcon, Message, PullToRefresh, Row, ScreenLayout, StatusChip } from "@agri/ui";
 import { ActionLink, Can } from "@/access";
+import { ExportButtons } from "@/components/ExportButtons";
 import { t } from "@/lib/i18n";
 import { itemName } from "@/lib/itemName";
+import { saleDays } from "@/lib/saleDays";
 import { keys } from "@/queries/keys";
-import { saleDays } from "./days";
-import { ExportButtons } from "./ExportButtons";
 import { PointsCard } from "./PointsCard";
 
 /** For a closed sale, whatever step its deliveries are at, and for a completed one. */
@@ -77,7 +77,7 @@ function ProvinceCard({ sale }: { sale: SaleDetail }) {
       <div className="border-t border-line pt-2.5">
         <Row label={t("saleClosed.total")} value={formatKg(sale.orderedKg)} />
       </div>
-      <ExportButtons sale={sale} />
+      <ExportButtons sale={sale} list={{ type: "PROVINCE_TOTAL" }} />
     </Card>
   );
 }

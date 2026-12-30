@@ -164,7 +164,7 @@ export function useCreateDraft() {
     mutationFn: (input: DraftInput) => api.createDraft(input),
     onSuccess: (sale) => {
       onSuccess(sale);
-      forgetNewSale();
+      forgetNewSale(sale.number);
     },
   });
 }

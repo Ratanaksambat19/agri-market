@@ -33,7 +33,7 @@ test.describe("an open sale", () => {
     await tab(page, "By buyer").click();
     await expect(page).toHaveURL(/\/sales\/SO-0031\/orders\?tab=buyer$/);
     await expect(rows(page)).toHaveCount(34);
-    await expect(rows(page).first()).toHaveText(/0146 Rachana\s*Phnom.*, ordered at 11:36\s*2 kg/);
+    await expect(rows(page).first()).toHaveText(/0146 Rachana\s*Wat Phnom, ordered at 11:36\s*2 kg/);
     await expect(rows(page).nth(1)).toHaveText(/0145 Phalla\s*Sen Sok, ordered at 11:33\s*3 kg/);
     await page.reload();
     await expect(tab(page, "By buyer")).toHaveAttribute("aria-selected", "true");
@@ -120,7 +120,7 @@ test.describe("a closed sale, with more than one page of orders", () => {
       await page.goto("/sales/SO-0031/orders?tab=buyer");
       await expect(rows(page)).toHaveCount(50);
       await scrollToEnd(page);
-      await expect(main(page).getByRole("alert")).toContainText("More orders could not be loaded");
+      await expect(main(page).getByRole("alert")).toContainText("The rest of the list could not be loaded");
       await page.waitForTimeout(1000);
       expect(asked).toBe(1);
       await page.unrouteAll();

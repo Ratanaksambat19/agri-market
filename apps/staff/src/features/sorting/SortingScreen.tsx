@@ -3,9 +3,9 @@
 import type { SaleDetail, SortingBuyer, SortingPoint } from "@agri/api";
 import { Card, ListIcon, Message, PullToRefresh, QueryState, ScreenLayout, SegmentedTabs, useTabParam } from "@agri/ui";
 import { useAccess } from "@/access";
+import { ExportButtons } from "@/components/ExportButtons";
 import { t } from "@/lib/i18n";
 import { useSortingList } from "@/queries/orders";
-import { ExportButtons } from "./ExportButtons";
 
 /** What to pack for each buyer. People read it from the table while they pack, so nothing here is smaller than 16 px. */
 export function SortingScreen({ sale }: { sale: SaleDetail }) {
@@ -23,7 +23,7 @@ export function SortingScreen({ sale }: { sale: SaleDetail }) {
       subtitle={`${sale.name}, ${sale.number}`}
       back={`/sales/${sale.number}`}
       // Always in reach, because the list is long. The key makes new buttons for each point: a message is about its own file.
-      bottom={canExport && point && <ExportButtons key={point.id} sale={sale} pointId={point.id} />}
+      bottom={canExport && point && <ExportButtons key={point.id} sale={sale} list={{ type: "SORTING_LIST", pointId: point.id }} />}
     >
       <PullToRefresh onRefresh={() => list.refetch()}>
         <QueryState query={list} skeleton={["h-13", "h-96"]}>

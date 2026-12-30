@@ -1,12 +1,10 @@
 {
-  "days": "{{from}} ដល់ {{to}}",
   "kgAndBuyers": "{{kg}}, {{buyers}}",
   "buyers_one": "អ្នកទិញ {{count}} នាក់",
   "buyers_other": "អ្នកទិញ {{count}} នាក់",
   "toProvince": "ផ្ញើបរិមាណសរុបទៅខេត្ត",
   "toProvinceText": "ទាញយក រួចផ្ញើទៅខេត្ត{{province}}។",
   "total": "សរុប",
-  "exportFailed": "មិនអាចទាញយកឯកសារបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។",
   "totalKg": "បរិមាណសរុប",
   "allOrders": "ការបញ្ជាទិញ",
   "notCollected": "មិនបានមកយក",

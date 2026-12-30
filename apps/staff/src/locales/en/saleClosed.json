@@ -1,12 +1,10 @@
 {
-  "days": "{{from}} to {{to}}",
   "kgAndBuyers": "{{kg}}, {{buyers}}",
   "buyers_one": "{{count}} buyer",
   "buyers_other": "{{count}} buyers",
   "toProvince": "Send the total to the province",
   "toProvinceText": "Download it, then send it to {{province}}.",
   "total": "Total",
-  "exportFailed": "The file could not be downloaded. Check your connection and try again.",
   "totalKg": "Total weight",
   "allOrders": "Orders",
   "notCollected": "Not collected",

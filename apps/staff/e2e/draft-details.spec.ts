@@ -119,6 +119,26 @@ test("going back to step 1 keeps what was typed, also after a reload", async ({ 
   await expect(field(page, "Goods from province")).toHaveValue("takeo");
 });
 
+test("the browser's back button after a new draft opens that draft, and never an empty new sale", async ({ page, baseURL }) => {
+  await page.goto("/sales");
+  await page.getByRole("link", { name: "Create a sale" }).click();
+  await page.getByRole("checkbox").first().check();
+  await button(page, "Continue, 1 item").click();
+  await name(page).fill("Back again");
+  await field(page, "Goods from province").selectOption("kampong_thom");
+  await button(page, "Continue").click();
+  await expect(page).toHaveURL(/\/edit\/check$/);
+  const number = page.url().split("/").at(-3);
+  await page.goBack();
+  await expect(page).toHaveURL(`${baseURL}/sales/${number}/edit/items`);
+  await expect(page.getByRole("checkbox").first()).toBeChecked();
+  await page.goBack();
+  await expect(page).toHaveURL(`${baseURL}/sales`);
+  await page.getByRole("link", { name: "Create a sale" }).click();
+  await expect(page).toHaveURL(`${baseURL}/sales/new`);
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
+});
+
 test("the next new sale starts empty", async ({ page, baseURL }) => {
   await openNew(page, FILLED);
   await button(page, "Save as draft").click();

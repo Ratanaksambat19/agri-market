@@ -1,8 +1,9 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SaleDetail } from "@agri/api";
+import { NO_SLIDE } from "@agri/ui";
 import { RequireAccess } from "@/access";
 import { CheckStep } from "@/features/draft/CheckStep";
 import { DetailsStep } from "@/features/draft/DetailsStep";
@@ -12,12 +13,13 @@ import { ClosedSale } from "@/features/sale-closed/ClosedSale";
 import { OpenSale } from "@/features/sale-open/OpenSale";
 import { SortingScreen } from "@/features/sorting/SortingScreen";
 import { t } from "@/lib/i18n";
-import { useNewSale } from "@/lib/newSale";
+import { useMadeDraft, useNewSale } from "@/lib/newSale";
 import { useSale } from "@/queries/sales";
 import { NoAccessScreen } from "./NoAccessScreen";
 import { notFound } from "./notFound";
 import { QueryScreen } from "./QueryScreen";
 import { Redirect } from "./Redirect";
+import { ScreenSkeleton } from "./ScreenSkeleton";
 
 // Pages below /sales/[number]. They load the sale first, because its status decides the screen and the access.
 
@@ -35,7 +37,20 @@ export function SaleRoute() {
 
 /** /sales/new. The same screen as for a draft, without a sale. */
 export function NewSaleRoute() {
-  return <ChooseItems />;
+  const { number } = useMadeDraft();
+  return number ? <MadeDraft number={number} /> : <ChooseItems />;
+}
+
+/** Back from a draft that was just made: to its first step, or to the list when it is no draft any more. */
+function MadeDraft({ number }: { number: string }) {
+  const router = useRouter();
+  const { data: sale, isPending } = useSale(number);
+  const to = sale?.status === "draft" ? `/sales/${number}/edit/items` : "/sales";
+  useEffect(() => {
+    // Next.js keeps this page. When it comes back for another new sale, this runs before the page knows about that.
+    if (!isPending && useMadeDraft.getState().number === number) router.replace(to, NO_SLIDE);
+  }, [router, isPending, number, to]);
+  return <ScreenSkeleton />;
 }
 
 /** /sales/new/details. Without items, such as from an old link, it starts at step 1. */

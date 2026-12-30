@@ -3,18 +3,16 @@
 import { useRef } from "react";
 import type { SaleDetail, SaleOrder } from "@agri/api";
 import { formatKg, formatTime } from "@agri/shared";
-import { Button, Card, Notice, QueryState, Skeleton } from "@agri/ui";
+import { Card, QueryState } from "@agri/ui";
+import { LoadMore } from "@/components/LoadMore";
 import { t } from "@/lib/i18n";
 import { useSaleOrders } from "@/queries/orders";
 import { NoOrders } from "./NoOrders";
-import { useKeepPlace, useNearEnd } from "./scrolling";
+import { useKeepPlace } from "./useKeepPlace";
 
 /** Every order, newest first. */
 export function ByBuyer({ sale }: { sale: SaleDetail }) {
   const orders = useSaleOrders(sale);
-  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = orders;
-  const loadMore = () => void fetchNextPage();
-  const end = useNearEnd(hasNextPage && !isFetchingNextPage && !isFetchNextPageError, loadMore);
   return (
     <QueryState query={orders} skeleton={["h-96"]}>
       {(rows) =>
@@ -23,14 +21,7 @@ export function ByBuyer({ sale }: { sale: SaleDetail }) {
         ) : (
           <div className="flex flex-col gap-3">
             <Rows orders={rows} />
-            {isFetchingNextPage && <Skeleton blocks={["h-14"]} />}
-            {isFetchNextPageError && !isFetchingNextPage && (
-              <>
-                <Notice tone="warning">{t("orders.moreFailed")}</Notice>
-                <Button variant="secondary" loading={false} onClick={loadMore}>{t("common.tryAgain")}</Button>
-              </>
-            )}
-            <div ref={end} />
+            <LoadMore query={orders} skeleton="h-14" />
           </div>
         )
       }

@@ -6,7 +6,6 @@
   "line": "{{item}} {{packs}}",
   "packs_one": "{{count}} pack",
   "packs_other": "{{count}} packs",
-  "exportFailed": "The file could not be downloaded. Check your connection and try again.",
   "empty": "No orders",
   "emptyText": "Nobody ordered in this sale."
 }

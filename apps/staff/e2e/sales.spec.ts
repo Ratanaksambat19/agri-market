@@ -61,7 +61,7 @@ test.describe("when requests fail", () => {
     await expect(card(page, "SO-0029")).toBeVisible();
     await page.request.post("/__mock/next", { data: { status: 500, method: "POST" } });
     await button(page, "Excel").first().click();
-    const problem = page.getByText("Excel could not be downloaded");
+    const problem = page.getByText("The file could not be downloaded.");
     await expect(problem).toBeVisible();
     const file = page.waitForEvent("download");
     await button(page, "Excel").first().click();
@@ -78,7 +78,7 @@ test.describe("when requests fail", () => {
       return broken ? route.fulfill({ status: 400, json: { code: "INVALID_INPUT" } }) : route.fallback();
     });
     await page.goto("/sales");
-    await expect(page.getByText("More sales could not be shown.")).toBeVisible();
+    await expect(page.getByText("The rest of the list could not be loaded.")).toBeVisible();
     await expect(card(page, "SO-0033")).toBeVisible();
     // It is not asked for again by itself, without end.
     await page.waitForTimeout(1000);

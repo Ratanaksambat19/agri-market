@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Item } from "@agri/api";
 import { formatKg, formatRiel } from "@agri/shared";
 import {
@@ -37,16 +37,9 @@ function NoItems() {
 function ItemList({ items }: { items: Item[] }) {
   // Next.js keeps this screen while an item is open, so the text is still there afterwards.
   const [search, setSearch] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
-  // Runs each time the screen comes back. React may have moved it in the page by then, which scrolls it to the top.
-  // ScreenLayout wrote down the last place.
-  useLayoutEffect(() => {
-    const area = ref.current?.closest("main");
-    if (area) area.scrollTop = Number(area.dataset.scroll ?? 0);
-  }, []);
   const found = items.filter(({ nameKm, nameEn, code }) => matches(`${nameKm} ${nameEn ?? ""} ${code}`, search));
   return (
-    <div ref={ref} className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex gap-2.5">
         <div className="min-w-0 flex-1">
           <SearchField label={t("itemList.search")} value={search} onChange={setSearch} />

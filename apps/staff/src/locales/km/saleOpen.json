@@ -1,5 +1,4 @@
 {
-  "subtitle": "{{number}}, {{start}} ដល់ {{end}}",
   "posted": "បានផុសលើ Telegram",
   "posting": "Posting on Telegram",
   "postFailed": "The Telegram post did not go out. The system is trying again.",

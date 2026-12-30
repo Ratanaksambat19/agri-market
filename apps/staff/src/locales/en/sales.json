@@ -3,7 +3,6 @@
   "create": "Create a sale",
   "inProgress": "In progress",
   "completed": "Completed",
-  "dates": "{{number}}, {{start}} to {{end}}",
   "draft": "{{kg}}, not opened yet",
   "open": "{{ordered}} of {{offered}} ordered, closes {{time}}",
   "openBar": "Kg ordered",
@@ -17,9 +16,7 @@
   "allCollected": "All collected",
   "notCollected": "{{collected}} collected, {{left}} not collected",
   "noOrders": "No orders",
-  "downloadFailed": "{{file}} could not be downloaded. Please try again.",
   "empty": "No sales yet",
   "emptyText": "Press “Create a sale” to start.",
-  "emptyCompleted": "No completed sales yet",
-  "moreFailed": "More sales could not be shown."
+  "emptyCompleted": "No completed sales yet"
 }
