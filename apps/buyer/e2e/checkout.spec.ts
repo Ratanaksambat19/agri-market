@@ -164,6 +164,8 @@ test("BUYER-5: leaving while it is sent, and pressing Order again after, makes o
   await answer;
   await page.context().request.post("/__mock/delay", { data: { ms: 0 } });
   await page.getByRole("link", { name: /^Open basket/ }).click();
+  // Within 2 seconds of the order, the app takes this for the same press, because clocks differ a little.
+  await page.waitForTimeout(2500);
   await button(page, "Order 22,300 ៛").click();
   await expect(page).toHaveURL(EARLIER_ORDER_PAGE);
   await expect(page.getByText(/^You already placed this order at/)).toBeVisible();

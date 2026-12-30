@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { ChoiceCard, MenuIcon, oneLine, Sheet } from "@agri/ui";
+import { ChoiceCard, MenuIcon, oneLine, Sheet, showToast } from "@agri/ui";
 import { Can } from "@/access";
 import { Avatar } from "@/components/Avatar";
-import { StubNote } from "@/components/StubNote";
-import { t, languages, setLocale, useLocale } from "@/lib/i18n";
+import { getLocale, languages, setLocale, t, useLocale, type Locale } from "@/lib/i18n";
 import { showTelegramMenu } from "@/lib/telegram";
-import { useSession } from "@/queries/session";
+import { useSaveBuyer, useSession } from "@/queries/session";
 
-/** Opens from a burger button, or without one from "Settings" in Telegram's own menu. BUYER-9 finishes it. */
+/** Opens from a burger button, or without one from "Settings" in Telegram's own menu. */
 export function AppMenu({ buttonClassName }: { buttonClassName?: string }) {
   const [open, setOpen] = useState(false);
   // Next.js keeps earlier screens mounted, so a shared name would join their menus into one radio group.
@@ -19,10 +18,24 @@ export function AppMenu({ buttonClassName }: { buttonClassName?: string }) {
   const pathname = usePathname();
   const { buyer } = useSession();
   const locale = useLocale((state) => state.locale);
+  const saveLanguage = useSaveBuyer();
 
   useEffect(() => {
     if (!buttonClassName) return showTelegramMenu(() => setOpen(true));
   }, [buttonClassName]);
+
+  /** Every screen is drawn again in the new language, which also closes this menu. */
+  function choose(next: Locale) {
+    const before = getLocale();
+    setLocale(next);
+    // The welcome screen saves it after signing in.
+    if (!buyer) return;
+    // Not the callbacks of mutate(), because this menu is gone by then.
+    saveLanguage.mutateAsync({ locale: next }).catch(() => {
+      if (getLocale() === next) setLocale(before);
+      showToast(t("profile.languageNotSaved"), "error");
+    });
+  }
 
   return (
     <>
@@ -48,20 +61,18 @@ export function AppMenu({ buttonClassName }: { buttonClassName?: string }) {
           )}
         </Can>
         <fieldset className="flex flex-col gap-2.5">
-          <legend className="mb-2 font-semibold">{t("profile.menu.language")}</legend>
+          <legend className="mb-4.5 font-semibold">{t("profile.menu.language")}</legend>
           {languages.map((language) => (
             <ChoiceCard
               key={language.locale}
               name={group}
               checked={language.locale === locale}
-              // Every screen is drawn again in the new language, which also closes this menu.
-              onChange={() => setLocale(language.locale)}
+              onChange={() => choose(language.locale)}
             >
               <span lang={language.locale} className="font-semibold">{language.name}</span>
             </ChoiceCard>
           ))}
         </fieldset>
-        <StubNote task="BUYER-9" />
       </Sheet>
     </>
   );

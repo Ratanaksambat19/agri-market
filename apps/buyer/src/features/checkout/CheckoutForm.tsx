@@ -131,6 +131,7 @@ export function CheckoutForm({ groups, onSending }: Props) {
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
         <PickupPoints
           ref={pointBox}
+          label={t("checkout.where")}
           points={points}
           chosen={point}
           onChoose={choosePoint}
