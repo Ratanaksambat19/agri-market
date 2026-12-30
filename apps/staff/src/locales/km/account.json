@@ -1,3 +1,12 @@
 {
-  "title": "គណនី"
+  "title": "គណនី",
+  "role": "តួនាទី",
+  "points": "ចំណុចទទួលទំនិញ",
+  "noPoints": "មិនទាន់កំណត់",
+  "username": "ឈ្មោះអ្នកប្រើ",
+  "contactIt": "ត្រូវការប្ដូរតួនាទី ឬចំណុចទទួល? សូមទាក់ទងបុគ្គលិក IT។",
+  "language": "ភាសា",
+  "signOutTitle": "Sign out?",
+  "signOutText": "You need your username and password to come back.",
+  "stay": "Stay here"
 }
