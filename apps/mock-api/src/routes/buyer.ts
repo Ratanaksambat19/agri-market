@@ -32,8 +32,10 @@ export const buyer = new Hono<Env>()
   .patch("/me", async (c) => {
     const { state, buyer } = c.var;
     const input = await readBody<BuyerMeInput>(c);
-    const { phone = buyer.phone, defaultPointId = buyer.defaultPointId, locale = buyer.locale, canMessage = buyer.canMessage } = input;
-    if (phone !== null && !/^\+?\d{8,15}$/.test(phone.replaceAll(" ", ""))) throw new Failure("INVALID_INPUT", { fields: ["phone"] });
+    const { phone: sent = buyer.phone, defaultPointId = buyer.defaultPointId, locale = buyer.locale, canMessage = buyer.canMessage } = input;
+    // Saved without spaces, so staff always call a number that works.
+    const phone = sent === null ? null : String(sent).replace(/\s/g, "");
+    if (phone !== null && !/^\+?\d{8,15}$/.test(phone)) throw new Failure("INVALID_INPUT", { fields: ["phone"] });
     if (locale !== "km" && locale !== "en") throw new Failure("INVALID_INPUT", { fields: ["locale"] });
     if (defaultPointId !== null) findPoint(state, defaultPointId);
     Object.assign(buyer, { phone, defaultPointId, locale, canMessage: Boolean(canMessage) });

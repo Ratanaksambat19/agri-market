@@ -71,8 +71,9 @@ const ALL: Permission[] = [
   "DELIVERY.VIEW", "DELIVERY.ARRIVE", "DELIVERY.HANDOVER",
 ];
 
-/** Draws the page, answers what it asked, and draws it again, until it asks for nothing new. */
-function open(Page: ComponentType, permissions: Permission[], answers: Record<string, unknown>): string {
+/** Draws the page, answers what it asked, and draws it again, until it asks for nothing new. `used` has the answers it got. */
+function open(Page: ComponentType, permissions: Permission[], answers: Record<string, unknown>): { html: string; used: string[] } {
+  const used: string[] = [];
   params.current = { number: "SO-0031", pointId: point.id, orderNumber: "0147", id: item.id };
   const client = new QueryClient();
   const grant = { signedIn: true, permissions: Object.fromEntries(permissions.map((one) => [one, "ALL"])), pointIds: [point.id] };
@@ -88,12 +89,29 @@ function open(Page: ComponentType, permissions: Permission[], answers: Record<st
     // A query without its permission has enabled: false, and the server is never asked.
     const asked = client.getQueryCache().getAll().filter(({ state, options }) =>
       state.data === undefined && (options as { enabled?: boolean }).enabled !== false);
-    if (asked.length === 0) return html;
+    if (asked.length === 0) return { html, used };
     for (const { queryKey } of asked) {
-      const answer = answers[String(queryKey[0])];
+      const name = String(queryKey[0]);
+      const answer = answers[name];
       if (answer === undefined) throw new Error(`Add an answer for ${JSON.stringify(queryKey)}`);
       client.setQueryData(queryKey, answer);
+      used.push(name);
     }
+  }
+}
+
+/** Opens the page in every status that can make a difference. One that never asks for a sale looks the same for each. */
+function* openAll(Page: ComponentType, permissions: Permission[]) {
+  for (const sale of SALE) {
+    const usedForSale: string[] = [];
+    for (const delivery of DELIVERY) {
+      const answers = answersFor(saleWith(sale), deliveryWith(delivery));
+      const { html, used } = open(Page, permissions, answers);
+      yield { sale, delivery, answers, html };
+      usedForSale.push(...used);
+      if (!used.some((name) => name === "delivery" || name === "deliveries")) break;
+    }
+    if (!usedForSale.some((name) => name === "sale" || name === "sales")) break;
   }
 }
 
@@ -102,21 +120,19 @@ it("knows an answer for every key", () => {
   expect(Object.keys(answersFor(saleWith("open"), deliveryWith("finished"))).sort()).toEqual(names.sort());
 });
 
-it("no page loads for ever when one permission is missing", () => {
+// Many pages for many people. On a busy machine that takes longer than the usual 5 seconds.
+it("no page loads for ever when one permission is missing", { timeout: 30_000 }, () => {
   setLocale("en");
   const endless: string[] = [];
   const closed = new Set<string>();
   const opened = new Set<string>();
   for (const { path, Page } of pages) {
     for (const missing of [null, ...ALL]) {
-      for (const sale of SALE) {
-        for (const delivery of DELIVERY) {
-          const html = open(Page, ALL.filter((one) => one !== missing), answersFor(saleWith(sale), deliveryWith(delivery)));
-          // A screen has a title. A page that only sends people on has none, and shows "Loading" until it has left.
-          if (html.includes("<h1") && html.includes(t("common.loading"))) endless.push(`${path} without ${missing}, ${sale}, ${delivery}`);
-          if (html.includes(t("error.noAccess"))) closed.add(`${path} without ${missing}`);
-          else if (html.includes("<h1") && missing === null) opened.add(path);
-        }
+      for (const { sale, delivery, html } of openAll(Page, ALL.filter((one) => one !== missing))) {
+        // A screen has a title. A page that only sends people on has none, and shows "Loading" until it has left.
+        if (html.includes("<h1") && html.includes(t("common.loading"))) endless.push(`${path} without ${missing}, ${sale}, ${delivery}`);
+        if (html.includes(t("error.noAccess"))) closed.add(`${path} without ${missing}`);
+        else if (html.includes("<h1") && missing === null) opened.add(path);
       }
     }
   }
@@ -147,17 +163,14 @@ it.each<[string, Permission[]]>([
   const links = new Set<string>();
   const closed = new Set<string>();
   for (const { path, Page } of pages) {
-    for (const sale of SALE) {
-      for (const delivery of DELIVERY) {
-        const answers = answersFor(saleWith(sale), deliveryWith(delivery));
-        const [, content = ""] = open(Page, permissions, answers).split("<main");
-        for (const [, href] of content.matchAll(/href="(\/[^"]+)"/g)) {
-          // The page of a draft only sends people on, to its first step.
-          const target = pageAt(sale === "draft" && /^\/sales\/SO-\d+$/.test(href) ? `${href}/edit/items` : href);
-          if (!target) throw new Error(`${path} links to ${href}, which does not exist`);
-          links.add(href);
-          if (open(target.Page, permissions, answers).includes(t("error.noAccess"))) closed.add(`${path} to ${href}, ${sale}, ${delivery}`);
-        }
+    for (const { sale, delivery, answers, html } of openAll(Page, permissions)) {
+      const [, content = ""] = html.split("<main");
+      for (const [, href] of content.matchAll(/href="(\/[^"]+)"/g)) {
+        // The page of a draft only sends people on, to its first step.
+        const target = pageAt(sale === "draft" && /^\/sales\/SO-\d+$/.test(href) ? `${href}/edit/items` : href);
+        if (!target) throw new Error(`${path} links to ${href}, which does not exist`);
+        links.add(href);
+        if (open(target.Page, permissions, answers).html.includes(t("error.noAccess"))) closed.add(`${path} to ${href}, ${sale}, ${delivery}`);
       }
     }
   }

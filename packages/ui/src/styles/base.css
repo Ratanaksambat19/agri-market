@@ -32,7 +32,8 @@
 
 :root {
   color-scheme: light;
-  --header: calc(60px + var(--safe-top));
+  /* 60 px, and more with larger text: the title and the line below it have to fit. */
+  --header: calc(3.75rem + var(--safe-top));
   /* Telegram gives its own safe areas. In a browser, the phone's are used. */
   --safe-top: calc(
     var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) +

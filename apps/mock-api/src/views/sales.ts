@@ -99,10 +99,10 @@ export const orderTotals = ({ text }: View, sale: StoredSale): OrderTotal[] =>
     orderedKg,
   }));
 
-/** Newest first. */
+/** Newest first. The number decides between orders of the same millisecond. */
 export const saleOrders = (view: View, sale: StoredSale): SaleOrderRow[] =>
   partsOfSale(view.state, sale.number)
-    .sort((a, b) => b.order.placedAt - a.order.placedAt)
+    .sort((a, b) => b.order.placedAt - a.order.placedAt || b.order.number.localeCompare(a.order.number))
     .map(({ order, part }) => ({
       orderNumber: order.number,
       buyerName: findBuyer(view.state, order.buyerId).name,
