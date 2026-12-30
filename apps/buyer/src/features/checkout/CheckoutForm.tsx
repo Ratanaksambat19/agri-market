@@ -1,13 +1,20 @@
 "use client";
 
-import { QueryState } from "@agri/ui";
-import { formatRiel } from "@agri/shared";
-import { ActionButton } from "@/access";
+import { useRouter } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ApiError, type BasketChange } from "@agri/api";
+import { formatRiel, formatTime } from "@agri/shared";
+import { Card, GO_BACK, Notice, showToast, TextField } from "@agri/ui";
+import { ActionButton, ActionLink } from "@/access";
 import { ScreenBottom } from "@/components/ScreenBottom";
-import { StubNote } from "@/components/StubNote";
-import type { BasketGroup } from "@/features/basket/store";
+import { applyChanges, clear, toOrderInput, type BasketGroup } from "@/features/basket/store";
 import { t } from "@/lib/i18n";
-import { useDropoffPoints } from "@/queries/session";
+import { usePlaceOrder } from "@/queries/orders";
+import type { PlacedOrder } from "@/queries/placeOrder";
+import { useBuyer, useDropoffPoints, useSaveBuyer } from "@/queries/session";
+import { compactPhone, isPhone, showPhone } from "./phone";
+import { PickupPoints } from "./PickupPoints";
+import { WalletIcon } from "./WalletIcon";
 
 interface Props {
   groups: BasketGroup[];
@@ -15,26 +22,170 @@ interface Props {
   onSending: (sending: boolean) => void;
 }
 
-/**
- * BUYER-5 builds this. The button does nothing yet.
- *
- * After an order, open its page first, and call clear() when this form goes away: in the function that an effect
- * returns. The next page takes a moment, so clear() before or right after router.replace() shows "Your basket is empty".
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- BUYER-5 calls onSending
+/** Why there is no order yet. "phone" stands at the field, the others above the button. */
+type Problem = "network" | "wait" | "refused" | "phone";
+
 export function CheckoutForm({ groups, onSending }: Props) {
+  const router = useRouter();
+  const { data: buyer } = useBuyer();
   const points = useDropoffPoints();
-  const total = groups.reduce((sum, { sale, amount }) => sum + (sale.isOpen ? amount : 0), 0);
+  const savePoint = useSaveBuyer();
+  const savePhone = useSaveBuyer();
+  const placeOrder = usePlaceOrder();
+
+  // Null means what the profile has. After saving it is null again, so a later change in the profile shows here too.
+  const [chosenPoint, setChosenPoint] = useState<string | null>(null);
+  const [typedPhone, setTypedPhone] = useState<string | null>(null);
+  /** The fields that may show an error: not before the buyer had a chance to fill them in. */
+  const [checked, setChecked] = useState({ point: false, phone: false });
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [opening, setOpening] = useState(false);
+  const pointBox = useRef<HTMLDivElement>(null);
+  const phoneField = useRef<HTMLElement>(null);
+
+  // A point can be gone since the profile was saved. Then the buyer chooses again.
+  const point = points.data?.find(({ id }) => id === (chosenPoint ?? buyer?.defaultPointId));
+  const phone = typedPhone ?? buyer?.phone ?? "";
+  const phoneIsWrong = !isPhone(phone) || problem === "phone";
+
+  // What the button says is what is sent: the goods on screen, without those of a closed sale.
+  const orderable = groups.filter(({ sale }) => sale.isOpen);
+  const total = orderable.reduce((sum, { amount }) => sum + amount, 0);
+  const busy = placeOrder.isPending || opening;
+  // After a lost answer there may be an order. Its goods stay as they were sent, or they would look sold out.
+  const locked = busy || problem === "network";
+
+  const tell = useEffectEvent((sending: boolean) => onSending(sending));
+  useEffect(() => {
+    tell(locked);
+  }, [locked]);
+
+  // The next page takes a moment. The basket is emptied when this one goes, or "Your basket is empty" would flash.
+  const isPlaced = useRef(false);
+  useEffect(
+    () => () => {
+      if (isPlaced.current) clear();
+      isPlaced.current = false;
+      setOpening(false);
+      setProblem(null);
+      tell(false);
+    },
+    [],
+  );
+
+  function choosePoint(id: string) {
+    setChosenPoint(id);
+    savePoint.mutate({ defaultPointId: id }, { onSuccess: () => setChosenPoint((now) => (now === id ? null : now)) });
+  }
+
+  function leavePhone() {
+    if (typedPhone === null) return;
+    if (typedPhone.trim() !== "") setChecked((before) => ({ ...before, phone: true }));
+    if (!isPhone(typedPhone)) return;
+    savePhone.mutate(
+      { phone: compactPhone(typedPhone) },
+      { onSuccess: () => setTypedPhone((now) => (now === typedPhone ? null : now)) },
+    );
+  }
+
+  function order() {
+    setChecked({ point: true, phone: true });
+    if (!point) return goTo(pointBox.current, pointBox.current?.querySelector("input"));
+    if (!isPhone(phone)) return goTo(phoneField.current, phoneField.current);
+    const goods = orderable.map(({ sale, lines }) => [sale.number, Object.fromEntries(lines.map(({ item, kg }) => [item.id, kg]))]);
+    setProblem(null);
+    placeOrder.mutate(toOrderInput(Object.fromEntries(goods), point.id, compactPhone(phone)), { onSuccess: open, onError: explain });
+  }
+
+  function open(placed: PlacedOrder) {
+    isPlaced.current = true;
+    setOpening(true);
+    if (placed.placedEarlier) showToast(earlierText(placed), "warning");
+    router.replace(`/orders/${placed.number}?placed=1`);
+  }
+
+  /** Never sends again by itself. The buyer looks at what changed, and presses Order again. */
+  function explain(error: Error) {
+    const { code, details } = error instanceof ApiError ? error : {};
+    const { changes, fields } = Object(details) as { changes?: BasketChange[]; fields?: string[] };
+    if (code === "BASKET_CHANGED" && Array.isArray(changes) && changes.length > 0) return applyChanges(changes);
+    if (code === "NETWORK") return setProblem("network");
+    if (code === "TOO_MANY_REQUESTS") return setProblem("wait");
+    if (code === "INVALID_INPUT" && Array.isArray(fields) && fields.includes("phone")) {
+      setProblem("phone");
+      // The fields are locked until the next drawing.
+      return void setTimeout(() => goTo(phoneField.current, phoneField.current));
+    }
+    setProblem("refused");
+  }
+
+  const addMore = (
+    <ActionLink action="sales.view" href="/sales" {...GO_BACK} variant="secondary">{t("basketGoods.addMore")}</ActionLink>
+  );
+  // Every sale has closed. A form would ask for things that nobody needs.
+  if (orderable.length === 0) return <ScreenBottom>{addMore}</ScreenBottom>;
+
   return (
-    <section>
-      <h2 className="mb-2.5 text-[17px] font-semibold">{t("checkout.where")}</h2>
-      <QueryState query={points} skeleton={["h-15", "h-15"]}>
-        {(all) => all.map((point) => <p key={point.id}>{point.name}</p>)}
-      </QueryState>
-      <StubNote task="BUYER-5" />
+    <section className="mt-4">
+      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
+        <PickupPoints
+          ref={pointBox}
+          points={points}
+          chosen={point}
+          onChoose={choosePoint}
+          error={checked.point && points.data && !point ? t("checkout.pointError") : undefined}
+        />
+        <Card className="flex items-center gap-3.5 p-3.5">
+          <WalletIcon />
+          <div className="min-w-0 break-words">
+            <p className="font-semibold">{t("checkout.pay")}</p>
+            <p className="text-sm/normal text-muted">{t("checkout.payHow")}</p>
+          </div>
+        </Card>
+        {/* TextField has no onBlur of its own. */}
+        <div onBlur={leavePhone}>
+          <TextField
+            ref={phoneField}
+            type="tel"
+            label={t("checkout.phone")}
+            value={typedPhone ?? showPhone(phone)}
+            onChange={(text) => {
+              setTypedPhone(text);
+              if (problem === "phone") setProblem(null);
+            }}
+            error={checked.phone && phoneIsWrong ? t("checkout.phoneError") : undefined}
+            help={t("checkout.phoneHelp")}
+          />
+        </div>
+      </fieldset>
+      <p className="mt-3 text-sm/normal text-muted">{t(buyer?.canMessage ? "checkout.message" : "checkout.noMessage")}</p>
       <ScreenBottom>
-        <ActionButton action="order.place" disabled>{t("checkout.order", { total: formatRiel(total) })}</ActionButton>
+        {/* Next to the button that did not work, wherever the buyer has scrolled to. */}
+        {problem && problem !== "phone" && <Notice tone="warning"><p>{problemText(problem)}</p></Notice>}
+        <ActionButton action="order.place" loading={busy} onClick={order}>{t("checkout.order", { total: formatRiel(total) })}</ActionButton>
+        {!busy && addMore}
       </ScreenBottom>
     </section>
   );
+}
+
+/** Shows the whole field with its error, and puts the cursor in it. In the tap itself, or an iPhone opens no keyboard. */
+function goTo(box: HTMLElement | null, field: HTMLElement | null | undefined) {
+  field?.focus({ preventScroll: true });
+  box?.scrollIntoView({ block: "center" });
+}
+
+function problemText(problem: Exclude<Problem, "phone">): string {
+  if (problem === "network") return t("checkout.network");
+  return problem === "wait" ? t("checkout.wait") : t("checkout.refused");
+}
+
+/** An earlier press made this order, and its answer was lost. */
+function earlierText({ placedAt, notAsSent }: PlacedOrder): string {
+  return [
+    t("checkout.placedEarlier", { time: formatTime(placedAt) }),
+    notAsSent.includes("goods") && t("checkout.goodsNotSent"),
+    notAsSent.includes("point") && t("checkout.pointNotSent"),
+    notAsSent.includes("phone") && t("checkout.phoneNotSent"),
+  ].filter(Boolean).join(" ");
 }
