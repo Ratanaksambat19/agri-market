@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { DeliveryStatus, OrderStatus, PartStatus, SaleStatus, ShownStatus } from "@agri/api";
+import type { DeliveryStatus, OrderStatus, PartStatus, SaleStatus } from "@agri/api";
 import { setLocale } from "@agri/shared";
 import { afterEach, expect, expectTypeOf, it } from "vitest";
 import { show, text, withPage } from "../test/render";
@@ -42,7 +42,7 @@ it("shows a status that this app does not know yet", () => {
 
 // Checked by "pnpm typecheck".
 it("needs a colour for every status of the API", () => {
-  expectTypeOf<keyof StatusTones["sale"]>().toEqualTypeOf<SaleStatus | ShownStatus>();
+  expectTypeOf<keyof StatusTones["sale"]>().toEqualTypeOf<SaleStatus>();
   expectTypeOf<keyof StatusTones["delivery"]>().toEqualTypeOf<DeliveryStatus>();
   expectTypeOf<keyof StatusTones["order"]>().toEqualTypeOf<OrderStatus | PartStatus>();
 

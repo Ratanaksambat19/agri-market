@@ -31,7 +31,7 @@ let offset = 0;
 
 export const now = () => Date.now() + offset;
 
-/** The API client calls this with X-Server-Time from every answer. */
+/** The API client calls this with the time from every answer: X-Server-Time, or the Date header. */
 export function setServerTime(iso: string): void {
   const server = Date.parse(iso);
   if (Number.isNaN(server)) return; // A broken header must not break every date.

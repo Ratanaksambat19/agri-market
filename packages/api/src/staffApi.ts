@@ -2,97 +2,116 @@ import type { Client, RequestOptions } from "./client";
 import type {
   ArriveInput,
   ArriveResult,
+  ClosingTimeInput,
   DeliveryDetail,
-  DeliverySummary,
+  DeliveryPage,
+  DraftChange,
   DraftInput,
   ExportInput,
   ExportLink,
+  FinishResult,
   Handover,
   HandoverInput,
   HandoverResult,
   Item,
+  ItemChange,
   ItemInput,
-  OrderTotal,
-  Page,
-  PickupRow,
+  ItemPage,
+  OrderTotals,
+  Photo,
+  PickupPage,
   PickupSummary,
+  PostPreview,
+  PublishInput,
   Ref,
   SaleDetail,
-  SaleOrderRow,
-  SaleSummary,
-  SortingRow,
+  SaleOrderPage,
+  SalePage,
+  ScanInput,
+  SignInInput,
+  SortingList,
   StaffMe,
-  UploadInput,
-  UploadLink,
+  StaffSession,
 } from "./contract";
 
 /** Give the last page's nextCursor to get the next page. */
 export interface PageQuery {
-  cursor?: string | null;
-  /** Up to 50. */
+  cursor?: number | null;
+  /** 50 when it is left out. */
   limit?: number;
 }
 
+/** A photo of 5 MB over a weak signal takes longer than an ordinary request may. */
+const PHOTO_LIMIT = 2 * 60_000;
+
 export type StaffApi = ReturnType<typeof staffApi>;
 
-/** Every staff endpoint. The ids, such as A01, are the ones in the SRS. */
+/** Every staff endpoint. The ids, such as A01, are the ones in the API's documentation. */
 export function staffApi({ json, nothing }: Client) {
   return {
+    /** Works without a token. A 401 means a wrong name or password, and a 429 means more than 5 tries in a minute. */
+    signIn: (body: SignInInput, options?: RequestOptions) =>
+      json<StaffSession>("POST", "/staff/session", { body, ...options }),
     getMe: (options?: RequestOptions) => json<StaffMe>("GET", "/staff/me", options),
 
     // ---------- Items ----------
-    /** A01 */
-    getItems: ({ includeHidden }: { includeHidden?: boolean } = {}, options?: RequestOptions) =>
-      json<Item[]>("GET", "/staff/items", { query: { includeHidden }, ...options }),
+    /** A01. Newest first. Without `hidden` it gives all of them, with false only the ones that new sales can use. */
+    getItems: ({ search, hidden, cursor, limit }: PageQuery & { search?: string; hidden?: boolean } = {}, options?: RequestOptions) =>
+      json<ItemPage>("GET", "/staff/items", { query: { search, hidden, cursor, limit }, ...options }),
     /** A02 */
     createItem: (body: ItemInput, options?: RequestOptions) =>
       json<Item>("POST", "/staff/items", { body, ...options }),
     /** A03 */
-    updateItem: (id: string, body: Partial<ItemInput>, options?: RequestOptions) =>
+    updateItem: (id: string, body: ItemChange, options?: RequestOptions) =>
       json<Item>("PATCH", "/staff/items/:id", { params: { id }, body, ...options }),
-    /** A04. Then send the photo with uploadFile. */
-    createUpload: (body: UploadInput, options?: RequestOptions) =>
-      json<UploadLink>("POST", "/staff/uploads", { body, ...options }),
+    /** A04. JPEG, PNG or WebP, up to 5 MB. Then save its photoKey with the item. */
+    uploadPhoto: (photo: Blob, options?: RequestOptions) => {
+      const body = new FormData();
+      body.append("file", photo);
+      return json<Photo>("POST", "/staff/uploads", { body, timeout: PHOTO_LIMIT, ...options });
+    },
 
     // ---------- Sales ----------
-    /** A05 */
-    getSales: ({ group, cursor, limit }: PageQuery & { group: "active" | "completed" }, options?: RequestOptions) =>
-      json<Page<SaleSummary>>("GET", "/staff/sales", { query: { group, cursor, limit }, ...options }),
+    /** A05. Newest first. */
+    getSales: ({ tab, cursor, limit }: PageQuery & { tab: "in_progress" | "completed" }, options?: RequestOptions) =>
+      json<SalePage>("GET", "/staff/sales", { query: { tab, cursor, limit }, ...options }),
     /** A06 */
     getSale: (number: string, options?: RequestOptions) =>
       json<SaleDetail>("GET", "/staff/sales/:number", { params: { number }, ...options }),
-    /** A07 */
+    /** A07. Needs every field. */
     createDraft: (body: DraftInput, options?: RequestOptions) =>
       json<SaleDetail>("POST", "/staff/sales", { body, ...options }),
     /** A08 */
-    updateDraft: (number: string, body: DraftInput, options?: RequestOptions) =>
+    updateDraft: (number: string, body: DraftChange, options?: RequestOptions) =>
       json<SaleDetail>("PATCH", "/staff/sales/:number", { params: { number }, body, ...options }),
     /** A09 */
     deleteDraft: (number: string, options?: RequestOptions) =>
       nothing("DELETE", "/staff/sales/:number", { params: { number }, ...options }),
-    /** A10 */
-    publishSale: (number: string, body: { version: number }, options?: RequestOptions) =>
+    /** A10. Also posts the sale to the Telegram channel. */
+    publishSale: (number: string, body: PublishInput, options?: RequestOptions) =>
       json<SaleDetail>("POST", "/staff/sales/:number/publish", { params: { number }, body, ...options }),
     /** A11. The time is in Cambodia, such as "16:00". */
-    setClosingTime: (number: string, body: { closingTime: string }, options?: RequestOptions) =>
+    setClosingTime: (number: string, body: ClosingTimeInput, options?: RequestOptions) =>
       json<SaleDetail>("PATCH", "/staff/sales/:number/closing-time", { params: { number }, body, ...options }),
-    /** A25 */
     getProvinces: (options?: RequestOptions) => json<Ref[]>("GET", "/staff/provinces", options),
+    /** What the post in the channel looks like. */
+    getPostPreview: (number: string, options?: RequestOptions) =>
+      json<PostPreview>("GET", "/staff/sales/:number/post-preview", { params: { number }, ...options }),
 
     // ---------- Orders of a sale ----------
     /** A12 */
     getOrderTotals: (number: string, options?: RequestOptions) =>
-      json<OrderTotal[]>("GET", "/staff/sales/:number/order-totals", { params: { number }, ...options }),
-    /** A13 */
+      json<OrderTotals>("GET", "/staff/sales/:number/order-totals", { params: { number }, ...options }),
+    /** A13. Newest first. */
     getSaleOrders: (number: string, { cursor, limit }: PageQuery = {}, options?: RequestOptions) =>
-      json<Page<SaleOrderRow>>("GET", "/staff/sales/:number/orders", {
+      json<SaleOrderPage>("GET", "/staff/sales/:number/orders", {
         params: { number },
         query: { cursor, limit },
         ...options,
       }),
-    /** A14 */
-    getSortingList: (number: string, { pointId }: { pointId: string }, options?: RequestOptions) =>
-      json<SortingRow[]>("GET", "/staff/sales/:number/sorting-list", {
+    /** A14. Without a point it gives all of them. */
+    getSortingList: (number: string, { pointId }: { pointId?: string } = {}, options?: RequestOptions) =>
+      json<SortingList>("GET", "/staff/sales/:number/sorting-list", {
         params: { number },
         query: { pointId },
         ...options,
@@ -102,15 +121,16 @@ export function staffApi({ json, nothing }: Client) {
       json<ExportLink>("POST", "/staff/sales/:number/exports", { params: { number }, body, ...options }),
 
     // ---------- Deliveries ----------
-    /** A16 */
-    getDeliveries: (options?: RequestOptions) => json<DeliverySummary[]>("GET", "/staff/deliveries", options),
+    /** A16. Newest sale first. Only the points this person may see. */
+    getDeliveries: ({ finished, cursor, limit }: PageQuery & { finished?: boolean } = {}, options?: RequestOptions) =>
+      json<DeliveryPage>("GET", "/staff/deliveries", { query: { finished, cursor, limit }, ...options }),
     /** A17 */
     getDelivery: (saleNumber: string, pointId: string, options?: RequestOptions) =>
       json<DeliveryDetail>("GET", "/staff/deliveries/:saleNumber/:pointId", {
         params: { saleNumber, pointId },
         ...options,
       }),
-    /** A18 */
+    /** A18. Safe to repeat. */
     arrive: (saleNumber: string, pointId: string, body: ArriveInput, options?: RequestOptions) =>
       json<ArriveResult>("POST", "/staff/deliveries/:saleNumber/:pointId/arrive", {
         params: { saleNumber, pointId },
@@ -120,13 +140,14 @@ export function staffApi({ json, nothing }: Client) {
 
     // ---------- Pickup and payment ----------
     /** A19 */
-    getPickupList: (saleNumber: string, pointId: string, options?: RequestOptions) =>
-      json<PickupRow[]>("GET", "/staff/deliveries/:saleNumber/:pointId/orders", {
+    getPickupList: (saleNumber: string, pointId: string, { search, cursor, limit }: PageQuery & { search?: string } = {}, options?: RequestOptions) =>
+      json<PickupPage>("GET", "/staff/deliveries/:saleNumber/:pointId/orders", {
         params: { saleNumber, pointId },
+        query: { search, cursor, limit },
         ...options,
       }),
     /** A20. The token is the text in the buyer's QR code. */
-    scan: (pointId: string, body: { token: string }, options?: RequestOptions) =>
+    scan: (pointId: string, body: ScanInput, options?: RequestOptions) =>
       json<Handover>("POST", "/staff/points/:pointId/scan", { params: { pointId }, body, ...options }),
     /** A21 */
     getHandover: (pointId: string, orderNumber: string, options?: RequestOptions) =>
@@ -148,9 +169,9 @@ export function staffApi({ json, nothing }: Client) {
         params: { saleNumber, pointId },
         ...options,
       }),
-    /** A24 */
+    /** A24. Safe to repeat. */
     finishPickup: (saleNumber: string, pointId: string, options?: RequestOptions) =>
-      json<DeliveryDetail>("POST", "/staff/deliveries/:saleNumber/:pointId/finish", {
+      json<FinishResult>("POST", "/staff/deliveries/:saleNumber/:pointId/finish", {
         params: { saleNumber, pointId },
         ...options,
       }),

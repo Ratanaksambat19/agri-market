@@ -23,6 +23,12 @@ export function TextFieldGallery() {
       <Example name="tel, error and help">
         <TextField type="tel" label="លេខទូរសព្ទ" error="លេខនេះមិនត្រឹមត្រូវទេ។" help={HELP} value="012 34" onChange={() => {}} />
       </Example>
+      <Example name="username and password">
+        <div className="flex flex-col gap-4">
+          <TextField type="username" label="ឈ្មោះអ្នកប្រើ" value={empty} onChange={setEmpty} />
+          <TextField type="password" label="ពាក្យសម្ងាត់" value={phone} onChange={setPhone} />
+        </div>
+      </Example>
       <Example name="long text, everywhere">
         <TextField label={LONG_KHMER} value={long} onChange={setLong} error={LONG_KHMER} help={LONG_ENGLISH} />
       </Example>

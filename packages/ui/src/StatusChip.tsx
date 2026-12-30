@@ -1,10 +1,10 @@
-import type { DeliveryStatus, OrderStatus, PartStatus, SaleStatus, ShownStatus } from "@agri/api";
+import type { DeliveryStatus, OrderStatus, PartStatus, SaleStatus } from "@agri/api";
 import { t } from "@agri/shared";
 import { Chip, type Tone } from "./Chip";
 
 /** Every status that the API can send. */
 interface Statuses {
-  sale: SaleStatus | ShownStatus;
+  sale: SaleStatus;
   delivery: DeliveryStatus;
   /** An order, and the part of it from one sale. */
   order: OrderStatus | PartStatus;

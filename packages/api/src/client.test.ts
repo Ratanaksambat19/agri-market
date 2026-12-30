@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "./client";
 import { ApiError } from "./error";
 import { newKey } from "./newKey";
-import { uploadFile } from "./uploadFile";
 
 const TIME = "2026-12-28T08:00:00Z";
 
@@ -20,6 +19,14 @@ const answerError = (status: number, code: string) =>
 /** An answer that stops half way, because the connection was lost. */
 const cutOff = (status: number) =>
   new Response(new ReadableStream({ start: (stream) => stream.error(new TypeError("terminated")) }), { status });
+
+/** Never answers, but stops when told to. */
+const hang = () =>
+  fetchMock.mockImplementation(
+    (_, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    }),
+  );
 
 const sent = () => {
   const [url, init] = fetchMock.mock.lastCall!;
@@ -90,6 +97,12 @@ describe("success", () => {
     answer('{"id":"it_1"}', { headers: { "X-Server-Time": TIME } });
     expect(await api.json("GET", "/staff/items")).toEqual({ id: "it_1" });
     expect(onServerTime).toHaveBeenCalledExactlyOnceWith(TIME);
+  });
+
+  it("uses the ordinary Date header when the server has no time of its own", async () => {
+    answer("{}", { headers: { Date: "Mon, 28 Dec 2026 08:00:00 GMT" } });
+    await api.json("GET", "/staff/items");
+    expect(onServerTime).toHaveBeenCalledExactlyOnceWith("Mon, 28 Dec 2026 08:00:00 GMT");
   });
 
   it("does not touch the clock when there is no time", async () => {
@@ -203,14 +216,6 @@ describe("a bad connection", () => {
     await expect(api.json("POST", "/buyer/orders")).rejects.toMatchObject(lost);
   });
 
-  /** Never answers, but stops when told to. */
-  const hang = () =>
-    fetchMock.mockImplementation(
-      (_, init) => new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
-      }),
-    );
-
   it("gives up after 30 seconds", async () => {
     vi.useFakeTimers();
     hang();
@@ -232,22 +237,33 @@ describe("a bad connection", () => {
   });
 });
 
-describe("uploadFile", () => {
+describe("a form with a file", () => {
   const photo = new Blob(["photo"], { type: "image/jpeg" });
+  const form = () => {
+    const body = new FormData();
+    body.append("file", photo);
+    return body;
+  };
 
-  it("sends the photo without the token", async () => {
-    answer(null);
-    await uploadFile("https://files.example/1", photo);
-    expect(sent()).toMatchObject({ url: "https://files.example/1", init: { method: "PUT", body: photo } });
-    expect([...sent().headers]).toEqual([["content-type", "image/jpeg"]]);
+  it("goes as it is, and the browser describes it", async () => {
+    getToken.mockReturnValue("abc");
+    answer('{"photoKey":"p1"}');
+    const body = form();
+    expect(await api.json("POST", "/staff/uploads", { body })).toEqual({ photoKey: "p1" });
+    expect(sent().init?.body).toBe(body);
+    expect(sent().headers.has("Content-Type")).toBe(false);
+    expect(sent().headers.get("Authorization")).toBe("Bearer abc");
   });
 
-  it("fails like every other request, but an old link does not mean access changed", async () => {
-    answer("<Error/>", { status: 403 });
-    await expect(uploadFile("https://files.example/1", photo)).rejects.toMatchObject({ status: 403, code: "UNKNOWN" });
-    expect(onForbidden).not.toHaveBeenCalled();
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
-    await expect(uploadFile("https://files.example/1", photo)).rejects.toMatchObject({ status: 0, code: "NETWORK" });
+  it("can have more time than 30 seconds", async () => {
+    vi.useFakeTimers();
+    hang();
+    const failed = vi.fn();
+    void api.json("POST", "/staff/uploads", { body: form(), timeout: 120_000 }).catch(failed);
+    await vi.advanceTimersByTimeAsync(119_000);
+    expect(failed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(failed.mock.lastCall?.[0]).toMatchObject({ status: 0, code: "NETWORK" });
   });
 });
 
