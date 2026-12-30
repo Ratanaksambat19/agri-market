@@ -67,6 +67,16 @@ export function ScreenLayout({
   useLayoutEffect(() => {
     if (content.current) content.current.scrollTop = Number(content.current.dataset.scroll ?? 0);
   }, []);
+  const bar = useRef<HTMLDivElement>(null);
+  const hasFloating = Boolean(floating);
+  // Toast stands above whatever is at the bottom. Only the screen that shows has a running effect, so it sets this.
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([{ target }]) => {
+      document.documentElement.style.setProperty("--bottom-bar", `calc(${(target as HTMLElement).offsetHeight}px + ${hasFloating ? "4.75rem" : "0px"})`);
+    });
+    if (bar.current) observer.observe(bar.current);
+    return () => observer.disconnect();
+  }, [hasFloating]);
   return (
     <ScreenTransition>
       <div
@@ -94,12 +104,14 @@ export function ScreenLayout({
           {children}
         </main>
         {floating && <div className="relative">{floating}</div>}
-        {bottom && (
-          <div className="flex flex-col gap-2.5 border-t border-line bg-white px-4 pt-3 pb-[calc(1.25rem+var(--safe-bottom))]">
-            {bottom}
-          </div>
-        )}
-        {tabs && <div className="in-data-keyboard:hidden">{tabs}</div>}
+        <div ref={bar} className="shrink-0">
+          {bottom && (
+            <div className="flex flex-col gap-2.5 border-t border-line bg-white px-4 pt-3 pb-[calc(1.25rem+var(--safe-bottom))]">
+              {bottom}
+            </div>
+          )}
+          {tabs && <div className="in-data-keyboard:hidden">{tabs}</div>}
+        </div>
       </div>
     </ScreenTransition>
   );
