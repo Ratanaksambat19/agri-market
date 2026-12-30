@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { BasketIcon, Button, Card, headerButton, ListIcon, MenuIcon, PlusIcon, ScreenLayout, TabBar } from "../src";
 import { Example } from "./Example";
 import { LONG_KHMER } from "./samples";
@@ -7,6 +10,23 @@ const tabs = [
   { id: "sales", href: "#", label: "ការលក់", Icon: BasketIcon },
   { id: "items", href: "#", label: "ទំនិញ", Icon: ListIcon },
 ];
+
+function AsksFirst() {
+  const [asked, setAsked] = useState(0);
+  return (
+    <ScreenLayout
+      height="14rem"
+      title="បន្លែចម្រុះ"
+      back="#"
+      onBack={() => {
+        setAsked(asked + 1);
+        return false;
+      }}
+    >
+      <p>Asked: {asked}</p>
+    </ScreenLayout>
+  );
+}
 
 /** Small screens inside the page, so all parts are visible together. */
 export function ScreenLayoutGallery() {
@@ -26,6 +46,7 @@ export function ScreenLayoutGallery() {
           </ScreenLayout>
         </div>
       </Example>
+      <Example name="the back button and a swipe ask first, and stay"><div><AsksFirst /></div></Example>
       <Example name="tabs, a floating button, and a long title">
         <div>
           <ScreenLayout

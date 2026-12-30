@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import {
   BackLink,
   BasketIcon,
@@ -31,6 +31,8 @@ interface ScreenProps {
   subtitle: string;
   /** Where the back or close button goes. Leave out for no button. */
   back?: string;
+  /** Called first by every way back, Telegram's button too. After false the buyer stays. See ScreenLayout. */
+  onBack?: () => boolean;
   backIcon?: "back" | "close";
   /** The first screen has no Telegram back button, because Telegram shows its own close button. */
   first?: boolean;
@@ -49,6 +51,7 @@ export function Screen({
   title,
   subtitle,
   back,
+  onBack,
   backIcon = "back",
   first = false,
   variant = "app",
@@ -70,9 +73,13 @@ export function Screen({
     { id: "orders", href: "/orders", label: t("tabs.orders"), Icon: ListIcon },
   ];
 
+  const mayGoBack = useEffectEvent(() => onBack?.() !== false);
+
   useEffect(() => {
     if (first || !back) return;
-    return showBackButton(() => router.push(back, GO_BACK));
+    return showBackButton(() => {
+      if (mayGoBack()) router.push(back, GO_BACK);
+    });
   }, [first, back, router]);
 
   const heading = (
@@ -104,7 +111,7 @@ export function Screen({
     <HeaderBar>
       {(!inTelegram || !chat) && (
         <HeaderSlot>
-          {back && !inTelegram && !(tab && backIcon === "back") && <BackLink href={back} icon={backIcon} />}
+          {back && !inTelegram && !(tab && backIcon === "back") && <BackLink href={back} icon={backIcon} onBack={onBack} />}
         </HeaderSlot>
       )}
       {chat && (
@@ -126,6 +133,7 @@ export function Screen({
       header={header}
       // The first screens have nothing to go back to, except leaving the app.
       back={first ? undefined : back}
+      onBack={onBack}
       // Browsers use swipes from the edge for their own back. Telegram does not.
       ignoreEdge={!inTelegram}
       background={chat ? "bg-chat" : "bg-page"}

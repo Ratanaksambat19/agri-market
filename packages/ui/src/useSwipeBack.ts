@@ -48,8 +48,9 @@ function drawBelow(path: string): HTMLElement {
  * The screen follows the finger to the right, and goes back when it is let go far enough.
  * `ignoreEdge` leaves swipes from the edge to the browser, which uses them for its own back.
  * Turn it off where there is no such swipe, as in Telegram.
+ * `onBack` is asked when the finger lets go. After false the screen returns to its place.
  */
-export function useSwipeBack(back: string | undefined, ignoreEdge = true) {
+export function useSwipeBack(back: string | undefined, ignoreEdge = true, onBack?: () => boolean) {
   const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -121,7 +122,8 @@ export function useSwipeBack(back: string | undefined, ignoreEdge = true) {
     const distance = Math.max(0, current.x - current.fromX);
     // A finger that rested before lifting is not a flick.
     const flick = current.speed > FLICK_SPEED && distance > FLICK_DISTANCE && event.timeStamp - current.time < 100;
-    const goes = event.type === "touchend" && (flick || distance > window.innerWidth * FAR);
+    const isFar = event.type === "touchend" && (flick || distance > window.innerWidth * FAR);
+    const goes = isFar && onBack?.() !== false;
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const options = { duration: calm ? 0 : 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };

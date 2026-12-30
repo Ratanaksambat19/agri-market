@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { OfflineBar } from "./OfflineBar";
 import { BackLink, HeaderBar, HeaderSlot, HeaderTitle } from "./ScreenHeader";
 import { ScreenTransition } from "./ScreenTransition";
+import { watchKeyboard } from "./useKeyboard";
 import { useSwipeBack } from "./useSwipeBack";
 
 type Header =
@@ -21,6 +22,11 @@ type Header =
 type Props = Header & {
   /** Where the back button and a swipe to the right go. Leave out for neither. */
   back?: string;
+  /**
+   * The back button of the header and the swipe call it first, and stay on the screen when it returns false,
+   * such as to ask about unsaved changes. For the phone's own back button, use useBackGuard as well.
+   */
+  onBack?: () => boolean;
   /** False where the edge of the screen is free for our own swipe. See useSwipeBack. */
   ignoreEdge?: boolean;
   background?: "bg-page" | "bg-chat";
@@ -34,7 +40,10 @@ type Props = Header & {
   children: ReactNode;
 };
 
-/** One phone screen. Only the middle scrolls: the header, bottom buttons and tabs stay still. */
+/**
+ * One phone screen. Only the middle scrolls: the header, bottom buttons and tabs stay still.
+ * While the keyboard is open the screen fills only the part above it, without tabs. See useKeyboard.ts.
+ */
 export function ScreenLayout({
   title,
   subtitle,
@@ -42,6 +51,7 @@ export function ScreenLayout({
   end,
   header,
   back,
+  onBack,
   ignoreEdge,
   background = "bg-page",
   height = "100dvh",
@@ -50,14 +60,20 @@ export function ScreenLayout({
   tabs,
   children,
 }: Props) {
-  const swipeBack = useSwipeBack(back, ignoreEdge);
+  const swipeBack = useSwipeBack(back, ignoreEdge, onBack);
+  useEffect(() => watchKeyboard(), []);
   return (
     <ScreenTransition>
-      <div {...swipeBack} className={`mx-auto flex max-w-[430px] flex-col ${background}`} style={{ height }}>
+      <div
+        {...swipeBack}
+        // The keyboard covers the phone's own bar at the bottom, so that needs no space then.
+        className={`mx-auto flex max-w-[430px] flex-col in-data-keyboard:[--safe-bottom:0px] ${background}`}
+        style={{ height: `min(${height}, var(--visible-height, ${height}))`, marginTop: "var(--visible-top, 0px)" }}
+      >
         <header className="box-content h-(--header) shrink-0 border-b border-line bg-white">
           {header ?? (
             <HeaderBar>
-              <HeaderSlot>{back && <BackLink href={back} icon={backIcon} />}</HeaderSlot>
+              <HeaderSlot>{back && <BackLink href={back} icon={backIcon} onBack={onBack} />}</HeaderSlot>
               <HeaderTitle title={title ?? ""} subtitle={subtitle} />
               <HeaderSlot>{end}</HeaderSlot>
             </HeaderBar>
@@ -77,7 +93,7 @@ export function ScreenLayout({
             {bottom}
           </div>
         )}
-        {tabs}
+        {tabs && <div className="in-data-keyboard:hidden">{tabs}</div>}
       </div>
     </ScreenTransition>
   );
