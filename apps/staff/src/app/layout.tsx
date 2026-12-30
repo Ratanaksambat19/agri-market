@@ -21,7 +21,12 @@ const riel = localFont({
   ],
 });
 
-export const metadata: Metadata = { title: t("app.name"), description: t("app.description") };
+export const metadata: Metadata = {
+  title: t("app.name"),
+  description: t("app.description"),
+  // The name below the icon on an iPhone. Android takes it from manifest.ts.
+  appleWebApp: { title: t("app.shortName") },
+};
 
 export const viewport: Viewport = {
   width: "device-width",
