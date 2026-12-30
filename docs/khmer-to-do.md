@@ -186,3 +186,19 @@ The texts are in `apps/buyer/src/locales/km/<file>.json`.
 | `sale` | `notAdded` | The goods you chose here were not added to your basket. | |
 | `sale` | `basketClosed` | The goods from this sale in your basket can no longer be ordered. | |
 | `sale` | `lowered` | {{product}}: only {{left}} left. We lowered your choice from {{wanted}}. | {{product}}ឥឡូវនៅសល់ {{left}}។ អ្នកបានជ្រើស {{wanted}}។ (does not say yet that we lowered it) |
+| `basketGoods` | `closesOn` | Closes {{time}} | |
+| `basketGoods` | `onlyLeft` | Only {{kg}} left | នៅសល់ {{kg}} (please read it) |
+| `basketGoods` | `changedTitle` | Your basket has changed | |
+| `basketGoods` | `ranOut` | {{product}} from “{{sale}}” is sold out, so we took it out of your basket. | {{product}}ពី «{{sale}}» អស់ហើយ ដូច្នេះយើងបានដកវាចេញ។ (please read it) |
+| `basketGoods` | `lowered` | {{product}} from “{{sale}}”: only {{left}} left. We lowered your choice from {{wanted}}. | {{product}}ពី «{{sale}}» ឥឡូវនៅសល់ {{left}}។ អ្នកបានជ្រើស {{wanted}}។ (please read it) |
+| `basketGoods` | `closedKept` | The goods from “{{sale}}” can no longer be ordered. | |
+| `basketGoods` | `unknown` | Some goods are no longer sold, so we took them out of your basket. | |
+| `basketGoods` | `removeSale` | Remove these goods | |
+| `checkout` | `noMessage` | Check My orders to see when your goods are ready. | |
+| `checkout` | `network` | No answer from the server. Check your signal, then press Order again. You will not get two orders. | |
+| `checkout` | `wait` | Too many tries. Wait a minute, then press Order again. | |
+| `checkout` | `refused` | Your order was not placed. Check your basket, then press Order again. | |
+| `checkout` | `placedEarlier` | You already placed this order at {{time}}. | |
+| `checkout` | `goodsNotSent` | The goods you changed after that were not ordered. | |
+| `checkout` | `pointNotSent` | It has the pickup point you chose before. | |
+| `checkout` | `phoneNotSent` | It has the phone number you entered before. | |

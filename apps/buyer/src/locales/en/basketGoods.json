@@ -4,7 +4,7 @@
   "from": "From {{province}}, pickup {{day}}",
   "closes": "Closes {{time}}",
   "closesOn": "Closes {{time}}",
-  "unit": "/kg",
+  "unit": "kg",
   "onlyLeft": "Only {{kg}} left",
   "changeQuantity": "Change quantity, {{product}}, {{kg}}",
   "addOne": "Add 1 kg of {{product}}",
