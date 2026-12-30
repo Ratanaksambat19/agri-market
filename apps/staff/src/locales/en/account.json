@@ -1,3 +1,12 @@
 {
-  "title": "Account"
+  "title": "Account",
+  "role": "Role",
+  "points": "Drop-off points",
+  "noPoints": "None set",
+  "username": "Username",
+  "contactIt": "Need another role or drop-off point? Contact IT staff.",
+  "language": "Language",
+  "signOutTitle": "Sign out?",
+  "signOutText": "You need your username and password to come back.",
+  "stay": "Stay here"
 }
