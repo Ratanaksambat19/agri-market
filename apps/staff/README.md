@@ -16,8 +16,10 @@ With `NEXT_PUBLIC_AUTH=mock`, the page also lists the test people of the mock AP
 
 The app must be on an HTTPS address. Then it opens from the home screen, without the browser around it.
 
-- **Android:** open it in Chrome, tap **⋮**, then **Add to Home screen** and **Install**.
-- **iPhone:** open it in Safari, tap **Share**, then **Add to Home Screen**. The installed app does not share the sign-in with Safari, so sign in once more.
+Tap **Add to home screen** on the Account screen. It is not there when the app is already open from the home screen.
+
+- **Android:** Chrome asks to install. When it cannot ask, the button shows the steps: tap **⋮**, then **Add to Home screen** and **Install**.
+- **iPhone:** no website may ask, so the button shows the steps: in Safari, tap **Share**, then **Add to Home Screen**. The installed app does not share the sign-in with Safari, so sign in once more.
 
 It still needs a connection, because there is no service worker. The name and colours are in `src/app/manifest.ts`. For another logo, replace `icon.png` (512 px) and `apple-icon.png` (180 px) in `src/app/`. Keep the logo in the middle 80%, because Android cuts the picture into a circle.
 

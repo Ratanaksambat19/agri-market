@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import type { StaffMe } from "@agri/api";
-import { Button, Card, ConfirmSheet, OptionButtons, ScreenLayout, UserIcon } from "@agri/ui";
+import { Button, Card, ConfirmSheet, DownloadIcon, OptionButtons, RichText, ScreenLayout, Sheet, UserIcon } from "@agri/ui";
 import { signOut } from "@/auth";
 import { getLocale, languages, setLocale, t, type Locale } from "@/lib/i18n";
+import { askToInstall, isApple, useInstalled } from "@/lib/install";
 import { useMe } from "@/queries/me";
 import { StaffTabs } from "@/shell/StaffTabs";
 
@@ -28,6 +29,7 @@ export function AccountScreen() {
             columns={2}
           />
         </div>
+        <Install />
         <SignOut />
       </div>
     </ScreenLayout>
@@ -61,6 +63,34 @@ function Person({ me }: { me: StaffMe }) {
           ))}
         </dl>
       </Card>
+    </>
+  );
+}
+
+/** One tap where the browser can ask. Everywhere else, such as on an iPhone, it shows how to do it by hand. */
+function Install() {
+  const installed = useInstalled();
+  const [isOpen, setOpen] = useState(false);
+  if (installed) return null;
+  const steps = isApple()
+    ? [t("account.installSafari"), t("account.installShare"), t("account.installAddApple"), t("account.installSignIn")]
+    : [t("account.installChrome"), t("account.installMenu"), t("account.installAdd")];
+  return (
+    <>
+      <Button
+        variant="secondary"
+        icon={<DownloadIcon />}
+        onClick={() => {
+          if (!askToInstall()) setOpen(true);
+        }}
+      >
+        {t("account.install")}
+      </Button>
+      <Sheet open={isOpen} title={t("account.install")} onClose={() => setOpen(false)}>
+        <ol className="flex list-decimal flex-col gap-3 pl-6">
+          {steps.map((step) => <li key={step}><RichText text={step} /></li>)}
+        </ol>
+      </Sheet>
     </>
   );
 }

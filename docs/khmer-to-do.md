@@ -6,6 +6,14 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 
 | File | Key | English | Khmer |
 |---|---|---|---|
+| `account` | `install` | Add to home screen | |
+| `account` | `installSafari` | Open this page in **Safari**. | |
+| `account` | `installShare` | Tap **Share**. If you do not see it, tap **•••** first. | |
+| `account` | `installAddApple` | Tap **Add to Home Screen**, then **Add**. | |
+| `account` | `installSignIn` | Open the new app, and sign in once more. | |
+| `account` | `installChrome` | Open this page in **Chrome**. | |
+| `account` | `installMenu` | Tap **⋮** at the top right. | |
+| `account` | `installAdd` | Tap **Add to Home screen**, then **Install**. | |
 | `account` | `signOutTitle` | Sign out? | |
 | `account` | `signOutText` | You need your username and password to come back. | |
 | `account` | `stay` | Stay here | |

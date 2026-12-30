@@ -72,7 +72,8 @@ test.describe("every page opens, or says that it cannot", () => {
 });
 
 // Words that start a button or link that changes something, and pages that only change something.
-const CHANGES = /^(add|arrived|cash|change|confirm|create|delete|edit|excel|finish|hand over|khqr|open and post|pdf|receive|save|scan|show in list|continue)/i;
+// "Add to home screen" only changes the phone.
+const CHANGES = /^(add(?! to home screen)|arrived|cash|change|confirm|create|delete|edit|excel|finish|hand over|khqr|open and post|pdf|receive|save|scan|show in list|continue)/i;
 const CHANGE_PAGES = /\/(new|edit|finish|handover)(\/|$)|^\/items\/./;
 
 /** Every button and link on the page that changes something. */
