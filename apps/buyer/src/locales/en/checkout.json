@@ -1,15 +1,20 @@
 {
   "where": "Where will you pick up?",
   "pointDetails": "{{address}}, {{hours}}",
-  "pointError": "Choose a drop-off point.",
+  "pointError": "Choose a pickup point",
+  "pay": "Pay on pickup",
+  "payHow": "Cash or KHQR at the pickup point.",
   "phone": "Phone number",
   "phoneHelp": "Staff call this number only if a message cannot reach you.",
-  "phoneError": "Enter a phone number with 8 to 15 digits.",
-  "pickupDay": "Pickup is on {{day}}. We message you when it is ready.",
-  "pickupDayNoMessages": "Pickup is on {{day}}. Check My orders to see when it is ready.",
+  "phoneError": "Enter a phone number with 8 to 15 digits",
+  "message": "We message you when your goods are ready to pick up.",
+  "noMessage": "Check My orders to see when your goods are ready.",
   "order": "Order {{total}}",
-  "changedTitle": "Some goods ran out",
-  "changedSoldOut": "{{product}} is sold out, so we removed it.",
-  "changedLess": "{{product}} is now {{left}}. You chose {{wanted}}.",
-  "changedAction": "Check your basket, then order again."
+  "network": "No answer from the server. Check your signal, then press Order again. You will not get two orders.",
+  "wait": "Too many tries. Wait a minute, then press Order again.",
+  "refused": "Your order was not placed. Check your basket, then press Order again.",
+  "placedEarlier": "You already placed this order at {{time}}.",
+  "goodsNotSent": "The goods you changed after that were not ordered.",
+  "pointNotSent": "It has the pickup point you chose before.",
+  "phoneNotSent": "It has the phone number you entered before."
 }

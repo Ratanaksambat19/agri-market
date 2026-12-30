@@ -12,8 +12,8 @@ import { useSalesByNumber } from "@/queries/sales";
 import { BasketGoods } from "./BasketGoods";
 import { BasketNotice } from "./BasketNotice";
 import { EmptyBasket } from "./EmptyBasket";
-import { findLowered, keepLowered, withLowered } from "./left";
-import { basketGroups, forgetChanges, useBasket, useBasketChanges, type BasketGroup } from "./store";
+import { findLowered, keepLowered, useTookUnknown, withLowered } from "./left";
+import { basketGroups, forgetChanges, removeUnknown, useBasket, useBasketChanges, type BasketGroup } from "./store";
 
 const MINUTE = 60_000;
 
@@ -34,10 +34,21 @@ export function BasketScreen() {
   const closed = live.flatMap(({ sale }): BasketChange[] => (sale.isOpen ? [] : [{ reason: "SALE_CLOSED", saleNumber: sale.number }]));
   const { groups, changes } = sent ?? { groups: live, changes: [...refused, ...lowered, ...closed] };
 
+  // They have no card, but the server would refuse the whole order because of them.
+  const hasUnknown = useTookUnknown();
+  const loaded = sales.data;
+  const loadedFor = numbers.join();
+  useEffect(() => {
+    // When this kept screen comes back, its sales can be older than the basket. A sale that was just added is not unknown.
+    if (!loaded || Object.keys(useBasket.getState()).join() !== loadedFor) return;
+    if (removeUnknown(loaded)) useTookUnknown.setState(true);
+  }, [loaded, loadedFor]);
+
   // The buyer has read the notice. Next time the basket is simply what it shows now.
   const leave = useEffectEvent(() => {
     keepLowered(lowered);
     forgetChanges();
+    useTookUnknown.setState(false);
   });
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
@@ -55,7 +66,12 @@ export function BasketScreen() {
 
   return (
     <Screen title={t("basketGoods.title")} subtitle={subtitle()} back="/sales">
-      <BasketNotice changes={changes} shown={groups.map(({ sale }) => sale.number)} />
+      <BasketNotice
+        changes={changes}
+        shown={groups.map(({ sale }) => sale.number)}
+        hasUnknown={hasUnknown}
+        orderAgain={refused.length > 0}
+      />
       {numbers.length === 0 ? (
         <EmptyBasket />
       ) : (

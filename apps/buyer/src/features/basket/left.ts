@@ -1,7 +1,11 @@
+import { create } from "zustand";
 import type { BasketChange, BuyerSale } from "@agri/api";
 import { setKg, useBasket, type Basket } from "./store";
 
 export type Lowered = Extract<BasketChange, { reason: "NOT_ENOUGH_LEFT" }>;
+
+/** True after removeUnknown took something out, until the buyer leaves the basket. */
+export const useTookUnknown = create(() => false);
 
 /** The goods of open sales of which the basket holds more than is left. Other buyers were faster. */
 export function findLowered(basket: Basket, sales: BuyerSale[]): Lowered[] {

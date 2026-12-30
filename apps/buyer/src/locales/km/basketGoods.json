@@ -22,6 +22,8 @@
   "closedKept": "The goods from “{{sale}}” can no longer be ordered.",
   "closedTaken": "«{{sale}}» បិទនៅម៉ោង {{time}} ដូច្នេះយើងបានដកទំនិញរបស់វាចេញ។",
   "othersStay": "ទំនិញផ្សេងទៀតនៅដដែល។",
+  "orderAgain": "សូមពិនិត្យកន្ត្រក រួចបញ្ជាទិញម្ដងទៀត។",
+  "unknown": "Some goods are no longer sold, so we took them out of your basket.",
   "removeSale": "Remove these goods",
   "total": "សរុប {{kg}}",
   "addMore": "បន្ថែមទំនិញ",
