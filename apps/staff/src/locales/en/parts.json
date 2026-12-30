@@ -1,4 +1,5 @@
 {
+  "items": "Items",
   "days": "{{from}} to {{to}}",
   "exportFailed": "The file could not be downloaded. Check your connection and try again.",
   "moreFailed": "The rest of the list could not be loaded."

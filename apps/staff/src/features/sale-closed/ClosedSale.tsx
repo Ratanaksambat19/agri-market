@@ -6,6 +6,7 @@ import { formatKg, formatRiel } from "@agri/shared";
 import { Card, ItemRow, ListIcon, Message, PullToRefresh, Row, ScreenLayout, StatusChip } from "@agri/ui";
 import { ActionLink, Can } from "@/access";
 import { ExportButtons } from "@/components/ExportButtons";
+import { SaleItems } from "@/components/SaleItems";
 import { t } from "@/lib/i18n";
 import { itemName } from "@/lib/itemName";
 import { saleDays } from "@/lib/saleDays";
@@ -35,11 +36,17 @@ export function ClosedSale({ sale }: { sale: SaleDetail }) {
             )}
           </div>
           {sale.orderCount === 0 ? (
-            <Message icon={<ListIcon className="size-12" />} title={t("saleClosed.noOrders")} text={t("saleClosed.noOrdersText")} />
+            <>
+              <Message icon={<ListIcon className="size-12" />} title={t("saleClosed.noOrders")} text={t("saleClosed.noOrdersText")} />
+              <SaleItems sale={sale} />
+            </>
           ) : (
             <>
               {isCompleted ? (
-                <ResultCard sale={sale} />
+                <>
+                  <ResultCard sale={sale} />
+                  <SaleItems sale={sale} />
+                </>
               ) : (
                 <>
                   <ProvinceCard sale={sale} />

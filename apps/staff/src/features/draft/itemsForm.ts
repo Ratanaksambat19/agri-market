@@ -7,6 +7,8 @@ interface Choice {
   checked: boolean;
   /** Null while the box is empty. */
   kg: number | null;
+  /** For 1 kg, in this sale only. Null while the box is empty. */
+  price: number | null;
 }
 
 export interface ItemChoice extends Choice {
@@ -29,12 +31,11 @@ useSession.subscribe(({ signedIn, comeBack }) => {
   if (!signedIn && !comeBack) useTyped.setState({}, true);
 });
 
-/** What the sale gets. */
+/** What the sale gets. The price only when it is not the usual one, so a draft follows the item until someone types a price. */
 const chosenOf = (rows: ItemChoice[]): SaleItemInput[] =>
-  rows.flatMap(({ item, checked, kg }) => (checked && kg ? [{ itemId: item.id, offeredKg: kg }] : []));
-
-const sameItems = (a: SaleItemInput[], b: SaleItemInput[]) =>
-  a.length === b.length && a.every((one) => b.some(({ itemId, offeredKg }) => itemId === one.itemId && offeredKg === one.offeredKg));
+  rows.flatMap(({ item, checked, kg, price }) =>
+    checked && kg ? [{ itemId: item.id, offeredKg: kg, ...(price && price !== item.pricePerKg && { pricePerKg: price }) }] : [],
+  );
 
 /**
  * The ticks and numbers of step 1. A new sale writes each change to useNewSale, so nothing is lost with a reload.
@@ -48,11 +49,12 @@ export function useItemsForm(items: Item[], sale?: SaleDetail) {
   const typed = (sale || newItems ? allTyped[key] : undefined) ?? NOTHING;
   const saved: SaleItemInput[] = sale?.items ?? newItems ?? [];
 
+  const startOf = (item: ItemChoice["item"]): Choice => {
+    const start = saved.find(({ itemId }) => itemId === item.id);
+    return { checked: start !== undefined, kg: start?.offeredKg ?? item.usualKg, price: start?.pricePerKg ?? item.pricePerKg };
+  };
   const rowsWith = (typed: Typed): ItemChoice[] => {
-    const toRow = (item: ItemChoice["item"], hidden: boolean): ItemChoice => {
-      const start = saved.find(({ itemId }) => itemId === item.id);
-      return { item, hidden, ...(typed[item.id] ?? { checked: start !== undefined, kg: start?.offeredKg ?? item.usualKg }) };
-    };
+    const toRow = (item: ItemChoice["item"], hidden: boolean): ItemChoice => ({ item, hidden, ...(typed[item.id] ?? startOf(item)) });
     const hidden = (sale?.items ?? []).filter(({ itemId }) => !items.some(({ id }) => id === itemId));
     return [
       // First, because something has to be done about them.
@@ -72,10 +74,17 @@ export function useItemsForm(items: Item[], sale?: SaleDetail) {
   return {
     rows,
     chosen,
-    isChanged: !sameItems(chosen, saved),
-    /** An empty box gets the usual amount, because a ticked row needs one. */
-    tick: ({ item, kg }: ItemChoice, checked: boolean) => change(item.id, { checked, kg: checked ? kg || item.usualKg : kg }),
-    type: ({ item }: ItemChoice, kg: number | null) => change(item.id, { checked: Boolean(kg), kg }),
+    isChanged: rows.some(({ item, checked, kg, price }) => {
+      const start = startOf(item);
+      return checked !== start.checked || (checked && (kg !== start.kg || price !== start.price));
+    }),
+    /** A ticked item without a price. */
+    needsPrice: rows.some(({ checked, price }) => checked && !price),
+    /** An empty box gets the usual number, because a ticked row needs both. */
+    tick: ({ item, kg, price }: ItemChoice, checked: boolean) =>
+      change(item.id, checked ? { checked, kg: kg || item.usualKg, price: price || item.pricePerKg } : { checked, kg, price }),
+    type: ({ item, price }: ItemChoice, kg: number | null) => change(item.id, { checked: Boolean(kg), kg, price: price || item.pricePerKg }),
+    typePrice: ({ item, checked, kg }: ItemChoice, price: number | null) => change(item.id, { checked, kg, price }),
     /** Shows what the server has. */
     startAgain: () => useTyped.setState({ [key]: NOTHING }),
   };

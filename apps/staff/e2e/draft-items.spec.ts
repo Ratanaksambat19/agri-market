@@ -71,6 +71,43 @@ test("a number ticks its row, and 0 or nothing unticks it", async ({ page }) => 
   await expect(kg(page, "Tomato")).toHaveValue("35");
 });
 
+test("a ticked item can get its own price for this sale", async ({ page, baseURL }) => {
+  const price = page.getByRole("textbox", { name: "Tomato price per kg" });
+  await page.goto("/sales/new");
+  await expect(price).toHaveCount(0);
+  await box(page, "Tomato").check();
+  await expect(price).toHaveValue("4,000");
+  await price.fill("");
+  await expect(page.getByText("Enter a price", { exact: true })).toBeVisible();
+  await expect(button(page, "Enter every price")).toBeDisabled();
+  await price.fill("3500");
+  await expect(page.getByText("Usually 4,000 ៛")).toBeVisible();
+  await box(page, "Pumpkin").check();
+  // The usual price is not sent. Then the sale follows the item.
+  await expect.poll(() => kept(page)).toEqual([{ itemId: "it_6", offeredKg: 45, pricePerKg: 3500 }, { itemId: "it_5", offeredKg: 70 }]);
+  await page.reload();
+  await expect(price).toHaveValue("3,500");
+
+  await button(page, "Continue, 2 items, 115 kg").click();
+  await page.getByLabel("Name buyers will see").fill("Own price");
+  await page.getByLabel("Goods from province").selectOption("kampong_thom");
+  await button(page, "Continue").click();
+  await expect(page).toHaveURL(/\/edit\/check$/);
+  const main = page.getByRole("main");
+  await expect(main.getByText("3,500 ៛/kg")).toBeVisible();
+  await expect(main.getByText("3,500 ៛/គីឡូ")).toBeVisible();
+  const number = page.url().split("/").at(-3);
+
+  // In the draft the price can go back to the usual one.
+  await page.goto(`/sales/${number}/edit/items`);
+  await expect(price).toHaveValue("3,500");
+  await price.fill("4000");
+  await button(page, "Continue, 2 items, 115 kg").click();
+  await expect(page).toHaveURL(`${baseURL}/sales/${number}/edit/details`);
+  await page.goto(`/sales/${number}/edit/items`);
+  await expect(price).toHaveValue("4,000");
+});
+
 test("searching hides rows, but keeps their ticks and numbers", async ({ page }) => {
   await page.goto("/sales/new");
   await kg(page, "Cucumber").fill("25");
@@ -247,7 +284,8 @@ test("the keyboard never hides the box being typed in", async ({ page }) => {
         return edge!.y > 61 && edge!.y + edge!.height < bottom!.y && bottom!.y + bottom!.height <= 844 - KEYBOARD;
       }, { message: `box ${index + 1}` })
       .toBe(true);
-    // To the next number: past the checkbox of the next row.
+    // To the next number: past the price of this row and the checkbox of the next one.
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
   }

@@ -148,9 +148,9 @@ function DraftDetails({ sale }: { sale: SaleDetail }) {
         // The form then shows the new version, which is in `sale` by now.
         if (code === "CHANGED") startAgain();
         // The page moves to the open sale by itself.
-        if (code === "INVALID_STATUS") showToast(t("draftDetails.alreadyOpen"));
+        if (code === "INVALID_STATUS") showToast(t("draftDetails.alreadyOpen"), "warning");
         if (code === "NOT_FOUND") {
-          showToast(t("draftDetails.deleted"));
+          showToast(t("draftDetails.deleted"), "error");
           router.replace("/sales", GO_BACK);
         }
       },

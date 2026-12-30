@@ -39,9 +39,9 @@ function Menu({ sale }: { sale: SaleDetail }) {
       onError: (error) => {
         const code = error instanceof ApiError ? error.code : "UNKNOWN";
         // The new version is on the screen by now. Nobody should delete it before they have seen it.
-        if (code === "CHANGED") showToast(t("draftMenu.changed"));
+        if (code === "CHANGED") showToast(t("draftMenu.changed"), "warning");
         // The page moves to the open sale by itself.
-        if (code === "INVALID_STATUS") showToast(t("draftMenu.alreadyOpen"));
+        if (code === "INVALID_STATUS") showToast(t("draftMenu.alreadyOpen"), "warning");
         if (code === "CHANGED" || code === "INVALID_STATUS") close();
       },
     });

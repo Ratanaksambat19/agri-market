@@ -32,6 +32,7 @@ import { useItemsForm, type ItemChoice } from "./itemsForm";
 
 /** As many digits as there is room for in the box. */
 const MOST_KG = 9999;
+const MOST_RIEL = 999_999;
 
 /** Step 1. Without a sale it is a new one. Its items stay in useNewSale, because the server needs step 2 as well. */
 export function ItemsStep({ sale }: { sale?: SaleDetail }) {
@@ -95,7 +96,7 @@ export function ItemsStep({ sale }: { sale?: SaleDetail }) {
 type Form = ReturnType<typeof useItemsForm>;
 
 function ItemChoiceRow({ row, form }: { row: ItemChoice; form: Form }) {
-  const { item, checked, kg, hidden } = row;
+  const { item, checked, kg, price, hidden } = row;
   const name = itemName(item);
   return (
     <div className="py-2.5">
@@ -103,7 +104,7 @@ function ItemChoiceRow({ row, form }: { row: ItemChoice; form: Form }) {
         size="large"
         photoUrl={item.photoUrl}
         name={name}
-        detail={t("common.pricePerKg", { price: formatRiel(item.pricePerKg) })}
+        detail={t("common.pricePerKg", { price: formatRiel(price || item.pricePerKg) })}
         detail2={hidden ? t("draftItems.hidden") : undefined}
         checked={checked}
         onChange={(next) => form.tick(row, next)}
@@ -120,16 +121,39 @@ function ItemChoiceRow({ row, form }: { row: ItemChoice; form: Form }) {
           </div>
         }
       />
+      {checked && (
+        <div className="mt-2 flex items-start justify-end gap-3">
+          <div className="flex min-h-11 flex-col items-end justify-center text-sm/normal text-muted">
+            {/* The box has a name of its own, with the item in it. */}
+            <span aria-hidden="true">{t("draftItems.price")}</span>
+            {price !== item.pricePerKg && <span>{t("draftItems.usualPrice", { price: formatRiel(item.pricePerKg) })}</span>}
+          </div>
+          <div className="w-25 shrink-0">
+            <NumberField
+              compact
+              label={t("draftItems.priceOf", { name })}
+              suffix="៛"
+              max={MOST_RIEL}
+              value={price}
+              onChange={(next) => form.typePrice(row, next)}
+              error={price ? undefined : t("draftItems.priceMissing")}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 /** "Continue, 5 items, 300 kg", or what is still needed. */
-function continueText({ chosen }: Form): string {
+function continueText({ chosen, needsPrice }: Form): string {
   if (chosen.length === 0) return t("draftItems.chooseOne");
+  if (needsPrice) return t("draftItems.pricesMissing");
   const kg = chosen.reduce((sum, { offeredKg }) => sum + offeredKg, 0);
   return t("draftItems.continue", { count: chosen.length, kg: formatKg(kg) });
 }
+
+const isReady = ({ chosen, needsPrice }: Form) => chosen.length > 0 && !needsPrice;
 
 /** A new sale has no draft before step 2 is complete. */
 function KeepForDetails({ form }: { form: Form }) {
@@ -140,7 +164,7 @@ function KeepForDetails({ form }: { form: Form }) {
     router.push("/sales/new/details");
   }
   return (
-    <ActionButton action="sales.create" loading={false} disabled={form.chosen.length === 0} onClick={next}>
+    <ActionButton action="sales.create" loading={false} disabled={!isReady(form)} onClick={next}>
       {continueText(form)}
     </ActionButton>
   );
@@ -166,9 +190,9 @@ function SaveDraft({ sale, form }: { sale: SaleDetail; form: Form }) {
         // The form then shows the new version, which is in `sale` by now.
         if (code === "CHANGED") form.startAgain();
         // The page moves to the open sale by itself.
-        if (code === "INVALID_STATUS") showToast(t("draftItems.alreadyOpen"));
+        if (code === "INVALID_STATUS") showToast(t("draftItems.alreadyOpen"), "warning");
         if (code === "NOT_FOUND") {
-          showToast(t("draftItems.deleted"));
+          showToast(t("draftItems.deleted"), "error");
           router.replace("/sales", GO_BACK);
         }
       },
@@ -178,7 +202,7 @@ function SaveDraft({ sale, form }: { sale: SaleDetail; form: Form }) {
   return (
     <>
       {save.error && <Notice tone="warning">{messageOf(save.error)}</Notice>}
-      <ActionButton action="sales.edit" status={sale.status} loading={save.isPending} disabled={form.chosen.length === 0} onClick={send}>
+      <ActionButton action="sales.edit" status={sale.status} loading={save.isPending} disabled={!isReady(form)} onClick={send}>
         {continueText(form)}
       </ActionButton>
     </>

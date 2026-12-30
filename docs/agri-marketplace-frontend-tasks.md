@@ -1491,6 +1491,7 @@ Applies to every staff task:
 
 - A list with search. Each row is a `CheckRow` with a compact `NumberField` at the end.
 - Quantity starts at the item's usual kg. The checkbox decides if it is included.
+- A ticked row also has a price for this sale. It starts at the price of the item. The app sends it only when it is another one.
 - Typing a number above 0 ticks the row. Typing 0 or clearing it unticks the row.
 - Searching hides rows but keeps their ticks and numbers.
 - The button counts live: "Continue, 5 items, 300 kg". With nothing ticked it reads "Choose at least 1 item" and is disabled.
@@ -2227,6 +2228,14 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 | STAFF-16 | The pack count starts empty, not filled in, so staff really count |
 | STAFF-19 | Goods that have not arrived show in grey below the ready ones |
 | BUYER-6 | How "Not collected" looks (PRD question 4) |
+
+### The backend must add this
+
+| What | Where | Rule |
+|---|---|---|
+| **`pricePerKg`, optional** | `SaleItemInputDto`, so in `POST /staff/sales` and `PATCH /staff/sales/{number}` | Whole riel, at least 1. It counts for this sale only. Without it the draft follows the price of the item, as now. With it, a new price of the item does not change the draft, and opening the sale keeps it |
+
+Until then, a sale with its own price cannot be saved correctly on the real API. Everything else works, because the app leaves the field out when the price is the usual one. `pnpm check-backend` shows this difference until it is there.
 
 ### Questions for the backend team
 

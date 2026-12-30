@@ -307,6 +307,7 @@ Permission: `SALES.CREATE`. Screen: [Choose items][Create1]
 - A **checkbox** sits in front of each item. Rows are not highlighted.
 - Quantity is typed as a whole number of kg. 1 kg is 1 pack.
 - Quantity starts at the item's usual quantity.
+- A ticked item also has a **price for this sale**. It starts at the item's usual price. Changing it here does not change the item **[D]**.
 - The button shows a live total, such as "Continue, 5 items, 300 kg". It is disabled until at least one item has a quantity.
 
 ### SALE-3 Create a sale, step 2: details
@@ -320,7 +321,7 @@ Permission: `SALES.CREATE`. Screen: [Sale details][Create2]
 ### SALE-4 Check and open
 Permission: `SALES.PUBLISH`. Screen: [Check and open][Check]
 
-- Shows a preview of the Telegram post, the total, both days and the closing time.
+- Shows a preview of the Telegram post, the items with their prices, the total, both days and the closing time.
 - Warns that the sale cannot be deleted once a buyer has ordered.
 - "Open and post to Telegram" opens the sale to buyers.
 - Name, items, prices and quantities are locked once the sale is open **[P]**.
@@ -329,7 +330,7 @@ Permission: `SALES.PUBLISH`. Screen: [Check and open][Check]
 ### SALE-5 Follow an open sale
 Permission: `SALES.VIEW`. Screen: [Open sale][Open]
 
-Shows kg ordered against kg offered, closing time, number of buyers, total value (paid on pickup) and buyers per drop-off point.
+Shows kg ordered against kg offered, closing time, number of buyers, total value (paid on pickup), the items with their price and kg ordered, and buyers per drop-off point.
 
 ### SALE-6 Change the closing time
 Permission: `SALES.SET_CLOSING`. Screen: [Change closing time][CloseTime]

@@ -92,3 +92,12 @@ test.describe("someone who may only look", () => {
     await expect(button(page, "Change time")).toHaveCount(0);
   });
 });
+
+test("lists the items of the sale with their price, and how much is ordered", async ({ page }) => {
+  await page.goto("/sales/SO-0031");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Items" })).toBeVisible();
+  await expect(main.getByText("Morning glory")).toBeVisible();
+  await expect(main.getByText("3,000 ៛/kg")).toBeVisible();
+  await expect(main.getByText("38 of 60 kg")).toBeVisible();
+});

@@ -45,6 +45,11 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 | `draftDetails` | `notSaved` | We did not get an answer, and your draft is not in the list. You can save it again. | |
 | `draftDetails` | `alreadyOpen` | This sale is already open. | |
 | `draftDetails` | `deleted` | This draft was deleted. | |
+| `draftItems` | `priceOf` | {{name}} price per kg | |
+| `draftItems` | `usualPrice` | Usually {{price}} | |
+| `draftItems` | `priceMissing` | Enter a price | |
+| `draftItems` | `pricesMissing` | Enter every price | |
+| `draftItems` | `help` | Tick the items you want to sell, then enter the quantity and the price for this sale. 1 kg is 1 pack. | The Khmer does not mention the price yet |
 | `draftItems` | `empty` | No items yet | |
 | `draftItems` | `emptyText` | Add the items you sell. Then you can choose them here. | |
 | `draftItems` | `hidden` | Hidden from the list | |

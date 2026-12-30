@@ -5,6 +5,7 @@ import type { SaleDetail } from "@agri/api";
 import { formatKg, formatRelativeDay, formatRiel, formatTime } from "@agri/shared";
 import { Card, ClockIcon, Notice, ProgressBar, PullToRefresh, Row, ScreenLayout, StatusChip } from "@agri/ui";
 import { ActionButton, ActionLink } from "@/access";
+import { SaleItems } from "@/components/SaleItems";
 import { ClosingTimeSheet } from "@/features/closing/ClosingTimeSheet";
 import { t } from "@/lib/i18n";
 import { saleDays } from "@/lib/saleDays";
@@ -58,6 +59,8 @@ export function OpenSale({ sale }: { sale: SaleDetail }) {
             <Figure value={String(buyerCount)} label={t("saleOpen.buyers", { count: buyerCount })} />
             <Figure value={formatRiel(sale.totalAmount)} label={t("saleOpen.total")} />
           </div>
+
+          <SaleItems sale={sale} />
 
           <Card className="flex flex-col gap-1.5 p-3.5">
             <h2 className="font-bold">{t("saleOpen.byPoint")}</h2>

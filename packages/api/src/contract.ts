@@ -66,8 +66,8 @@ export interface SaleSummary {
 }
 /** SalePageDto */
 export interface SalePage extends Paged { sales: SaleSummary[] }
-/** SaleItemInputDto */
-export interface SaleItemInput { itemId: string; offeredKg: Kg }
+/** SaleItemInputDto. Without a price the sale takes the price of the item. **The real API does not have `pricePerKg` yet.** */
+export interface SaleItemInput { itemId: string; offeredKg: Kg; pricePerKg?: Riel }
 /** CreateSaleDto. Pickup is always the day after the selling date. The closing time is in Cambodia, such as "15:00". */
 export interface DraftInput { name: string; provinceId: string; sellingDate: IsoDate; closingTime: string; items: SaleItemInput[] }
 /** UpdateSaleDto */

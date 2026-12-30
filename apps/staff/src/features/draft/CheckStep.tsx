@@ -7,6 +7,7 @@ import { ApiError, type PostPreview, type SaleDetail } from "@agri/api";
 import { atTime, formatDate, formatKg, formatShortDay, formatTime, toMs, useNow } from "@agri/shared";
 import { ButtonLink, Card, ConfirmSheet, GO_BACK, Notice, QueryState, Row, ScreenLayout, showToast } from "@agri/ui";
 import { ActionButton, Can, useAccess } from "@/access";
+import { SaleItems } from "@/components/SaleItems";
 import { t } from "@/lib/i18n";
 import { usePostPreview, usePublishSale } from "@/queries/sales";
 import { DraftMenu } from "./DraftMenu";
@@ -34,9 +35,9 @@ export function CheckStep({ sale }: { sale: SaleDetail }) {
       onError: (error) => {
         setAsking(false);
         const code = error instanceof ApiError ? error.code : "UNKNOWN";
-        if (code === "INVALID_STATUS") showToast(t("draftCheck.alreadyOpen"));
+        if (code === "INVALID_STATUS") showToast(t("draftCheck.alreadyOpen"), "warning");
         if (code === "NOT_FOUND") {
-          showToast(t("draftCheck.deleted"));
+          showToast(t("draftCheck.deleted"), "error");
           router.replace("/sales", GO_BACK);
         }
       },
@@ -78,6 +79,7 @@ export function CheckStep({ sale }: { sale: SaleDetail }) {
           <h2 className="mb-2.5 text-[17px] font-semibold">{t("draftCheck.post")}</h2>
           <QueryState query={preview} skeleton={["h-64"]}>{(post) => <Post post={post} />}</QueryState>
         </section>
+        <SaleItems sale={sale} />
         <Card className="flex flex-col gap-1.5 p-3.5">
           <Row label={t("draftCheck.goods")} value={t("draftCheck.goodsTotal", { count: sale.itemCount, kg: formatKg(sale.offeredKg) })} />
           <Row label={t("draftCheck.sellingDate")} value={formatShortDay(sale.sellingDate)} />

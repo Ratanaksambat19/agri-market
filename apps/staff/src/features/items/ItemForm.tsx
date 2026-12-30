@@ -122,7 +122,9 @@ function Form({ item, isNext, onNext }: { item?: Item; isNext: boolean; onNext: 
     };
     const answer = {
       onSuccess: (saved: Item) => {
-        showToast(t(photoState === "failed" ? "itemForm.savedNoPhoto" : "itemForm.saved", { name: itemName(saved) }));
+        const name = itemName(saved);
+        if (photoState === "failed") showToast(t("itemForm.savedNoPhoto", { name }), "warning");
+        else showToast(t("itemForm.saved", { name }));
         if (after === "next") onNext();
         else leave();
       },

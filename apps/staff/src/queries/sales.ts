@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { ApiError, type DraftChange, type DraftInput, type SaleDetail, type SalePage, type StaffApi } from "@agri/api";
+import { ApiError, type DraftChange, type DraftInput, type SaleDetail, type SaleItemInput, type SalePage, type StaffApi } from "@agri/api";
 import { formatTime } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
@@ -132,13 +132,15 @@ const toInput = ({ name, province, sellingDate, closesAt, items }: SaleDetail): 
 
 /** Whether the sale has all of this. */
 function hasInput(sale: SaleDetail, { name, provinceId, sellingDate, closingTime, items }: DraftChange): boolean {
-  const rows = (some: { itemId: string; offeredKg: number }[]) => some.map((one) => `${one.itemId} ${one.offeredKg}`).sort().join();
+  /** Without a price it is the item's own, which is not known here. */
+  const isIn = ({ itemId, offeredKg, pricePerKg }: SaleItemInput) =>
+    sale.items.some((one) => one.itemId === itemId && one.offeredKg === offeredKg && (pricePerKg ?? one.pricePerKg) === one.pricePerKg);
   return (
     (name === undefined || name.trim() === sale.name) &&
     (provinceId === undefined || provinceId === sale.province.id) &&
     (sellingDate === undefined || sellingDate === sale.sellingDate) &&
     (closingTime === undefined || closingTime === formatTime(sale.closesAt)) &&
-    (items === undefined || rows(items) === rows(sale.items))
+    (items === undefined || (items.length === sale.items.length && items.every(isIn)))
   );
 }
 

@@ -38,7 +38,7 @@ function OpenSaleSheet({ open, sale, onClose }: Props) {
       onError: (error) => {
         // The sale is loaded again already, so the closed screen comes by itself.
         if (codeOf(error) !== "INVALID_STATUS") return;
-        showToast(t("closing.justClosed"));
+        showToast(t("closing.justClosed"), "warning");
         onClose();
       },
     });

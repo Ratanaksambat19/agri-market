@@ -196,6 +196,20 @@ describe("opening a draft", () => {
   });
 });
 
+it("a sale can have its own price, which the item does not change", async () => {
+  const items = [{ itemId: "it_6", offeredKg: 45, pricePerKg: 3500 }, { itemId: "it_1", offeredKg: 60 }];
+  const { number } = await staff.createDraft({ ...FULL, items });
+  await staff.updateItem("it_6", { pricePerKg: 9000 });
+  const { items: draft, version } = await staff.getSale(number);
+  expect(draft.map((item) => item.pricePerKg)).toEqual([3500, 3000]);
+  expect((await staff.getPostPreview(number)).html).toContain("3,500");
+  expect((await staff.publishSale(number, { version })).items.map((item) => item.pricePerKg)).toEqual([3500, 3000]);
+  // Without a price it follows the item again. 0 is not a price.
+  const other = await staff.createDraft({ ...FULL, items });
+  expect((await staff.updateDraft(other.number, { items: [{ itemId: "it_6", offeredKg: 45 }] })).items[0].pricePerKg).toBe(9000);
+  await expect(staff.updateDraft(other.number, { items: [{ itemId: "it_6", offeredKg: 45, pricePerKg: 0 }] })).rejects.toEqual(wrong("items"));
+});
+
 it("an open sale cannot be edited or deleted", async () => {
   await expect(staff.updateDraft("SO-0031", { name: "New" })).rejects.toEqual(inStatus("open"));
   await expect(staff.deleteDraft("SO-0031")).rejects.toEqual(inStatus("open"));
