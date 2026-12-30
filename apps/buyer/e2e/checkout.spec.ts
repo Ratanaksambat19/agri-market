@@ -10,11 +10,11 @@ test.fixme("BUYER-5: needs a point and a phone number, and keeps them", async ({
   await button(page, "Order 15,500 ៛").click();
   await expect(page.getByText("Enter a phone number with 8 to 15 digits.")).toBeVisible();
   await expect(page.getByLabel("Phone number")).toBeFocused();
-  await page.getByLabel("National Bank of Cambodia (Phnom Penh branch)").check();
+  await page.getByLabel("National Bank of Cambodia (Wat Phnom)").check();
   await page.getByLabel("Phone number").fill("+855 12 345 678");
 
   await page.reload();
-  await expect(page.getByLabel("National Bank of Cambodia (Phnom Penh branch)")).toBeChecked();
+  await expect(page.getByLabel("National Bank of Cambodia (Wat Phnom)")).toBeChecked();
   await expect(page.getByLabel("Phone number")).toHaveValue("+855 12 345 678");
 });
 

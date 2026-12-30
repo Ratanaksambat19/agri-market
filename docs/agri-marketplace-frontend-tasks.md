@@ -135,6 +135,7 @@ INT-1 changed the types, the data hooks and the mock to match the real API (30 D
 
 **Staff**
 
+- The second pickup point is now **វត្តភ្នំ** (Wat Phnom). Its id is still `phnom_penh`. The staff screens on the canvas still have the old name.
 - STAFF-1 is built, because the real API needs it: a form with username and password. With the mock, the password of every test person is `mock`, or tap a name.
 - STAFF-3 and 4: **a draft needs every field** (decided 30 December). A new sale stays on the phone, in `useNewSale` from `src/lib/newSale.ts`, until step 2 is complete. The two tasks still do not depend on each other.
 - STAFF-3: an item in a draft can have `hidden: true`. Say that it must be taken out, because opening the sale is refused.
@@ -651,7 +652,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 **Done when**
 
 - Each endpoint's fixture is checked against the types in `@agri/api`.
-- `dropoff-sen-sok` gets `403 FORBIDDEN` on items, and `403 WRONG_POINT` on the Phnom Penh branch.
+- `dropoff-sen-sok` gets `403 FORBIDDEN` on items, and `403 WRONG_POINT` on the Wat Phnom.
 - A phone on the same network can open both apps.
 
 ### FND-5 · `@agri/shared`: format, clock, language, storage · M
@@ -1891,12 +1892,14 @@ ScanSheet: { open: boolean; pointId: string; onClose(): void }   // the props ar
 **Build**
 
 - Name, role name, drop-off points or "None set", username, and the note to contact IT staff.
+- Language: Khmer or English, with `OptionButtons`. The app remembers the choice. The canvas does not show it.
 - "Sign out" asks first, then clears the token and all saved queries.
 - Never show permission names.
 
 **Done when**
 
 - After signing out and in as someone else, nothing from the first person shows, not even for a moment.
+- Changing the language changes every screen, and it stays after a reload.
 
 ---
 
@@ -2440,7 +2443,7 @@ The mock uses the same numbers as the canvas, so you can compare your screen wit
 | Scenario | Mock time | What it holds |
 |---|---|---|
 | `day1` (default) | 28 Dec, 11:40 | SO-0031 Mixed vegetables, Kampong Thom, open: 130 of 300 kg, 34 buyers, 399,000 ៛, closes 15:00. SO-0032 Cucumber and pumpkin, Battambang, open: 90 of 160 kg, closes 16:00. SO-0030 ready: 31 of 41 collected. SO-0033 Long beans, draft, 40 kg. SO-0029 and SO-0027 completed |
-| `day1-closed` | 28 Dec, 16:05 | SO-0031 closed: 212 kg, 52 buyers, 652,500 ៛. Sen Sok 29 orders and 121 packs. Phnom Penh branch 23 orders and 91 packs |
+| `day1-closed` | 28 Dec, 16:05 | SO-0031 closed: 212 kg, 52 buyers, 652,500 ៛. Sen Sok 29 orders and 121 packs. Wat Phnom 23 orders and 91 packs |
 | `day2` | 29 Dec, 12:30 | SO-0032 ready at both points: 19 of 22, and 15 of 18. SO-0031 still waiting at both. Dara's order 0147 is partly ready |
 | `day2-pickup` | 29 Dec, 13:40 | SO-0031 ready at Sen Sok, 12 of 29 collected. Order 0147 is fully ready: 8 packs, 22,300 ៛ |
 | `day2-finish` | 29 Dec, 17:30 | SO-0031 at Sen Sok: 28 of 29 collected, 214,000 ៛ cash, 147,500 ៛ KHQR. Order 0136 Mealea is left: 4 packs, 10,000 ៛ |

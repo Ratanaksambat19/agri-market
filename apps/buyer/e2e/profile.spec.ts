@@ -16,7 +16,7 @@ test.fixme("BUYER-9: shows the Telegram username, saves the phone number and poi
   await expect(page.getByText("@dara")).toBeVisible();
   const phone = page.getByRole("textbox", { name: "Phone number" });
   await phone.fill("12");
-  await page.getByRole("radio", { name: "National Bank of Cambodia (Phnom Penh branch)" }).check();
+  await page.getByRole("radio", { name: "National Bank of Cambodia (Wat Phnom)" }).check();
   await expect(page.getByText("Enter a phone number with 8 to 15 digits.")).toBeVisible();
   await phone.fill("012 345 678");
   await phone.blur();
@@ -24,6 +24,6 @@ test.fixme("BUYER-9: shows the Telegram username, saves the phone number and poi
   await expect(phone).toHaveValue("012 345 678");
   await openSale(page);
   await chooseFiveKg(page);
-  await expect(page.getByRole("radio", { name: "National Bank of Cambodia (Phnom Penh branch)" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "National Bank of Cambodia (Wat Phnom)" })).toBeChecked();
   await expect(page.getByLabel("Phone number")).toHaveValue("012 345 678");
 });
