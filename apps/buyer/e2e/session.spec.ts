@@ -1,6 +1,24 @@
+import type { Page } from "@playwright/test";
 import { button, expect, failNext, signIn, telegramApp, test } from "./fixtures";
 
-// BUYER-1. The tests that run check the shell's part: starting a session, and starting a new one.
+// BUYER-1. Other tasks build the screens that open after signing in, so these tests look at the address.
+
+/** Follows a link inside the app, as the posts of the demo channel do. */
+const follow = (page: Page, address: string) =>
+  page.evaluate((to) => (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push(to), address);
+
+/** Telegram's script and the session each take a second, as with a weak signal. */
+async function slowStart(page: Page, telegram: string) {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
+  await page.route("https://telegram.org/**", async (route) => {
+    await wait();
+    await route.fulfill({ contentType: "text/javascript", body: telegram });
+  });
+  await page.route("**/api/v1/buyer/session", async (route) => {
+    await wait();
+    await route.continue();
+  });
+}
 
 test.describe("the first time", () => {
   test.use({ signedIn: false });
@@ -39,7 +57,7 @@ test.describe("the first time", () => {
   test.describe("inside Telegram", () => {
     test.use({ telegram: telegramApp("ios") });
 
-    test.fixme("BUYER-1: says so when the buyer refuses messages, and saves that", async ({ page }) => {
+    test("says so when the buyer refuses messages, and saves that", async ({ page }) => {
       await page.goto("/");
       const saved = page.waitForRequest((request) => request.method() === "PATCH" && request.url().endsWith("/buyer/me"));
       await signIn(page);
@@ -47,7 +65,98 @@ test.describe("the first time", () => {
       await expect(page.getByText("Ready messages will not arrive.")).toBeVisible();
       await expect(page).toHaveURL(/\/sales\/SO-0032$/);
     });
+
+    test("opens the sale from the post, also when everything starts slowly", async ({ page }) => {
+      await slowStart(page, telegramApp("ios"));
+      await page.goto("/");
+      await signIn(page);
+      await expect(button(page, "Continue with Telegram")).toBeDisabled();
+      await expect(page).toHaveURL(/\/sales\/SO-0032$/);
+    });
+
+    test.describe("when signing in fails", () => {
+      test.use({ expectedProblem: /ERR_FAILED/ });
+
+      test("asks about messages only after signing in", async ({ page }) => {
+        await page.addInitScript(() => {
+          (window as unknown as { asked: number }).asked = 0;
+        });
+        await page.route("https://telegram.org/**", (route) =>
+          route.fulfill({
+            contentType: "text/javascript",
+            body: telegramApp("ios").replace("(done) => done(false)", "(done) => { window.asked++; done(true); }"),
+          }),
+        );
+        const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+        await page.route("**/api/v1/buyer/session", (route) => route.abort());
+        await page.goto("/");
+        await signIn(page);
+        await expect(page.getByText("Check your connection and try again.")).toBeVisible();
+        expect(await asked()).toBe(0);
+        await page.unroute("**/api/v1/buyer/session");
+        await button(page, "Try again").click();
+        await expect(page).toHaveURL(/\/sales\/SO-0032$/);
+        expect(await asked()).toBe(1);
+      });
+    });
+
+    test.describe("when the answer cannot be saved", () => {
+      test.use({ telegram: telegramApp("ios").replace("done(false)", "done(true)"), scenario: "empty", expectedProblem: /ERR_FAILED|404/ });
+
+      test("goes on, and says where to turn on messages", async ({ page }) => {
+        await page.route("**/api/v1/buyer/me", (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
+        await page.goto("/");
+        await signIn(page);
+        await expect(page.getByText("Messages are not on yet. Turn them on in your profile.")).toBeVisible();
+        await expect(page).toHaveURL(/\/sales\/SO-0032$/);
+      });
+    });
   });
+
+  test("saves the language that was chosen before signing in", async ({ page }) => {
+    await page.goto("/welcome");
+    const saved = page.waitForRequest((request) => request.method() === "PATCH" && request.postDataJSON().locale);
+    await signIn(page);
+    expect((await saved).postDataJSON()).toEqual({ locale: "en" });
+  });
+
+  test("another post opens its own sale, before and after signing in", async ({ page }) => {
+    await page.goto("/?startapp=SO-0032");
+    await expect(page).toHaveURL(/\/welcome\?next=.*SO-0032$/);
+    await page.getByRole("link", { name: "Close" }).click();
+    await expect(page).toHaveURL(/\/demo\/channel$/);
+    await follow(page, "/?startapp=SO-0031");
+    await expect(page).toHaveURL(/\/welcome\?next=.*SO-0031$/);
+    await signIn(page);
+    await expect(page).toHaveURL(/\/sales\/SO-0031$/);
+    for (const number of ["SO-0032", "SO-0031"]) {
+      await follow(page, "/demo/channel");
+      await expect(page).toHaveURL(/\/demo\/channel$/);
+      await follow(page, `/?startapp=${number}`);
+      await expect(page).toHaveURL(new RegExp(`/sales/${number}$`));
+    }
+  });
+});
+
+test.describe("later, inside Telegram", () => {
+  test.use({ telegram: telegramApp("ios") });
+
+  test("a post opens its sale at once, also when everything starts slowly", async ({ page }) => {
+    await slowStart(page, telegramApp("ios"));
+    const seen: string[] = [];
+    page.on("framenavigated", (frame) => seen.push(new URL(frame.url()).pathname));
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Cucumber and pumpkin" })).toBeVisible();
+    await expect(page).toHaveURL(/\/sales\/SO-0032$/);
+    expect(seen).not.toContain("/welcome");
+  });
+});
+
+test("a link with anything but a sale number opens all open sales", async ({ page, baseURL }) => {
+  for (const value of ["SO-0031/../../orders", "//example.com", "SO-0031?x=1", "so-0031", "SO-", "SO-0031\n", "basket"]) {
+    await page.goto(`/?startapp=${encodeURIComponent(value)}`);
+    await expect(page).toHaveURL(`${baseURL}/sales`);
+  }
 });
 
 test.describe("in Telegram, but without its data", () => {
@@ -69,7 +178,7 @@ test.describe("in Telegram, but without its data", () => {
 });
 
 test.describe("when the server refuses", () => {
-  test.use({ expectedProblem: /401/ });
+  test.use({ expectedProblem: /401|503|ERR_FAILED/ });
 
   test("an old token starts one new session, and the buyer notices nothing", async ({ page }) => {
     await page.goto("/sales");
@@ -83,6 +192,16 @@ test.describe("when the server refuses", () => {
     await expect(page.getByRole("heading", { name: "Morning glory" })).toBeVisible();
     await expect.poll(() => sessions).toBe(1);
     await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  });
+
+  test("the reason fits: only without an answer is it the connection", async ({ page }) => {
+    await failNext(page, 503);
+    await page.goto("/sales");
+    await expect(page.getByRole("heading", { name: "We could not sign you in" })).toBeVisible();
+    await expect(page.getByText("This could not be done. Please try again later.")).toBeVisible();
+    await page.route("**/api/v1/buyer/session", (route) => route.abort());
+    await button(page, "Try again").click();
+    await expect(page.getByText("Check your connection and try again.")).toBeVisible();
   });
 
   for (const signedIn of [true, false]) {

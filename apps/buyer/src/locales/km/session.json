@@ -6,5 +6,7 @@
   "messages": "Telegram Bot របស់យើងផ្ញើសារទៅអ្នក នៅពេលការបញ្ជាទិញរួចរាល់។",
   "button": "បន្តជាមួយ Telegram",
   "noMessages": "អ្នកនឹងមិនទទួលបានសារពេលទំនិញរួចរាល់ទេ។ សូមមើលក្នុងការបញ្ជាទិញរបស់ខ្ញុំ។",
+  "messagesNotSaved": "Messages are not on yet. Turn them on in your profile.",
+  "failed": "We could not sign you in",
   "openAgain": "សូមបើកកម្មវិធីនេះម្ដងទៀតពី Telegram។"
 }
