@@ -1,3 +1,12 @@
 {
-  "title": "Sort by buyer"
+  "title": "Sort by buyer",
+  "points": "Drop-off point",
+  "pointTab": "{{point}} {{count}}",
+  "help": "Put the 1 kg packs together for each buyer.",
+  "line": "{{item}} {{packs}}",
+  "packs_one": "{{count}} pack",
+  "packs_other": "{{count}} packs",
+  "exportFailed": "The file could not be downloaded. Check your connection and try again.",
+  "empty": "No orders",
+  "emptyText": "Nobody ordered in this sale."
 }
