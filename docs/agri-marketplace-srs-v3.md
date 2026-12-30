@@ -852,7 +852,7 @@ SELECT p.method, SUM(op.amount) AS amount
 
 Section 5.1 lists every endpoint. These are the ones whose bodies need agreeing first.
 
-**A07 Create draft.** Every field is optional while the sale is a draft. A10 checks that all of them are there, and names the missing ones in `details.fields`.
+**A07 Create draft.** Every field is needed, and `details.fields` names the missing ones. So the app creates the draft at the end of step 2.
 
 ```http
 POST /staff/sales
@@ -1022,7 +1022,7 @@ Failed Ready messages show in the pickup list, with a call button. **This state 
 
 - Phone layout only **[C]**. On a wide screen, keep the phone width and centre it.
 - `/deliveries` shows count and handover buttons for points where the person may do them. For other points it shows progress only.
-- The three create steps are one form. Save the draft on the server when moving to the next step, so a closed browser loses nothing.
+- The three create steps are one form. A new sale stays on the phone until step 2 is complete, because a draft needs every field. After that, save each change on the server.
 - A22 is **never** shown as done before the server confirms it. The money and the goods depend on it.
 - After a network error on A18 or A22, send the same request again. A22 keeps the same key, and A18 is safe to repeat because of its status check. Show "Not saved yet" until the server answers.
 - Refresh open lists every 15 seconds while the screen is visible. No live connection is needed in the first version.

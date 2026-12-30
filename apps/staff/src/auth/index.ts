@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { forgetTabs, showToast } from "@agri/ui";
 import type { IsoTime } from "@agri/api";
+import { forgetNewSale } from "@/lib/newSale";
 import { TEST_PEOPLE } from "./testPeople";
 import { getToken, saveToken } from "./token";
 
@@ -32,7 +33,11 @@ export function signIn(token: string, expiresAt: IsoTime | null = null): void {
 }
 
 /** Also forgets everything the server sent, because the next visit starts with an empty cache. */
-export const signOut = () => leave(false);
+export function signOut(): void {
+  // The next person may be someone else. After a 401 it is the same person, who goes on where they were.
+  forgetNewSale();
+  leave(false);
+}
 
 /** For a 401. After signing in again, the person is back on the same page. */
 export const endSession = () => leave(true);

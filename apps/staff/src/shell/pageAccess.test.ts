@@ -6,10 +6,14 @@ import type { DeliveryDetail, Permission, SaleDetail, StaffMe, StaffApi } from "
 import { AccessProvider } from "@/access";
 import { ApiContext } from "@/api";
 import { setLocale, t } from "@/lib/i18n";
+import { changeNewSale } from "@/lib/newSale";
 import { keys } from "@/queries/keys";
 
 // A hook without its permission never loads. A page that opens anyway then shows "Loading" for ever.
 // So this opens every page for people who miss one permission. Each must show a screen, or "You cannot open this page".
+
+// Step 2 of a new sale only opens with the items of step 1.
+changeNewSale({ items: [{ itemId: "it_1", offeredKg: 60 }] });
 
 const params = vi.hoisted(() => ({ current: {} as Record<string, string> }));
 vi.mock("next/navigation", () => ({

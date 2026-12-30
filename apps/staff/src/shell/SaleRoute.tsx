@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { SaleDetail } from "@agri/api";
 import { RequireAccess } from "@/access";
 import { CheckStep } from "@/features/draft/CheckStep";
@@ -12,6 +12,7 @@ import { ClosedSale } from "@/features/sale-closed/ClosedSale";
 import { OpenSale } from "@/features/sale-open/OpenSale";
 import { SortingScreen } from "@/features/sorting/SortingScreen";
 import { t } from "@/lib/i18n";
+import { useNewSale } from "@/lib/newSale";
 import { useSale } from "@/queries/sales";
 import { NoAccessScreen } from "./NoAccessScreen";
 import { notFound } from "./notFound";
@@ -35,6 +36,17 @@ export function SaleRoute() {
 /** /sales/new. The same screen as for a draft, without a sale. */
 export function NewSaleRoute() {
   return <ChooseItems />;
+}
+
+/** /sales/new/details. Without items, such as from an old link, it starts at step 1. */
+export function NewSaleDetailsRoute() {
+  // Only when it opens. Saving empties the new sale, and this page must stay until the next one is there.
+  const [hasItems] = useState(() => Boolean(useNewSale.getState().items?.length));
+  return (
+    <RequireAccess action="sales.create" fallback={<NoAccessScreen />}>
+      {hasItems ? <DetailsStep /> : <Redirect to="/sales/new" />}
+    </RequireAccess>
+  );
 }
 
 /** /sales/[number]/edit/items. Saving a draft that exists needs its own permission. */

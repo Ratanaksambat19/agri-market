@@ -8,22 +8,24 @@ import { useProvinces } from "@/queries/sales";
 import { StubNote } from "@/shell/StubNote";
 import { DraftMenu } from "./DraftMenu";
 
-/** Step 2. */
-export function DetailsStep({ sale }: { sale: SaleDetail }) {
+/** Step 2. Without a sale it is a new one, which becomes a draft here, when every field is filled in. */
+export function DetailsStep({ sale }: { sale?: SaleDetail }) {
   const provinces = useProvinces();
   return (
     <ScreenLayout
       title={t("draftDetails.title")}
-      subtitle={sale.number}
-      back={`/sales/${sale.number}/edit/items`}
-      end={<DraftMenu sale={sale} />}
+      subtitle={sale?.number}
+      back={sale ? `/sales/${sale.number}/edit/items` : "/sales/new"}
+      end={sale && <DraftMenu sale={sale} />}
     >
       <QueryState query={provinces}>
         {() => (
           <StubNote task="STAFF-4">
-            <ActionLink action="sales.edit" status={sale.status} href={`/sales/${sale.number}/edit/check`}>
-              {t("draftCheck.title")}
-            </ActionLink>
+            {sale && (
+              <ActionLink action="sales.edit" status={sale.status} href={`/sales/${sale.number}/edit/check`}>
+                {t("draftCheck.title")}
+              </ActionLink>
+            )}
           </StubNote>
         )}
       </QueryState>

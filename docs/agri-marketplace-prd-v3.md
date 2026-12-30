@@ -315,7 +315,7 @@ Permission: `SALES.CREATE`. Screen: [Sale details][Create2]
 - Fields: name buyers will see, province the goods come from, selling day, closing time.
 - Closing time starts at **15:00** and can be changed.
 - Pickup day is always the day after the selling day **[D]**.
-- "Save as draft" keeps it for later.
+- "Save as draft" keeps it for later. It needs every field, like opening the sale.
 
 ### SALE-4 Check and open
 Permission: `SALES.PUBLISH`. Screen: [Check and open][Check]

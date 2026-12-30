@@ -136,7 +136,7 @@ INT-1 changed the types, the data hooks and the mock to match the real API (30 D
 **Staff**
 
 - STAFF-1 is built, because the real API needs it: a form with username and password. With the mock, the password of every test person is `mock`, or tap a name.
-- STAFF-3 and 4: **the server needs every field, also for a draft** (question 1 below). Do not start them before that is answered. If it stays so, keep the chosen items on the phone, create the draft at the end of step 2, and let "Save as draft" show the missing fields.
+- STAFF-3 and 4: **a draft needs every field** (decided 30 December). A new sale stays on the phone, in `useNewSale` from `src/lib/newSale.ts`, until step 2 is complete. The two tasks still do not depend on each other.
 - STAFF-3: an item in a draft can have `hidden: true`. Say that it must be taken out, because opening the sale is refused.
 - STAFF-5: `usePostPreview(sale)` gives the text of the post. It is HTML with only `<b>` and line breaks. Split it yourself and never use `dangerouslySetInnerHTML`.
 - STAFF-9: `sale.points` has orders and kg, and only points with orders. The status of each point is in `useDelivery(sale.number, point.id)`.
@@ -735,6 +735,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 | `/sign-in` | `auth/SignInScreen` | STAFF-1 | None |
 | `/sales` | `sales/SalesScreen` | STAFF-2 | `sales.view` |
 | `/sales/new` | `draft/ItemsStep` | STAFF-3 | `sales.create` and `items.view` |
+| `/sales/new/details` | `draft/DetailsStep` | STAFF-4 | `sales.create` |
 | `/sales/[number]/edit/items` | `draft/ItemsStep` | STAFF-3 | `sales.edit`, `sales.create` and `items.view` |
 | `/sales/[number]/edit/details` | `draft/DetailsStep` | STAFF-4 | `sales.edit` and `sales.create` |
 | `/sales/[number]/edit/check` | `draft/CheckStep` | STAFF-5 | `sales.edit` |
@@ -1492,7 +1493,8 @@ Applies to every staff task:
 - Typing a number above 0 ticks the row. Typing 0 or clearing it unticks the row.
 - Searching hides rows but keeps their ticks and numbers.
 - The button counts live: "Continue, 5 items, 300 kg". With nothing ticked it reads "Choose at least 1 item" and is disabled.
-- Continue creates the draft, or saves it if it exists, then opens step 2.
+- Continue on a new sale keeps the items with `changeNewSale({ items })` and opens `/sales/new/details`. On a draft it saves them and opens its step 2.
+- Coming back to `/sales/new` shows the items that were chosen.
 - "+" opens the new item form. Coming back keeps everything typed so far.
 - Hidden items do not show, unless they are already in this draft.
 
@@ -1514,13 +1516,15 @@ Applies to every staff task:
 - Fields: name buyers will see, province, selling day (today and the next 6 days), closing time.
 - Pickup day is text, not a field. It is always the day after the selling day and changes with it.
 - Closing time starts at 15:00, with choices from 10:00 to 18:00 on the hour.
-- "Continue" needs every field and shows errors below the ones that are missing. "Save as draft" saves what is there and returns to the list.
-- Going back to step 1 keeps what was typed.
+- "Continue" and "Save as draft" both need every field, and show errors below the ones that are missing. "Continue" opens step 3, and "Save as draft" returns to the list.
+- On a new sale both use `useCreateDraft()`, with the items from `useNewSale`. Then leave with `router.replace`.
+- Going back to step 1 keeps what was typed. On a new sale, use `changeNewSale` for this.
 
 **Done when**
 
 - Choosing 29 December as the selling day shows 30 December as the pickup day.
-- "Save as draft" works with an empty name. **Waits for question 1.**
+- "Save as draft" with an empty name shows an error at the name, and saves nothing.
+- Pressing it twice makes one draft.
 
 #### STAFF-5 · Create a sale, step 3: check and open · M
 
@@ -1562,7 +1566,7 @@ Applies to every staff task:
 - A "⋯" button at the top right of the three create steps. It opens a sheet with one choice: "Delete this draft".
 - A `ConfirmSheet` then asks: "Delete this draft? It cannot be brought back."
 - After deleting, go to the sales list and show "Draft deleted".
-- On `/sales/new` nothing is saved yet, so the button does not show.
+- On `/sales/new` and `/sales/new/details` nothing is saved yet, so the button does not show.
 
 **Done when**
 
@@ -2227,22 +2231,21 @@ The real API answered most of the first questions. These are left. The mock had 
 
 | # | Question | What the mock does |
 |---|---|---|
-| 1 | **Can a draft be saved with only some of its fields?** The screens save after step 1, which has only the items. STAFF-3 and STAFF-4 wait for this | No, as in the documentation: `400` with the missing fields |
-| 2 | Can changing or deleting a draft (A08, A09) take a `version`, like opening does? | No. The app looks first, but a change in that moment is lost |
-| 3 | **Which error codes does each endpoint give, and with which `details`?** The documentation has none. The apps need `fields` for `INVALID_INPUT` and `changes` for `BASKET_CHANGED` | The codes of SRS 9.1. `BASKET_CHANGED` has `{ changes: [{ reason, saleNumber, saleItemId, wantedKg, leftKg }] }` |
-| 4 | Which code does a wrong password give? | `401 NOT_SIGNED_IN` |
-| 5 | How long does a staff session last? There is no way to renew it | The app asks to sign in again when it ends |
-| 6 | What does `GET /staff/items` give without `hidden`? | All items, also hidden ones. `hidden=true` gives only the hidden ones |
-| 7 | Does `finished` of `GET /staff/deliveries` look at each drop-off point, or at the whole sale? | At each point. The app works with both |
-| 8 | What does `search` look at in items and in the pickup list? | Both names and the code, or the number and the name |
-| 9 | What is the largest `limit`? | 100 |
-| 10 | The same `Idempotency-Key` with another method or amount: payment (A22) | Returns the first payment. With other goods it gives `400 INVALID_INPUT` |
-| 11 | An order that is partly paid, with the rest still to come: what does a scan say? | `NOT_READY` |
-| 12 | Is a sale refused when it is opened on another day than its selling day? | Yes, `400` with `sellingDate` |
-| 13 | Can the sorting list be exported while the sale is open? | Yes, but it cannot be viewed yet |
-| 14 | Does repeating an order that was already placed count towards the limit? Is there one? | Yes, 10 a minute |
-| 15 | Which `details` do `WRONG_POINT`, `ALREADY_PAID` and `AMOUNT_CHANGED` have? | `{ point: { id, name } }`, `{ paidAt, paidBy }`, `{ amount }` |
-| 16 | Can the server send the time in every answer, with parts of a second? | `X-Server-Time`. Without it the apps use the ordinary `Date` header |
+| 1 | Can changing or deleting a draft (A08, A09) take a `version`, like opening does? | No. The app looks first, but a change in that moment is lost |
+| 2 | **Which error codes does each endpoint give, and with which `details`?** The documentation has none. The apps need `fields` for `INVALID_INPUT` and `changes` for `BASKET_CHANGED` | The codes of SRS 9.1. `BASKET_CHANGED` has `{ changes: [{ reason, saleNumber, saleItemId, wantedKg, leftKg }] }` |
+| 3 | Which code does a wrong password give? | `401 NOT_SIGNED_IN` |
+| 4 | A staff session lasts 12 hours. Can it be renewed? | The app asks to sign in again when it ends |
+| 5 | What does `GET /staff/items` give without `hidden`? | All items, also hidden ones. `hidden=true` gives only the hidden ones |
+| 6 | Does `finished` of `GET /staff/deliveries` look at each drop-off point, or at the whole sale? | At each point. The app works with both |
+| 7 | What does `search` look at in items and in the pickup list? | Both names and the code, or the number and the name |
+| 8 | What is the largest `limit`? | 100 |
+| 9 | The same `Idempotency-Key` with another method or amount: payment (A22) | Returns the first payment. With other goods it gives `400 INVALID_INPUT` |
+| 10 | An order that is partly paid, with the rest still to come: what does a scan say? | `NOT_READY` |
+| 11 | Is a sale refused when it is opened on another day than its selling day? | Yes, `400` with `sellingDate` |
+| 12 | Can the sorting list be exported while the sale is open? | Yes, but it cannot be viewed yet |
+| 13 | Does repeating an order that was already placed count towards the limit? Is there one? | Yes, 10 a minute |
+| 14 | Which `details` do `WRONG_POINT`, `ALREADY_PAID` and `AMOUNT_CHANGED` have? | `{ point: { id, name } }`, `{ paidAt, paidBy }`, `{ amount }` |
+| 15 | Can the server send the time in every answer, with parts of a second? | `X-Server-Time`. Without it the apps use the ordinary `Date` header |
 
 ---
 
@@ -2305,6 +2308,7 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 | Done | Task | Name | Size | Needs | Branch | Pull request |
 |:-:|---|---|:-:|---|---|---|
 | ☑ | INT-1 | Match the real API. **Merge it before wave 2 starts** | L | Wave 1 | `int-1-real-backend` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...int-1-real-backend?quick_pull=1&title=INT-1%3A%20Match%20the%20real%20API) |
+| ☑ | INT-1 | A draft needs every field. **Merge it before STAFF-3 and STAFF-4** | S | INT-1 | `int-1-drafts` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...int-1-drafts?quick_pull=1&title=INT-1%3A%20A%20draft%20needs%20every%20field) |
 
 ### Wave 2: Screens
 
