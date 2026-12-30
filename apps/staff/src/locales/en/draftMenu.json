@@ -1,3 +1,12 @@
 {
-  "title": "Draft"
+  "title": "Draft options",
+  "delete": "Delete this draft",
+  "askTitle": "Delete this draft?",
+  "askText": "It cannot be brought back.",
+  "confirm": "Yes, delete it",
+  "cancel": "Keep the draft",
+  "deleted": "Draft deleted",
+  "lost": "We did not get an answer. Check your connection and try again.",
+  "changed": "Someone else changed this draft. Check it before you delete it.",
+  "alreadyOpen": "This sale is already open."
 }
