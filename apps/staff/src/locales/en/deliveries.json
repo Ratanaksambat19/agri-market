@@ -1,4 +1,21 @@
 {
   "title": "Delivery",
+  "pointTitle": "{{point}} drop-off point",
+  "otherPoints": "Other drop-off points",
+  "scan": "Scan buyer code",
+  "receive": "Receive goods",
+  "continue": "Continue handing over",
+  "details": "{{number}}, pickup {{day}}",
+  "both": "{{first}}, {{second}}",
+  "packs_one": "{{count}} pack",
+  "packs_other": "{{count}} packs",
+  "orders_one": "{{count}} order",
+  "orders_other": "{{count}} orders",
+  "collected_one": "{{collected}} of {{count}} order collected",
+  "collected_other": "{{collected}} of {{count}} orders collected",
+  "collectedBar": "Orders collected",
+  "ownOnly_one": "You only see the goods for your own drop-off point.",
+  "ownOnly_other": "You only see the goods for your own drop-off points.",
+  "lookOnly": "This account can only look. The staff at each drop-off point press Arrived.",
   "empty": "No deliveries today"
 }
