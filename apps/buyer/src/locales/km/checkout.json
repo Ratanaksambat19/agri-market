@@ -12,9 +12,5 @@
   "order": "បញ្ជាទិញ {{total}}",
   "network": "No answer from the server. Check your signal, then press Order again. You will not get two orders.",
   "wait": "Too many tries. Wait a minute, then press Order again.",
-  "refused": "Your order was not placed. Check your basket, then press Order again.",
-  "placedEarlier": "You already placed this order at {{time}}.",
-  "goodsNotSent": "The goods you changed after that were not ordered.",
-  "pointNotSent": "It has the pickup point you chose before.",
-  "phoneNotSent": "It has the phone number you entered before."
+  "refused": "Your order was not placed. Check your basket, then press Order again."
 }

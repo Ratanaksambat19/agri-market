@@ -66,6 +66,8 @@ test("choices stay when the buyer looks at another screen, and reach the basket 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My orders" }).click();
   await expect(page).toHaveURL(/\/orders$/);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Open sales" }).click();
+  // The orders also show the names of their sales.
+  await expect(page).toHaveURL(/\/sales$/);
   await open();
   await expect(button(page, "Add to basket, 2 kg, 6,000 ៛")).toBeVisible();
   // Another language draws all screens again.

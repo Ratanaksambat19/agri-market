@@ -7,6 +7,7 @@ import { button, chooseFiveKg, expect, failNext, fillSampleBasket, openSale, tes
 const SAMPLE = { "SO-0031": { si_1: 2, si_2: 1, si_3: 2 }, "SO-0032": { si_7: 1, si_8: 2 } };
 const ORDERS = "**/api/v1/buyer/orders";
 const ORDER_PAGE = /\/orders\/\d{4}\?placed=1$/;
+const EARLIER_ORDER_PAGE = /\/orders\/\d{4}\?placed=1&earlier=(goods)?$/;
 
 async function openBasket(page: Page, goods: object = SAMPLE) {
   await page.addInitScript((goods) => {
@@ -163,8 +164,10 @@ test("BUYER-5: leaving while it is sent, and pressing Order again after, makes o
   await answer;
   await page.context().request.post("/__mock/delay", { data: { ms: 0 } });
   await page.getByRole("link", { name: /^Open basket/ }).click();
+  // Within 2 seconds of the order, the app takes this for the same press, because clocks differ a little.
+  await page.waitForTimeout(2500);
   await button(page, "Order 22,300 ៛").click();
-  await expect(page).toHaveURL(ORDER_PAGE);
+  await expect(page).toHaveURL(EARLIER_ORDER_PAGE);
   await expect(page.getByText(/^You already placed this order at/)).toBeVisible();
   expect(await orders.all()).toHaveLength(before.length + 1);
 });
@@ -213,7 +216,7 @@ test.describe("when the answer is lost", () => {
     await expect(button(page, "Change quantity, Pumpkin, 2 kg")).toBeDisabled();
 
     await button(page, "Order 22,300 ៛").click();
-    await expect(page).toHaveURL(ORDER_PAGE);
+    await expect(page).toHaveURL(EARLIER_ORDER_PAGE);
     await expect(page.getByText(/^You already placed this order at \d\d:\d\d\.$/)).toBeVisible();
     const after = await orders.all();
     expect(after).toHaveLength(before.length + 1);
@@ -234,7 +237,7 @@ test.describe("when the answer is lost", () => {
     await button(page, "Change quantity, Pumpkin, 2 kg").click();
     await button(page, "Add 1 kg of Pumpkin").click();
     await button(page, "Order 6,300 ៛").click();
-    await expect(page).toHaveURL(ORDER_PAGE);
+    await expect(page).toHaveURL(EARLIER_ORDER_PAGE);
     await expect(page.getByText(/You already placed this order at .* The goods you changed after that were not ordered\./)).toBeVisible();
     expect(orders.sent.keys.size).toBe(1);
   });

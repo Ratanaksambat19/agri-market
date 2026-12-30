@@ -206,7 +206,17 @@ The texts are in `apps/buyer/src/locales/km/<file>.json`.
 | `checkout` | `network` | No answer from the server. Check your signal, then press Order again. You will not get two orders. | |
 | `checkout` | `wait` | Too many tries. Wait a minute, then press Order again. | |
 | `checkout` | `refused` | Your order was not placed. Check your basket, then press Order again. | |
-| `checkout` | `placedEarlier` | You already placed this order at {{time}}. | |
-| `checkout` | `goodsNotSent` | The goods you changed after that were not ordered. | |
-| `checkout` | `pointNotSent` | It has the pickup point you chose before. | |
-| `checkout` | `phoneNotSent` | It has the phone number you entered before. | |
+| `order` | `somePaid` | {{count}} of {{all}} sales paid | |
+| `order` | `notCollected` | Not collected | |
+| `order` | `placedEarlier` | You already placed this order at {{time}}. | |
+| `order` | `goodsNotSent` | The goods you changed after that were not ordered. | |
+| `order` | `pointNotSent` | It has the pickup point you chose before. | |
+| `order` | `phoneNotSent` | It has the phone number you entered before. | |
+| `ordersList` | `moreFailed` | Older orders did not load. | |
+| `profile` | `messagesOn` | Turn on messages | |
+| `profile` | `messagesWhy` | We tell you when your goods are ready | |
+| `profile` | `phoneNotSaved` | Your phone number was not saved. Check your signal, then try again. | |
+| `profile` | `pointNotSaved` | Your pickup point was not saved. Check your signal, then try again. | |
+| `profile` | `messagesNotSaved` | Messages are not on yet. Check your signal, then try again. | |
+| `profile` | `languageNotSaved` | The language was not changed. Check your signal, then try again. | |
+| `profile` | `saved` | Changes are saved and filled in on your next order. If you change them in the basket, they change here too. | ការកែប្រែត្រូវបានរក្សាទុកក្នុងឧបករណ៍នេះ ហើយបំពេញជូនក្នុងការបញ្ជាទិញបន្ទាប់។ បើអ្នកប្ដូរក្នុងកន្ត្រក វានឹងប្ដូរនៅទីនេះដែរ។ (says "on this device", but it is now saved on the server too) |

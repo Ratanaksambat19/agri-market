@@ -31,6 +31,8 @@ test("tabs switch between sales and orders", async ({ page }) => {
   await expect(page.getByRole("link", { name: /0072/ })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "My orders" })).toHaveAttribute("aria-current", "page");
   await tabs.getByRole("link", { name: "Open sales" }).click();
+  // An order can have the name of a sale too.
+  await expect(page).toHaveURL(/\/sales$/);
   await expect(page.getByRole("link", { name: /Mixed vegetables/ })).toBeVisible();
   // Screens with their own bottom button have no tabs.
   await page.getByRole("link", { name: /Mixed vegetables/ }).click();

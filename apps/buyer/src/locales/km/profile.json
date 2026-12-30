@@ -1,15 +1,19 @@
 {
   "title": "ប្រវត្តិរូប",
   "fromTelegram": "ពីគណនី Telegram របស់អ្នក",
+  "phone": "លេខទូរស័ព្ទ",
+  "phoneError": "សូមបញ្ចូលលេខទូរស័ព្ទដែលមាន 8 ដល់ 15 ខ្ទង់។",
   "defaultPoint": "ចំណុចទទួលទំនិញលំនាំដើម",
   "saved": "ការកែប្រែត្រូវបានរក្សាទុកក្នុងឧបករណ៍នេះ ហើយបំពេញជូនក្នុងការបញ្ជាទិញបន្ទាប់។ បើអ្នកប្ដូរក្នុងកន្ត្រក វានឹងប្ដូរនៅទីនេះដែរ។",
-  "pointDetails": "{{address}}, {{hours}}",
-  "phone": "លេខទូរស័ព្ទ",
-  "phoneHelp": "បុគ្គលិកទូរស័ព្ទទៅលេខនេះ តែពេលដែលមិនអាចផ្ញើសារទៅអ្នកបាន។",
-  "phoneError": "សូមបញ្ចូលលេខទូរស័ព្ទដែលមាន 8 ដល់ 15 ខ្ទង់។",
+  "messagesOn": "Turn on messages",
+  "messagesWhy": "We tell you when your goods are ready",
+  "phoneNotSaved": "Your phone number was not saved. Check your signal, then try again.",
+  "pointNotSaved": "Your pickup point was not saved. Check your signal, then try again.",
+  "messagesNotSaved": "Messages are not on yet. Check your signal, then try again.",
+  "languageNotSaved": "The language was not changed. Check your signal, then try again.",
   "menu": {
     "open": "ម៉ឺនុយ",
-    "title": "ម៉ឺនុយ",
+    "title": "ព័ត៌មានផ្ទាល់ខ្លួន",
     "language": "ភាសា"
   }
 }
