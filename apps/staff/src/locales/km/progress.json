@@ -1,3 +1,26 @@
 {
-  "title": "វឌ្ឍនភាពដឹកជញ្ជូន"
+  "title": "វឌ្ឍនភាពដឹកជញ្ជូន",
+  "subtitle": "{{number}}, pickup {{day}}",
+  "received": "កញ្ចប់បានទទួល",
+  "receivedPacks_one": "{{received}} ក្នុង {{count}}",
+  "receivedPacks_other": "{{received}} ក្នុង {{count}}",
+  "short_one": "ខ្វះ {{count}} កញ្ចប់",
+  "short_other": "ខ្វះ {{count}} កញ្ចប់",
+  "extra_one": "លើស {{count}} កញ្ចប់",
+  "extra_other": "លើស {{count}} កញ្ចប់",
+  "expected": "កញ្ចប់ត្រូវទទួល",
+  "expectedPacks_one": "{{count}}",
+  "expectedPacks_other": "{{count}}",
+  "orders": "ការបញ្ជាទិញ",
+  "orderCount_one": "{{count}}",
+  "orderCount_other": "{{count}}",
+  "arrived": "ទំនិញមកដល់",
+  "at": "ម៉ោង {{time}}",
+  "arrivedBy": "អ្នកបញ្ជាក់",
+  "collected": "បានមកយក",
+  "collectedOrders_one": "{{collected}} ក្នុង {{count}}",
+  "collectedOrders_other": "{{collected}} ក្នុង {{count}}",
+  "finished": "Pickup finished",
+  "finishedBy": "Finished by",
+  "whenBoth": "ការលក់នេះនឹងបញ្ចប់ ពេលចំណុចទាំងពីរបញ្ចប់ការប្រគល់។"
 }

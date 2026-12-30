@@ -1,3 +1,26 @@
 {
-  "title": "Delivery progress"
+  "title": "Delivery progress",
+  "subtitle": "{{number}}, pickup {{day}}",
+  "received": "Received",
+  "receivedPacks_one": "{{received}} of {{count}} pack",
+  "receivedPacks_other": "{{received}} of {{count}} packs",
+  "short_one": "{{count}} pack short",
+  "short_other": "{{count}} packs short",
+  "extra_one": "{{count}} pack extra",
+  "extra_other": "{{count}} packs extra",
+  "expected": "Expected",
+  "expectedPacks_one": "{{count}} pack",
+  "expectedPacks_other": "{{count}} packs",
+  "orders": "To hand over",
+  "orderCount_one": "{{count}} order",
+  "orderCount_other": "{{count}} orders",
+  "arrived": "Goods arrived",
+  "at": "{{time}}",
+  "arrivedBy": "Received by",
+  "collected": "Collected",
+  "collectedOrders_one": "{{collected}} of {{count}} order",
+  "collectedOrders_other": "{{collected}} of {{count}} orders",
+  "finished": "Pickup finished",
+  "finishedBy": "Finished by",
+  "whenBoth": "This sale is completed when both drop-off points have finished."
 }
