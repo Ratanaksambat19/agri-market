@@ -3,7 +3,10 @@
 import { Suspense, useState } from "react";
 import { SegmentedTabs, useTabParam } from "../src";
 import { Example } from "./Example";
-import { LONG_KHMER } from "./samples";
+import { LONG_ENGLISH, LONG_KHMER } from "./samples";
+
+const methods = [{ value: "all", label: "ទាំងអស់" }, { value: "cash", label: "សាច់ប្រាក់" }, { value: "khqr", label: "KHQR" }];
+const long = [{ value: "a", label: "A" }, { value: "b", label: LONG_KHMER }, { value: "c", label: LONG_ENGLISH }];
 
 function InAddress() {
   const [tab, setTab] = useTabParam("tab", ["item", "buyer"]);
@@ -17,14 +20,17 @@ function InAddress() {
   );
 }
 
+function Tabs({ label, tabs }: { label: string; tabs: typeof methods }) {
+  const [value, setValue] = useState(tabs[1].value);
+  return <SegmentedTabs label={label} value={value} onChange={setValue} tabs={tabs} />;
+}
+
 export function SegmentedTabsGallery() {
-  const [value, setValue] = useState("b");
   return (
     <>
-      <Example name="Two, kept in the address"><Suspense><InAddress /></Suspense></Example>
-      <Example name="Three, with long text">
-        <SegmentedTabs label="Three" value={value} onChange={setValue} tabs={[{ value: "a", label: "A" }, { value: "b", label: LONG_KHMER }, { value: "c", label: "C" }]} />
-      </Example>
+      <Example name="Two, kept in the address. Leave this page and come back"><Suspense><InAddress /></Suspense></Example>
+      <Example name="Three"><Tabs label="Three" tabs={methods} /></Example>
+      <Example name="Three, with long text"><Tabs label="Long" tabs={long} /></Example>
     </>
   );
 }
