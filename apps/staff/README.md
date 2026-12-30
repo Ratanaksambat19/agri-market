@@ -8,7 +8,7 @@ For distributors and drop-off staff. One app, where each person sees only what t
 
 ## Sign in
 
-Staff sign in with a username and password. The token stays in session storage: a reload keeps it, and closing the tab ends it. So each browser tab can be someone else.
+Staff sign in with a username and password. The token stays in local storage, because staff have their own phones: closing the browser keeps it, until they sign out or the server ends the session. All tabs are the same person. To be two people at once while testing, use a private window.
 
 With `NEXT_PUBLIC_AUTH=mock`, the page also lists the test people of the mock API, who need no password. In the form, use a name such as `vichea` and the password `mock`. `.env.development` sets it for `pnpm dev`. A production build leaves the list out unless you [set it there too](../../README.md#settings-for-a-build).
 

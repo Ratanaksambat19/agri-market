@@ -11,7 +11,7 @@ async function reload() {
 }
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(TIME) });
-  sessionStorage.clear();
+  localStorage.clear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -38,7 +38,41 @@ it("forgets a token that is too old, but not one without an end", async () => {
 
 it("starts signed out when what was saved is broken", async () => {
   for (const text of ["{", "null", '{"token":1}', '"abc"']) {
-    sessionStorage.setItem(KEY, text);
+    localStorage.setItem(KEY, text);
     expect((await reload()).getToken()).toBeNull();
   }
+});
+
+it("follows another tab that signs out, or signs in as someone else", async () => {
+  await reload();
+  const { startSession, signIn, getToken, useSession } = await import(".");
+  const { changeNewSale, useNewSale } = await import("@/lib/newSale");
+  // The browser tells every tab except the one that made the change.
+  const otherTab = (token: string | null) => {
+    if (token === null) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, JSON.stringify({ token, expiresAt: null }));
+    window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+  };
+  startSession();
+  signIn("abc");
+  changeNewSale({ name: "Mixed vegetables" });
+
+  otherTab(null);
+  expect(getToken()).toBeNull();
+  expect(useSession.getState()).toMatchObject({ signedIn: false, comeBack: false });
+  expect(useNewSale.getState()).toEqual({});
+
+  otherTab("abc");
+  expect(getToken()).toBe("abc");
+  expect(useSession.getState().signedIn).toBe(true);
+
+  // Out and in again there, before this tab heard of it.
+  changeNewSale({ name: "Mixed vegetables" });
+  const { visit } = useSession.getState();
+  otherTab("xyz");
+  expect(getToken()).toBe("xyz");
+  expect(useSession.getState().signedIn).toBe(true);
+  expect(useSession.getState().visit).toBeGreaterThan(visit);
+  expect(useNewSale.getState()).toEqual({});
+  expect(localStorage.getItem(KEY)).toContain("xyz");
 });
