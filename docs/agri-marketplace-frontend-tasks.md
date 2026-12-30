@@ -1073,6 +1073,7 @@ PhotoPicker: { photoUrl: string | null; onPick(file: Blob): Promise<void>; onBus
 
 - Opens the phone's own choice of camera or photo library, with `<input type="file" accept="image/*">`.
 - Before `onPick`, make the photo at most 1,200 px on its longest side and save it as JPEG. This also fixes photos that appear sideways.
+- Empty is a wide dashed box with "Add a photo". With a photo it is a large picture with "Change photo", as in [Add an item][ItemAdd] and [Edit an item][ItemEdit].
 - States: empty, uploading, done, failed with "Try again". The old photo stays until the new one is uploaded.
 
 **Done when**

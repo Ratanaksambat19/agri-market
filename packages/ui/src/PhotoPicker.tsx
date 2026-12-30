@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { t } from "@agri/shared";
 import { Button } from "./Button";
-import { ProductPicture } from "./ProductPicture";
+import { PictureIcon } from "./icons";
 import { Spinner } from "./Spinner";
 
 /** The longest side of the photo that is sent, in px. */
@@ -71,7 +71,7 @@ interface Props {
   disabled?: boolean;
 }
 
-/** Opens the phone's own choice of camera or photos. */
+/** A wide box, with the photo in it once there is one. Tapping it opens the phone's own choice of camera or photos. */
 export function PhotoPicker({ photoUrl, onPick, onBusy, disabled = false }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
@@ -94,15 +94,34 @@ export function PhotoPicker({ photoUrl, onPick, onBusy, disabled = false }: Prop
     }
   }
 
+  const text = t(photoUrl ? "common.changePhoto" : "common.addPhoto");
   return (
-    <div className="flex items-center gap-3">
-      <label className="relative shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-control has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary">
-        <ProductPicture photoUrl={photoUrl} size="large" />
+    <div className="flex flex-col gap-2.5">
+      <label
+        className={`relative flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-card text-center font-semibold has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
+          photoUrl ? "min-h-42.5 bg-produce" : "min-h-37.5 border-2 border-dashed border-control bg-neutral-bg"
+        }`}
+      >
+        {photoUrl ? (
+          <>
+            {/* The photos have a white background. Multiply lets the colour of the box show through it. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- From the API's own storage, or a photo of this phone. */}
+            <img src={photoUrl} alt="" width={150} height={150} className="size-37.5 object-contain mix-blend-multiply" />
+            <span className="absolute right-2.5 bottom-2.5 flex min-h-11 items-center rounded-button border-2 border-primary bg-white px-3.5 text-primary">
+              {text}
+            </span>
+          </>
+        ) : (
+          <>
+            <PictureIcon className="size-7 text-muted" />
+            <span className="px-3.5">{text}</span>
+          </>
+        )}
         <input
           ref={input}
           type="file"
           accept="image/*"
-          aria-label={t("common.choosePhoto")}
+          aria-label={text}
           disabled={disabled}
           // Not "disabled", which would take the focus away.
           aria-disabled={sending || undefined}
@@ -115,33 +134,35 @@ export function PhotoPicker({ photoUrl, onPick, onBusy, disabled = false }: Prop
             event.target.value = "";
             if (file && !sending) void send(() => prepare(file));
           }}
-          className="absolute inset-0 size-full opacity-0"
+          className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
         />
         {sending && (
-          <span role="status" className="absolute inset-0 flex items-center justify-center bg-white/70 text-primary">
+          <span role="status" className={`absolute inset-0 flex items-center justify-center text-primary ${photoUrl ? "bg-white/70" : "bg-neutral-bg"}`}>
             <Spinner />
             <span className="sr-only">{t("common.loading")}</span>
           </span>
         )}
       </label>
       {failed && (
-        <div role="alert" className="min-w-0 flex-1">
-          <p className="mb-1.5 text-sm font-medium text-danger">{t("error.title")}</p>
-          {failed === "unreadable" ? (
-            <Button variant="secondary" disabled={disabled} onClick={() => input.current?.click()}>{t("common.choosePhoto")}</Button>
-          ) : (
-            <Button
-              variant="secondary"
-              disabled={disabled}
-              onClick={() => {
-                // This button goes away.
-                input.current?.focus();
-                void send(async () => failed);
-              }}
-            >
-              {t("common.tryAgain")}
-            </Button>
-          )}
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <p className="text-sm font-medium text-danger">{t("error.title")}</p>
+          <div className="shrink-0">
+            {failed === "unreadable" ? (
+              <Button variant="secondary" disabled={disabled} onClick={() => input.current?.click()}>{t("common.choosePhoto")}</Button>
+            ) : (
+              <Button
+                variant="secondary"
+                disabled={disabled}
+                onClick={() => {
+                  // This button goes away.
+                  input.current?.focus();
+                  void send(async () => failed);
+                }}
+              >
+                {t("common.tryAgain")}
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>

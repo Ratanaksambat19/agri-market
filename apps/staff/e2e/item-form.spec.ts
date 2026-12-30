@@ -43,7 +43,7 @@ async function choosePhoto(page: Page) {
     picture.fillRect(0, 0, 60, 60);
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  await page.getByLabel("Choose a photo").setInputFiles({ name: "carrot.png", mimeType: "image/png", buffer: Buffer.from(base64, "base64") });
+  await page.getByLabel("Add a photo").setInputFiles({ name: "carrot.png", mimeType: "image/png", buffer: Buffer.from(base64, "base64") });
 }
 
 /** Holds back the upload until the test lets it go. */
@@ -103,7 +103,7 @@ test.describe("a new item", () => {
     await expect(khmer(page)).toBeFocused();
     for (const field of [khmer(page), english(page), price(page), usual(page)]) await expect(field).toHaveValue("");
     await expect(page.locator("[aria-invalid=true]")).toHaveCount(0);
-    await expect(button(page, "Add a photo")).toBeVisible();
+    await expect(page.getByLabel("Add a photo")).toBeAttached();
     expect(path(page)).toBe("/items/new");
 
     await fill(page, "ខ្ទឹម");

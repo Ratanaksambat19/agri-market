@@ -175,7 +175,6 @@ function Form({ item, isNext, onNext }: { item?: Item; isNext: boolean; onNext: 
         <Can action="items.uploadPhoto">
           <ItemFormPhoto
             photoUrl={photo?.photoUrl ?? item?.photoUrl ?? null}
-            state={photoState}
             onState={setPhotoState}
             onPhoto={setPhoto}
             disabled={isSending}

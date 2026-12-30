@@ -81,11 +81,11 @@ async function sent(page: Page) {
   return { bytes: Buffer.from(base64, "base64"), ...rest };
 }
 const choose = (page: Page, name: string, buffer: Buffer, picker = 0) =>
-  page.getByLabel("Choose a photo").nth(picker).setInputFiles({ name, mimeType: "", buffer });
+  page.locator("input[type=file]").nth(picker).setInputFiles({ name, mimeType: "", buffer });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/dev/ui/PhotoPicker");
-  await expect(page.getByLabel("Choose a photo").first()).toBeAttached();
+  await expect(page.locator("input[type=file]").first()).toBeAttached();
 });
 
 test("a large sideways photo becomes small and upright, without the place", async ({ page }) => {
