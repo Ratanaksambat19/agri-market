@@ -14,6 +14,7 @@ import handover from "./handover.json";
 import itemForm from "./itemForm.json";
 import itemList from "./itemList.json";
 import orders from "./orders.json";
+import parts from "./parts.json";
 import pickup from "./pickup.json";
 import progress from "./progress.json";
 import saleClosed from "./saleClosed.json";
@@ -40,6 +41,7 @@ export const en = {
   itemForm,
   itemList,
   orders,
+  parts,
   pickup,
   progress,
   saleClosed,

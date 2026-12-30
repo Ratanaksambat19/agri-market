@@ -1,4 +1,27 @@
 {
   "title": "ជ្រើសរើសទំនិញ",
-  "create": "បង្កើតការលក់"
+  "create": "បង្កើតការលក់",
+  "step": "ជំហានទី 1 ក្នុង 3",
+  "search": "ស្វែងរកទំនិញ",
+  "add": "បន្ថែមទំនិញ",
+  "help": "ធីកទំនិញដែលចង់លក់ រួចបញ្ចូលបរិមាណ។ 1 គីឡូ គឺ 1 កញ្ចប់។",
+  "quantity": "{{name}} គិតជាគីឡូ",
+  "unit": "គីឡូ",
+  "price": "តម្លៃក្នុង 1 គីឡូ",
+  "priceOf": "{{name}} price per kg",
+  "usualPrice": "Usually {{price}}",
+  "priceMissing": "Enter a price",
+  "pricesMissing": "Enter every price",
+  "noMatch": "រកមិនឃើញទំនិញនេះទេ។",
+  "empty": "No items yet",
+  "emptyText": "Add the items you sell. Then you can choose them here.",
+  "chooseOne": "ជ្រើសទំនិញយ៉ាងតិច 1 មុខ",
+  "continue_one": "បន្ត, ទំនិញ {{count}} មុខ, {{kg}}",
+  "continue_other": "បន្ត, ទំនិញ {{count}} មុខ, {{kg}}",
+  "hidden": "Hidden from the list",
+  "hiddenNotice": "A ticked item is hidden. Untick it, or this sale cannot be opened.",
+  "changed": "Someone else changed this draft. This is the new version. Check it again.",
+  "invalid": "One of these items can no longer be sold. Check them again.",
+  "alreadyOpen": "This sale is already open.",
+  "deleted": "This draft was deleted."
 }

@@ -1,3 +1,18 @@
 {
-  "title": "ការលក់ដែលកំពុងបើក"
+  "posted": "បានផុសលើ Telegram",
+  "posting": "Posting on Telegram",
+  "postFailed": "The Telegram post did not go out. The system is trying again.",
+  "ofOffered": "ក្នុង {{offered}}",
+  "orderedBar": "Kg ordered",
+  "seeOrders": "មើលការបញ្ជាទិញ",
+  "closes": "បិទការបញ្ជាទិញ",
+  "closing": "Closing now",
+  "changeTime": "ប្ដូរម៉ោង",
+  "buyers_one": "អ្នកទិញ",
+  "buyers_other": "អ្នកទិញ",
+  "total": "តម្លៃសរុប, បង់ពេលមកយក",
+  "byPoint": "តាមចំណុចទទួលទំនិញ",
+  "pointBuyers_one": "{{count}} នាក់",
+  "pointBuyers_other": "{{count}} នាក់",
+  "noOrders": "No orders yet"
 }

@@ -35,7 +35,7 @@ describe("day1", () => {
       pickupDate: "2026-12-29",
       closesAt: "2026-12-28T08:00:00.000Z",
     });
-    expect(sale.points.map(({ name, buyerCount }) => [name, buyerCount])).toEqual([["Sen Sok", 19], ["Phnom Penh branch", 15]]);
+    expect(sale.points.map(({ name, buyerCount }) => [name, buyerCount])).toEqual([["Sen Sok", 19], ["Wat Phnom", 15]]);
     expect(await staff.getSale("SO-0032")).toMatchObject({
       name: "Cucumber and pumpkin",
       province: { name: "Battambang" },
@@ -111,7 +111,7 @@ it("day1-closed", async () => {
   expect(sale).toMatchObject({ status: "closed", orderedKg: 212, buyerCount: 52, orderCount: 52, totalAmount: 652_500 });
   expect(sale.points).toEqual([
     { id: "sen_sok", name: "Sen Sok", buyerCount: 29, orderedKg: 121 },
-    { id: "phnom_penh", name: "Phnom Penh branch", buyerCount: 23, orderedKg: 91 },
+    { id: "phnom_penh", name: "Wat Phnom", buyerCount: 23, orderedKg: 91 },
   ]);
 });
 

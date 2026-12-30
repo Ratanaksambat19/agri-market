@@ -6,5 +6,7 @@
   "tryAgain": "Try again",
   "loading": "Loading",
   "clearSearch": "Clear search",
-  "choosePhoto": "Choose a photo"
+  "choosePhoto": "Choose a photo",
+  "addPhoto": "Add a photo",
+  "changePhoto": "Change photo"
 }

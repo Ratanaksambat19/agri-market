@@ -546,6 +546,7 @@ CREATE INDEX sale_open ON sale (closes_at) WHERE status = 'open';
 
 - `order_part.dropoff_point_id` copies the order's point, so pickup lists and point checks need no join.
 - `sale_item` copies the name, photo and price when the sale opens. Editing an item later never changes a sale.
+- A price typed for one sale is kept in the draft, and used instead of the item's price when the sale opens.
 - `delivery_mode` is copied onto the sale when it opens, so changing the setting never affects a running sale.
 - Times are `timestamptz` in UTC. Dates are Cambodia dates (`Asia/Phnom_Penh`).
 

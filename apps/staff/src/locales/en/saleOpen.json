@@ -1,3 +1,18 @@
 {
-  "title": "Open sale"
+  "posted": "Posted on Telegram",
+  "posting": "Posting on Telegram",
+  "postFailed": "The Telegram post did not go out. The system is trying again.",
+  "ofOffered": "of {{offered}}",
+  "orderedBar": "Kg ordered",
+  "seeOrders": "See orders",
+  "closes": "Orders close",
+  "closing": "Closing now",
+  "changeTime": "Change time",
+  "buyers_one": "buyer",
+  "buyers_other": "buyers",
+  "total": "Total, paid on pickup",
+  "byPoint": "By drop-off point",
+  "pointBuyers_one": "{{count}} buyer",
+  "pointBuyers_other": "{{count}} buyers",
+  "noOrders": "No orders yet"
 }

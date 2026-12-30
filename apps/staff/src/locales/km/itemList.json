@@ -1,3 +1,10 @@
 {
-  "title": "ទំនិញ"
+  "title": "ទំនិញ",
+  "subtitle": "ប្រើឡើងវិញក្នុងការលក់ណាក៏បាន",
+  "search": "ស្វែងរកទំនិញ",
+  "add": "បន្ថែមទំនិញ",
+  "usual": "ធម្មតា {{amount}}",
+  "hidden": "Hidden",
+  "empty": "No items yet",
+  "noMatch": "No items match your search"
 }

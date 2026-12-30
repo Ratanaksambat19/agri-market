@@ -106,7 +106,7 @@ it("sends the same photo again after a failure", async () => {
   expect(buttons()).toEqual(["Try again"]);
   await act(async () => document.querySelector("button")!.click());
   expect(onPick.mock.calls[1][0]).toBe(onPick.mock.calls[0][0]);
-  expect(text()).toBe("");
+  expect(document.querySelector("[role=alert]")).toBeNull();
 });
 
 it("asks for another photo when the browser cannot read this one", async () => {
@@ -117,7 +117,15 @@ it("asks for another photo when the browser cannot read this one", async () => {
   expect(urls.size).toBe(0);
   await choose();
   expect(onPick).toHaveBeenCalledOnce();
-  expect(text()).toBe("");
+  expect(document.querySelector("[role=alert]")).toBeNull();
+});
+
+it("says what a tap does, and shows the photo once there is one", () => {
+  picker();
+  expect([text(), input().getAttribute("aria-label")]).toEqual(["Add a photo", "Add a photo"]);
+  show(<PhotoPicker photoUrl="/carrot.jpg" onPick={onPick} />);
+  expect(text()).toBe("Change photo");
+  expect(document.querySelector("img")!.getAttribute("src")).toBe("/carrot.jpg");
 });
 
 it("says that it is busy from the choice until the upload ends, also after a failure", async () => {

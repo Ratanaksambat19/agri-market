@@ -84,6 +84,8 @@ export interface StoredSaleItem {
   name: ItemName;
   photoKey: string | null;
   pricePerKg: Riel;
+  /** Typed for this sale only. Then the price of the item does not matter. */
+  ownPrice?: Riel;
   offeredKg: Kg;
   /** Never more than offeredKg. */
   orderedKg: Kg;

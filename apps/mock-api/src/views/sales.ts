@@ -63,14 +63,14 @@ export function saleSummary(view: View, sale: StoredSale): SaleSummary {
 function saleItemView({ state }: View, sale: StoredSale, saleItem: StoredSaleItem): SaleItem {
   const item = sale.status === "draft" ? state.items.find((one) => one.id === saleItem.itemId) : undefined;
   const { name, photoKey, pricePerKg } = item ?? saleItem;
-  const { id, itemId, offeredKg, orderedKg } = saleItem;
+  const { id, itemId, ownPrice, offeredKg, orderedKg } = saleItem;
   return {
     id,
     itemId,
     nameKm: name.km,
     nameEn: name.en,
     photoUrl: photoUrl(photoKey),
-    pricePerKg,
+    pricePerKg: ownPrice ?? pricePerKg,
     offeredKg,
     orderedKg,
     hidden: item?.hidden ?? false,

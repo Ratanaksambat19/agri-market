@@ -1,3 +1,15 @@
 {
-  "title": "ការបញ្ជាទិញ"
+  "title": "ការបញ្ជាទិញ",
+  "kgAndBuyers": "{{kg}}, {{buyers}}",
+  "buyers_one": "អ្នកទិញ {{count}} នាក់",
+  "buyers_other": "អ្នកទិញ {{count}} នាក់",
+  "byItem": "តាមទំនិញ",
+  "byBuyer": "តាមអ្នកទិញ",
+  "kgOfOffered": "{{ordered}} ក្នុង {{offered}}",
+  "placedAt": "{{point}}, បញ្ជាទិញម៉ោង {{time}}",
+  "notFinal": "ការលក់នៅបើក។ ចំនួនចុងក្រោយ នឹងមានក្រោយម៉ោង {{time}}។",
+  "emptyOpen": "No orders yet",
+  "emptyOpenText": "New orders show here by themselves.",
+  "emptyClosed": "គ្មានការបញ្ជាទិញ",
+  "emptyClosedText": "គ្មានអ្នកបញ្ជាទិញក្នុងការលក់នេះទេ។"
 }

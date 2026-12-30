@@ -8,7 +8,7 @@ const code = contractShapes();
 
 describe("contractShapes", () => {
   it("reads every kind of field", () => {
-    expect(code.types.SaleItemInputDto).toEqual(["itemId: string", "offeredKg: number"]);
+    expect(code.types.SaleItemInputDto).toEqual(["itemId: string", "offeredKg: number", "pricePerKg?: number"]);
     expect(code.types.PickupDto).toContain("method: CASH | KHQR | null");
     expect(code.types.PickupPageDto).toEqual(["nextCursor: number | null", "orders: PickupDto[]"]);
     expect(code.types.CreateExportDto).toContain("pointId?: string");

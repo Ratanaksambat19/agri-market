@@ -1,4 +1,4 @@
-import type { DraftChange, DraftInput, PublishInput, Ref, SortingList } from "@agri/api";
+import type { DraftChange, DraftInput, PublishInput, Ref, SaleItemInput, SortingList } from "@agri/api";
 import { Hono } from "hono";
 import { requires } from "../auth";
 import { isoDate } from "../clock";
@@ -72,7 +72,8 @@ function areItems(state: State, value: unknown, known: string[]): boolean {
   // A hidden item cannot come into a sale. One that was already there may stay while the draft is changed.
   const exist = rows.every((row) => state.items.some(({ id, hidden }) => id === row?.itemId && (!hidden || known.includes(id))));
   const amounts = rows.every((row) => Number.isSafeInteger(row?.offeredKg) && row!.offeredKg! > 0);
-  return exist && amounts && new Set(rows.map((row) => row?.itemId)).size === rows.length;
+  const prices = rows.every((row) => row?.pricePerKg === undefined || (Number.isSafeInteger(row.pricePerKg) && row.pricePerKg > 0));
+  return exist && amounts && prices && new Set(rows.map((row) => row?.itemId)).size === rows.length;
 }
 
 const FIELDS = ["name", "provinceId", "sellingDate", "closingTime", "items"] as const satisfies (keyof DraftInput)[];
@@ -91,10 +92,11 @@ function checkDraft(state: State, input: DraftChange, sale?: StoredSale) {
 }
 
 /** A copy of the item as it is now. The copy in a draft is made again when the sale opens. */
-function toSaleItem(state: State, sale: Pick<StoredSale, "number" | "items">, itemId: string, offeredKg: number): StoredSaleItem {
+function toSaleItem(state: State, sale: Pick<StoredSale, "number" | "items">, input: SaleItemInput): StoredSaleItem {
+  const { itemId, offeredKg, pricePerKg: ownPrice } = input;
   const { name, photoKey, pricePerKg } = state.items.find(({ id }) => id === itemId)!;
   const id = sale.items.find((one) => one.itemId === itemId)?.id ?? `si_${sale.number}_${itemId}`;
-  return { id, itemId, name, photoKey, pricePerKg, offeredKg, orderedKg: 0 };
+  return { id, itemId, name, photoKey, pricePerKg: ownPrice ?? pricePerKg, ownPrice, offeredKg, orderedKg: 0 };
 }
 
 /** Leaving a field out keeps it. */
@@ -105,7 +107,7 @@ function changeDraft({ state, text }: View, sale: StoredSale, input: DraftChange
   // The form sends the name back as it was shown. When it is still the same, the other language stays too.
   if (name !== undefined && name !== text(sale.name)) sale.name = { km: name, en: name };
   Object.assign(sale, { provinceId, sellingDate, closingTime });
-  if (items) sale.items = items.map(({ itemId, offeredKg }) => toSaleItem(state, sale, itemId, offeredKg));
+  if (items) sale.items = items.map((item) => toSaleItem(state, sale, item));
 }
 
 /** Someone may have changed the draft while it was open on another phone (SRS 8.1). */
@@ -169,7 +171,7 @@ export const sales = new Hono<Env>()
       closingTime: input.closingTime,
       version: 1,
       channelPost: null,
-      items: input.items.map(({ itemId, offeredKg }) => toSaleItem(state, { number, items: [] }, itemId, offeredKg)),
+      items: input.items.map((item) => toSaleItem(state, { number, items: [] }, item)),
     };
     state.next.sale++;
     state.sales.push(draft);
@@ -202,7 +204,7 @@ export const sales = new Hono<Env>()
     const fields = problems(state, sale);
     if (fields.length > 0) throw new Failure("INVALID_INPUT", { fields });
     // From here on, changing an item does not change this sale.
-    sale.items = sale.items.map(({ itemId, offeredKg }) => toSaleItem(state, sale, itemId, offeredKg));
+    sale.items = sale.items.map(({ itemId, offeredKg, ownPrice }) => toSaleItem(state, sale, { itemId, offeredKg, pricePerKg: ownPrice }));
     move("sale", sale, "open");
     sale.version++;
     sale.channelPost = "pending";

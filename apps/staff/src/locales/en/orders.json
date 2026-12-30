@@ -1,3 +1,15 @@
 {
-  "title": "Orders"
+  "title": "Orders",
+  "kgAndBuyers": "{{kg}}, {{buyers}}",
+  "buyers_one": "{{count}} buyer",
+  "buyers_other": "{{count}} buyers",
+  "byItem": "By item",
+  "byBuyer": "By buyer",
+  "kgOfOffered": "{{ordered}} of {{offered}}",
+  "placedAt": "{{point}}, ordered at {{time}}",
+  "notFinal": "Still open. The final numbers come after {{time}}.",
+  "emptyOpen": "No orders yet",
+  "emptyOpenText": "New orders show here by themselves.",
+  "emptyClosed": "No orders",
+  "emptyClosedText": "Nobody ordered in this sale."
 }

@@ -1,4 +1,27 @@
 {
   "title": "Choose items",
-  "create": "Create a sale"
+  "create": "Create a sale",
+  "step": "Step 1 of 3",
+  "search": "Search items",
+  "add": "Add item",
+  "help": "Tick the items you want to sell, then enter the quantity and the price for this sale. 1 kg is 1 pack.",
+  "quantity": "{{name}} in kg",
+  "unit": "kg",
+  "price": "Price per kg",
+  "priceOf": "{{name}} price per kg",
+  "usualPrice": "Usually {{price}}",
+  "priceMissing": "Enter a price",
+  "pricesMissing": "Enter every price",
+  "noMatch": "This item cannot be found.",
+  "empty": "No items yet",
+  "emptyText": "Add the items you sell. Then you can choose them here.",
+  "chooseOne": "Choose at least 1 item",
+  "continue_one": "Continue, {{count}} item, {{kg}}",
+  "continue_other": "Continue, {{count}} items, {{kg}}",
+  "hidden": "Hidden from the list",
+  "hiddenNotice": "A ticked item is hidden. Untick it, or this sale cannot be opened.",
+  "changed": "Someone else changed this draft. This is the new version. Check it again.",
+  "invalid": "One of these items can no longer be sold. Check them again.",
+  "alreadyOpen": "This sale is already open.",
+  "deleted": "This draft was deleted."
 }

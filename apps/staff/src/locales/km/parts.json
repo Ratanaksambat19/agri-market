@@ -1,0 +1,6 @@
+{
+  "items": "ទំនិញ",
+  "days": "{{from}} ដល់ {{to}}",
+  "exportFailed": "មិនអាចទាញយកឯកសារបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។",
+  "moreFailed": "The rest of the list could not be loaded."
+}

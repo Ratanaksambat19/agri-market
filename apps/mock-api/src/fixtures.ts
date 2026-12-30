@@ -115,8 +115,8 @@ const POINTS = [
   },
   {
     id: "phnom_penh",
-    shortName: text("សាខាភ្នំពេញ", "Phnom Penh branch"),
-    name: text("ធនាគារជាតិនៃកម្ពុជា (សាខាភ្នំពេញ)", "National Bank of Cambodia (Phnom Penh branch)"),
+    shortName: text("វត្តភ្នំ", "Wat Phnom"),
+    name: text("ធនាគារជាតិនៃកម្ពុជា (វត្តភ្នំ)", "National Bank of Cambodia (Wat Phnom)"),
     address: PHNOM_PENH,
     hours: HOURS,
     mapUrl: "https://maps.app.goo.gl/kknZKZadZzeoBaW3A",

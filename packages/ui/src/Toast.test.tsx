@@ -51,6 +51,20 @@ it("is in the open sheet that is on top, and always the same box", async () => {
   expect(same.textContent).toBe("saved");
 });
 
+it("has another colour and icon for each kind", () => {
+  show(<Toast />);
+  const look = () => [box().querySelector("span")!.className, box().querySelector("svg")!.innerHTML];
+  act(() => showToast("saved"));
+  const success = look();
+  act(() => showToast("gone", "error"));
+  const error = look();
+  act(() => showToast("changed", "warning"));
+  const warning = look();
+  for (const part of [0, 1]) expect(new Set([success[part], error[part], warning[part]]).size).toBe(3);
+  act(() => showToast("saved"));
+  expect(look()).toEqual(success);
+});
+
 it("goes away with the app", () => {
   show(<Toast />);
   show(null);

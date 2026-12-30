@@ -135,6 +135,7 @@ INT-1 changed the types, the data hooks and the mock to match the real API (30 D
 
 **Staff**
 
+- The second pickup point is now **វត្តភ្នំ** (Wat Phnom). Its id is still `phnom_penh`. The staff screens on the canvas still have the old name.
 - STAFF-1 is built, because the real API needs it: a form with username and password. With the mock, the password of every test person is `mock`, or tap a name.
 - STAFF-3 and 4: **a draft needs every field** (decided 30 December). A new sale stays on the phone, in `useNewSale` from `src/lib/newSale.ts`, until step 2 is complete. The two tasks still do not depend on each other.
 - STAFF-3: an item in a draft can have `hidden: true`. Say that it must be taken out, because opening the sale is refused.
@@ -651,7 +652,7 @@ For a lead or senior. Order: FND-1, then FND-2. After that, FND-3, FND-5 and FND
 **Done when**
 
 - Each endpoint's fixture is checked against the types in `@agri/api`.
-- `dropoff-sen-sok` gets `403 FORBIDDEN` on items, and `403 WRONG_POINT` on the Phnom Penh branch.
+- `dropoff-sen-sok` gets `403 FORBIDDEN` on items, and `403 WRONG_POINT` on the Wat Phnom.
 - A phone on the same network can open both apps.
 
 ### FND-5 · `@agri/shared`: format, clock, language, storage · M
@@ -1072,6 +1073,7 @@ PhotoPicker: { photoUrl: string | null; onPick(file: Blob): Promise<void>; onBus
 
 - Opens the phone's own choice of camera or photo library, with `<input type="file" accept="image/*">`.
 - Before `onPick`, make the photo at most 1,200 px on its longest side and save it as JPEG. This also fixes photos that appear sideways.
+- Empty is a wide dashed box with "Add a photo". With a photo it is a large picture with "Change photo", as in [Add an item][ItemAdd] and [Edit an item][ItemEdit].
 - States: empty, uploading, done, failed with "Try again". The old photo stays until the new one is uploaded.
 
 **Done when**
@@ -1490,6 +1492,7 @@ Applies to every staff task:
 
 - A list with search. Each row is a `CheckRow` with a compact `NumberField` at the end.
 - Quantity starts at the item's usual kg. The checkbox decides if it is included.
+- A ticked row also has a price for this sale. It starts at the price of the item. The app sends it only when it is another one.
 - Typing a number above 0 ticks the row. Typing 0 or clearing it unticks the row.
 - Searching hides rows but keeps their ticks and numbers.
 - The button counts live: "Continue, 5 items, 300 kg". With nothing ticked it reads "Choose at least 1 item" and is disabled.
@@ -1891,12 +1894,14 @@ ScanSheet: { open: boolean; pointId: string; onClose(): void }   // the props ar
 **Build**
 
 - Name, role name, drop-off points or "None set", username, and the note to contact IT staff.
+- Language: Khmer or English, with `OptionButtons`. The app remembers the choice. The canvas does not show it.
 - "Sign out" asks first, then clears the token and all saved queries.
 - Never show permission names.
 
 **Done when**
 
 - After signing out and in as someone else, nothing from the first person shows, not even for a moment.
+- Changing the language changes every screen, and it stays after a reload.
 
 ---
 
@@ -2225,6 +2230,14 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 | STAFF-19 | Goods that have not arrived show in grey below the ready ones |
 | BUYER-6 | How "Not collected" looks (PRD question 4) |
 
+### The backend must add this
+
+| What | Where | Rule |
+|---|---|---|
+| **`pricePerKg`, optional** | `SaleItemInputDto`, so in `POST /staff/sales` and `PATCH /staff/sales/{number}` | Whole riel, at least 1. It counts for this sale only. Without it the draft follows the price of the item, as now. With it, a new price of the item does not change the draft, and opening the sale keeps it |
+
+Until then, a sale with its own price cannot be saved correctly on the real API. Everything else works, because the app leaves the field out when the price is the usual one. `pnpm check-backend` shows this difference until it is there.
+
 ### Questions for the backend team
 
 The real API answered most of the first questions. These are left. The mock had to choose an answer for each, so tell us if the real one is different.
@@ -2314,19 +2327,20 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 
 | Done | Task | Name | Size | Needs | Branch | Pull request |
 |:-:|---|---|:-:|---|---|---|
+| ☑ | Wave 2 | Second drop-off point is Wat Phnom, and screens keep their scroll position. **Merge it first** | S | INT-1 | `wave-2-start` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-2-start?quick_pull=1&title=Wave%202%3A%20Start) |
 | ☑ | STAFF-1 | Sign in. Built as part of INT-1 | S | UI-1, UI-9 | `int-1-real-backend` | See INT-1 |
-| ☐ | STAFF-2 | Sales list | M | UI-5, UI-7, UI-10, DATA-2, DATA-3 | `staff-2-sales-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-2-sales-list?quick_pull=1&title=STAFF-2%3A%20Sales%20list) |
-| ☐ | STAFF-3 | Create a sale, step 1: items | L | UI-2, UI-3, UI-4, DATA-1, DATA-2 | `staff-3-create-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-3-create-items?quick_pull=1&title=STAFF-3%3A%20Create%20a%20sale%2C%20step%201%3A%20items) |
-| ☐ | STAFF-4 | Create a sale, step 2: details | M | UI-1, UI-2, DATA-2 | `staff-4-create-details` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-4-create-details?quick_pull=1&title=STAFF-4%3A%20Create%20a%20sale%2C%20step%202%3A%20details) |
-| ☐ | STAFF-5 | Create a sale, step 3: check and open | M | UI-1, UI-3, UI-6, UI-9, DATA-2 | `staff-5-create-check` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-5-create-check?quick_pull=1&title=STAFF-5%3A%20Create%20a%20sale%2C%20step%203%3A%20check%20and%20open) |
-| ☐ | STAFF-6 | Delete a draft | S | UI-1, UI-6, DATA-2 | `staff-6-delete-draft` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-6-delete-draft?quick_pull=1&title=STAFF-6%3A%20Delete%20a%20draft) |
-| ☐ | STAFF-7 | Open sale | M | UI-1, UI-7, UI-9, DATA-2 | `staff-7-open-sale` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-7-open-sale?quick_pull=1&title=STAFF-7%3A%20Open%20sale) |
-| ☐ | STAFF-8 | Change the closing time | S | UI-6, UI-8, DATA-2 | `staff-8-closing-time` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-8-closing-time?quick_pull=1&title=STAFF-8%3A%20Change%20the%20closing%20time) |
-| ☐ | STAFF-9 | Closed and completed sale | M | UI-1, UI-3, UI-7, DATA-2, DATA-3 | `staff-9-closed-sale` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-9-closed-sale?quick_pull=1&title=STAFF-9%3A%20Closed%20and%20completed%20sale) |
-| ☐ | STAFF-10 | Orders by item and by buyer | M | UI-3, UI-5, UI-7, UI-10, DATA-2, DATA-3 | `staff-10-orders` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-10-orders?quick_pull=1&title=STAFF-10%3A%20Orders%20by%20item%20and%20by%20buyer) |
-| ☐ | STAFF-11 | Sort by buyer | S | UI-1, UI-5, DATA-2, DATA-3 | `staff-11-sorting-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-11-sorting-list?quick_pull=1&title=STAFF-11%3A%20Sort%20by%20buyer) |
-| ☐ | STAFF-12 | Item list | S | UI-3, UI-4, UI-10, DATA-1 | `staff-12-item-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-12-item-list?quick_pull=1&title=STAFF-12%3A%20Item%20list) |
-| ☐ | STAFF-13 | Add and edit an item | M | UI-1, UI-2, UI-6, UI-9, UI-11, DATA-1 | `staff-13-item-form` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-13-item-form?quick_pull=1&title=STAFF-13%3A%20Add%20and%20edit%20an%20item) |
+| ☑ | STAFF-2 | Sales list | M | UI-5, UI-7, UI-10, DATA-2, DATA-3 | `staff-2-sales-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-2-sales-list?quick_pull=1&title=STAFF-2%3A%20Sales%20list) |
+| ☑ | STAFF-3 | Create a sale, step 1: items | L | UI-2, UI-3, UI-4, DATA-1, DATA-2 | `staff-3-create-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-3-create-items?quick_pull=1&title=STAFF-3%3A%20Create%20a%20sale%2C%20step%201%3A%20items) |
+| ☑ | STAFF-4 | Create a sale, step 2: details | M | UI-1, UI-2, DATA-2 | `staff-4-create-details` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-4-create-details?quick_pull=1&title=STAFF-4%3A%20Create%20a%20sale%2C%20step%202%3A%20details) |
+| ☑ | STAFF-5 | Create a sale, step 3: check and open | M | UI-1, UI-3, UI-6, UI-9, DATA-2 | `staff-5-create-check` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-5-create-check?quick_pull=1&title=STAFF-5%3A%20Create%20a%20sale%2C%20step%203%3A%20check%20and%20open) |
+| ☑ | STAFF-6 | Delete a draft | S | UI-1, UI-6, DATA-2 | `staff-6-delete-draft` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-6-delete-draft?quick_pull=1&title=STAFF-6%3A%20Delete%20a%20draft) |
+| ☑ | STAFF-7 | Open sale | M | UI-1, UI-7, UI-9, DATA-2 | `staff-7-open-sale` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-7-open-sale?quick_pull=1&title=STAFF-7%3A%20Open%20sale) |
+| ☑ | STAFF-8 | Change the closing time | S | UI-6, UI-8, DATA-2 | `staff-8-closing-time` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-8-closing-time?quick_pull=1&title=STAFF-8%3A%20Change%20the%20closing%20time) |
+| ☑ | STAFF-9 | Closed and completed sale | M | UI-1, UI-3, UI-7, DATA-2, DATA-3 | `staff-9-closed-sale` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-9-closed-sale?quick_pull=1&title=STAFF-9%3A%20Closed%20and%20completed%20sale) |
+| ☑ | STAFF-10 | Orders by item and by buyer | M | UI-3, UI-5, UI-7, UI-10, DATA-2, DATA-3 | `staff-10-orders` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-10-orders?quick_pull=1&title=STAFF-10%3A%20Orders%20by%20item%20and%20by%20buyer) |
+| ☑ | STAFF-11 | Sort by buyer | S | UI-1, UI-5, DATA-2, DATA-3 | `staff-11-sorting-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-11-sorting-list?quick_pull=1&title=STAFF-11%3A%20Sort%20by%20buyer) |
+| ☑ | STAFF-12 | Item list | S | UI-3, UI-4, UI-10, DATA-1 | `staff-12-item-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-12-item-list?quick_pull=1&title=STAFF-12%3A%20Item%20list) |
+| ☑ | STAFF-13 | Add and edit an item | M | UI-1, UI-2, UI-6, UI-9, UI-11, DATA-1 | `staff-13-item-form` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-13-item-form?quick_pull=1&title=STAFF-13%3A%20Add%20and%20edit%20an%20item) |
 | ☐ | STAFF-14 | Delivery tab | M | UI-1, UI-7, UI-9, UI-10, DATA-4 | `staff-14-delivery-tab` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-14-delivery-tab?quick_pull=1&title=STAFF-14%3A%20Delivery%20tab) |
 | ☐ | STAFF-15 | Delivery progress | S | UI-1, UI-7, DATA-2, DATA-4 | `staff-15-delivery-progress` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-15-delivery-progress?quick_pull=1&title=STAFF-15%3A%20Delivery%20progress) |
 | ☐ | STAFF-16 | Count packs and press Arrived | M | UI-2, UI-3, UI-6, UI-9, DATA-4 | `staff-16-arrived` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-16-arrived?quick_pull=1&title=STAFF-16%3A%20Count%20packs%20and%20press%20Arrived) |
@@ -2334,7 +2348,8 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 | ☐ | STAFF-18 | Scan a buyer's code | M | UI-1, UI-2, UI-6, UI-9, UI-13, DATA-5 | `staff-18-scan-code` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-18-scan-code?quick_pull=1&title=STAFF-18%3A%20Scan%20a%20buyer%27s%20code) |
 | ☐ | STAFF-19 | Take payment and hand over | L | UI-1, UI-3, UI-7, UI-8, UI-9, DATA-5 | `staff-19-handover` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-19-handover?quick_pull=1&title=STAFF-19%3A%20Take%20payment%20and%20hand%20over) |
 | ☐ | STAFF-20 | Finish pickup | M | UI-1, UI-6, UI-7, UI-9, DATA-5 | `staff-20-finish-pickup` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-20-finish-pickup?quick_pull=1&title=STAFF-20%3A%20Finish%20pickup) |
-| ☐ | STAFF-21 | Account | S | UI-1, UI-6, UI-9 | `staff-21-account` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-21-account?quick_pull=1&title=STAFF-21%3A%20Account) |
+| ☑ | STAFF-21 | Account | S | UI-1, UI-6, UI-9 | `staff-21-account` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-21-account?quick_pull=1&title=STAFF-21%3A%20Account) |
+| ☑ | Wave 2 | Shared parts of the sale screens, the phone's back button, and `khmer-to-do.md`. It has the 13 branches above in it. **Merge it last** | S | STAFF-2 to 13, 21 | `wave-2-preview` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-2-preview?quick_pull=1&title=Wave%202%3A%20Shared%20parts%20of%20the%20sale%20screens) |
 | ☐ | BUYER-1 | Sign in and opening from a post | M | UI-1, UI-9, DATA-6 | `buyer-1-sign-in` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-1-sign-in?quick_pull=1&title=BUYER-1%3A%20Sign%20in%20and%20opening%20from%20a%20post) |
 | ☐ | BUYER-2 | Open sales | M | UI-1, UI-10, DATA-7, DATA-9 | `buyer-2-open-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-2-open-sales?quick_pull=1&title=BUYER-2%3A%20Open%20sales) |
 | ☐ | BUYER-3 | Choose goods | M | UI-1, UI-7, DATA-7, DATA-9 | `buyer-3-choose-goods` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-3-choose-goods?quick_pull=1&title=BUYER-3%3A%20Choose%20goods) |
@@ -2440,7 +2455,7 @@ The mock uses the same numbers as the canvas, so you can compare your screen wit
 | Scenario | Mock time | What it holds |
 |---|---|---|
 | `day1` (default) | 28 Dec, 11:40 | SO-0031 Mixed vegetables, Kampong Thom, open: 130 of 300 kg, 34 buyers, 399,000 ៛, closes 15:00. SO-0032 Cucumber and pumpkin, Battambang, open: 90 of 160 kg, closes 16:00. SO-0030 ready: 31 of 41 collected. SO-0033 Long beans, draft, 40 kg. SO-0029 and SO-0027 completed |
-| `day1-closed` | 28 Dec, 16:05 | SO-0031 closed: 212 kg, 52 buyers, 652,500 ៛. Sen Sok 29 orders and 121 packs. Phnom Penh branch 23 orders and 91 packs |
+| `day1-closed` | 28 Dec, 16:05 | SO-0031 closed: 212 kg, 52 buyers, 652,500 ៛. Sen Sok 29 orders and 121 packs. Wat Phnom 23 orders and 91 packs |
 | `day2` | 29 Dec, 12:30 | SO-0032 ready at both points: 19 of 22, and 15 of 18. SO-0031 still waiting at both. Dara's order 0147 is partly ready |
 | `day2-pickup` | 29 Dec, 13:40 | SO-0031 ready at Sen Sok, 12 of 29 collected. Order 0147 is fully ready: 8 packs, 22,300 ៛ |
 | `day2-finish` | 29 Dec, 17:30 | SO-0031 at Sen Sok: 28 of 29 collected, 214,000 ៛ cash, 147,500 ៛ KHQR. Order 0136 Mealea is left: 4 packs, 10,000 ៛ |
