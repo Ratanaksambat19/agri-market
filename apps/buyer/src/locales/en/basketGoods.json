@@ -22,6 +22,8 @@
   "closedKept": "The goods from “{{sale}}” can no longer be ordered.",
   "closedTaken": "“{{sale}}” closed at {{time}}, so we took its goods out of your basket.",
   "othersStay": "The goods from other sales stay in your basket.",
+  "orderAgain": "Check your basket, then order again.",
+  "unknown": "Some goods are no longer sold, so we took them out of your basket.",
   "removeSale": "Remove these goods",
   "total": "Total {{kg}}",
   "addMore": "Add more goods",
