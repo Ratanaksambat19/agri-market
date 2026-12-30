@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { ProductPicture } from "./ProductPicture";
 
 export interface ItemRowProps {
+  /** Null, or a photo that cannot load, shows an icon. */
   photoUrl: string | null;
   name: string;
   detail?: string;
@@ -11,15 +14,24 @@ export interface ItemRowProps {
   size?: "small" | "large";
 }
 
+/** With large text on the phone there is no room for both. Then the end goes below, and the name keeps a whole line. */
+export const itemRow = "flex flex-wrap items-center gap-x-3 gap-y-2";
+/** Less than this makes the end go below. */
+export const itemStart = "min-w-0 grow basis-32";
+export const itemEnd = "ml-auto max-w-full shrink-0 break-words";
+
 /** The photo and text, without the end. CheckRow uses it too. */
 export function ItemText({ photoUrl, name, detail, detail2, size = "small" }: Omit<ItemRowProps, "end">) {
+  const [broken, setBroken] = useState<string | null>(null);
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3">
-      <ProductPicture photoUrl={photoUrl} size={size === "large" ? "large" : "medium"} />
-      <span className="min-w-0 flex-1 break-words">
+    // Only the photo can fail to load in here. The browser would leave its place empty.
+    <span onErrorCapture={() => setBroken(photoUrl)} className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${itemStart}`}>
+      <ProductPicture photoUrl={photoUrl === broken ? null : photoUrl} size={size === "large" ? "large" : "medium"} />
+      {/* Goes below the photo when there is only room for a letter or two. */}
+      <span className="min-w-0 grow basis-14 break-words">
         <span className="block font-semibold">{name}</span>
-        {detail && <span className="block text-sm text-muted">{detail}</span>}
-        {detail2 && <span className="block text-sm text-muted">{detail2}</span>}
+        {detail && <span className="block text-sm/normal text-muted">{detail}</span>}
+        {detail2 && <span className="block text-sm/normal text-muted">{detail2}</span>}
       </span>
     </span>
   );
@@ -27,9 +39,9 @@ export function ItemText({ photoUrl, name, detail, detail2, size = "small" }: Om
 
 export function ItemRow({ end, ...item }: ItemRowProps) {
   return (
-    <div className="flex items-center gap-3">
+    <div className={itemRow}>
       <ItemText {...item} />
-      {end && <div className="shrink-0">{end}</div>}
+      {end && <div className={itemEnd}>{end}</div>}
     </div>
   );
 }

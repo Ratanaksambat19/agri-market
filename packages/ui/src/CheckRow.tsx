@@ -1,15 +1,18 @@
-import { ItemText, type ItemRowProps } from "./ItemRow";
+import { itemEnd, itemRow, itemStart, ItemText, type ItemRowProps } from "./ItemRow";
 
 interface Props extends ItemRowProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-/** An ItemRow to tick. The end is outside the label, so tapping it does not tick the row. */
+/**
+ * An ItemRow to tick, on its photo or text too. The end is outside the label: tapping it does not tick the row,
+ * and a screen reader does not read it as part of the checkbox. Only the checkbox shows that a row is ticked.
+ */
 export function CheckRow({ checked, onChange, end, ...item }: Props) {
   return (
-    <div className="flex items-center gap-3">
-      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+    <div className={itemRow}>
+      <label className={`flex min-h-11 cursor-pointer items-center gap-3 ${itemStart}`}>
         <input
           type="checkbox"
           checked={checked}
@@ -18,7 +21,7 @@ export function CheckRow({ checked, onChange, end, ...item }: Props) {
         />
         <ItemText {...item} />
       </label>
-      {end && <div className="shrink-0">{end}</div>}
+      {end && <div className={itemEnd}>{end}</div>}
     </div>
   );
 }
