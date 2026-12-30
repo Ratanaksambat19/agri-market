@@ -4,12 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "pnpm -r --parallel dev",
+    "dev:real": "API_ORIGIN=https://api.vengteu.dev NEXT_PUBLIC_AUTH= NEXT_PUBLIC_DEMO= pnpm --parallel --filter buyer --filter staff dev",
     "build": "pnpm -r build",
     "start": "pnpm -r --parallel start",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "test:e2e": "pnpm -r --workspace-concurrency=1 test:e2e"
+    "test:e2e": "pnpm -r --workspace-concurrency=1 test:e2e",
+    "check-backend": "pnpm --filter @agri/api check-backend"
   },
   "devDependencies": {
     "eslint": "^10",

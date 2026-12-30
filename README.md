@@ -4,7 +4,7 @@ An agri marketplace. Buyers open it inside Telegram, order vegetables from sever
 
 **Version 3 is being built.** The buyer app has its shell: sign-in, tabs, menu, language and data. Each screen is a simple stub with the ID of the task that builds it, such as BUYER-3. The first demo, with every screen finished for version 2, is in the tag `demo-v2`.
 
-**All data comes from a mock.** There is no real backend, bot or payment yet.
+**In development, all data comes from a mock** that answers like the real API. See [Connect the real backend](#connect-the-real-backend).
 
 - Product rules: [docs/PRD.md](docs/PRD.md)
 - Build brief: [docs/PROMPT.md](docs/PROMPT.md)
@@ -27,6 +27,8 @@ To use a phone on the same Wi-Fi, open the "Network" address that `next dev` pri
 | `pnpm lint` | Checks the code style, and the rules in `eslint.config.mjs` |
 | `pnpm typecheck` | Checks the types |
 | `pnpm test` | Tests everything that needs no browser |
+| `pnpm check-backend` | Compares the code with the real API. It changes nothing there |
+| `pnpm dev:real` | Runs both apps on the real API. Read [the warning](#connect-the-real-backend) first |
 | `pnpm test:e2e` | Builds the apps and tests them in a phone-size browser, on ports 3100 and 3101. Needs no settings |
 
 These cover every app and package. To run one app, use `pnpm --filter buyer dev`.
@@ -51,11 +53,11 @@ Before the first `pnpm test:e2e`, run `pnpm --filter buyer exec playwright insta
 |---|---|---|---|
 | `API_ORIGIN`: address of the API, without `/api/v1` | **Needed** | **Needed**, the mock API | Set in each `playwright.config.ts` |
 | `NEXT_PUBLIC_DEMO`, buyer app: the demo panel, the `/demo` pages and the sample buyer | Leave out | `true` | `true` |
-| `NEXT_PUBLIC_AUTH`, staff app: signing in as a test person | Leave out | `mock` | `mock` |
+| `NEXT_PUBLIC_AUTH`, staff app: the list of test people on the sign-in page | Leave out | `mock` | `mock` |
 | `MOCK_CONTROLS`, both apps: the `/dev` pages, and `/__mock` | Leave out | Leave out | `true` |
 
 - Without `API_ORIGIN` the build stops and says so.
-- Any other value counts as left out. Then a buyer can only sign in inside Telegram, and the staff app says "Sign-in is not set up yet" until Keycloak is connected.
+- Any other value counts as left out. Then a buyer can only sign in inside Telegram, and staff only with a username and password.
 - To change a value on your computer only, use `.env.development.local` for `pnpm dev`. A `.env.local` also changes your production builds. Git ignores both.
 
 To run a demo with the mock API on this computer:
@@ -99,7 +101,7 @@ The text uses [i18next](https://www.i18next.com). To change it, edit the JSON fi
 
 **Session.** The app sends Telegram's signed `initData` to the server and gets a token, which it keeps in memory only. So it asks for a new one each time it opens. When the server no longer accepts a token, the app gets a new one and repeats the request once. The welcome screen shows only the first time on a phone.
 
-**Clock.** The app follows the server's time, from `X-Server-Time`. In development that is the mock's time, such as 11:40 for the first scenario.
+**Clock.** The app follows the server's time, from `X-Server-Time`, or the ordinary `Date` header when that is missing. In development that is the mock's time, such as 11:40 for the first scenario.
 
 **Browser tests.** Each test has its own data in the mock API. `test.use({ scenario: "day2" })` picks another day, `signedIn: false` starts on the welcome screen, and `expectedProblem` allows a console error that the test causes. A test that waits for a task is marked `test.fixme` with the task's ID. Take the mark away when you build the screen.
 
@@ -127,7 +129,18 @@ The text uses [i18next](https://www.i18next.com). To change it, edit the JSON fi
 
 ## Connect the real backend
 
-Set [`API_ORIGIN`](#settings-for-a-build) to its address and build again. The app calls `/api/v1/*` on its own address, and Next.js sends that on. The types are in `packages/api/src/contract.ts`.
+The real API is at `https://api.vengteu.dev`, with its [documentation](https://api.vengteu.dev/docs). The types in `packages/api/src/contract.ts` are the same as there.
+
+| To | Run |
+|---|---|
+| See whether the code still matches the API, after each backend release | `pnpm check-backend` |
+| Also sign in and check real answers. It asks for a username and password, and only reads | `pnpm check-backend --sign-in` |
+| Use the real API while developing | `pnpm dev:real` |
+| Build for it | `API_ORIGIN=https://api.vengteu.dev pnpm build` |
+
+**With `dev:real`, everything you do is real.** Opening a sale posts to the Telegram channel, and pressing Arrived messages buyers. First make sure that the API uses a test bot and a test channel. The buyer app only works inside Telegram there, because the sample buyer belongs to the mock.
+
+The apps call `/api/v1/*` on their own address, and Next.js sends that on.
 
 Colours and shapes are at the top of `packages/ui/src/styles/base.css`.
 

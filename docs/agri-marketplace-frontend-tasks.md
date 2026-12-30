@@ -122,6 +122,38 @@ Wave 1 is built. Each hook and component has a comment that says how to use it. 
 - BUYER-7: the code stays on the phone after it was loaded once, also without a signal.
 - BUYER-10: the types of the messages are in `apps/mock-api/src/routes/control.ts`. Copy them, because an app cannot import the mock.
 
+### What the real API changed
+
+INT-1 changed the types, the data hooks and the mock to match the real API (30 December). **Where a task below says something else, this section is right.**
+
+**Every screen**
+
+- An item has two names. Use `itemName(item)` from `src/lib/itemName.ts` in the staff app. Other answers have one `name`, already in the right language.
+- `sale.status` is now one field. From `packing` to `ready_for_pickup` the sale is closed, and `StatusChip` shows the right words. Test for `"open"`, `"draft"` or `"completed"`, never for `"closed"` alone. The permission rules know this.
+- `buyerCount` is people and `orderCount` is orders. Orders not collected in a completed sale: `orderCount - collectedCount`.
+- Delivery, pickup and handover rows have no photo. `ProductPicture` shows its placeholder.
+
+**Staff**
+
+- STAFF-1 is built, because the real API needs it: a form with username and password. With the mock, the password of every test person is `mock`, or tap a name.
+- STAFF-3 and 4: **the server needs every field, also for a draft** (question 1 below). Do not start them before that is answered. If it stays so, keep the chosen items on the phone, create the draft at the end of step 2, and let "Save as draft" show the missing fields.
+- STAFF-3: an item in a draft can have `hidden: true`. Say that it must be taken out, because opening the sale is refused.
+- STAFF-5: `usePostPreview(sale)` gives the text of the post. It is HTML with only `<b>` and line breaks. Split it yourself and never use `dangerouslySetInnerHTML`.
+- STAFF-9: `sale.points` has orders and kg, and only points with orders. The status of each point is in `useDelivery(sale.number, point.id)`.
+- STAFF-10: the photo is in the sale. Find it by `saleItemId`, which is the `id` of an item in `sale.items`.
+- STAFF-11: `useSortingList(sale)` has every point at once.
+- STAFF-13: there are two name fields. Khmer is needed, English is not. Use `useCreateItem()` for a new item and `useSaveItem(id)` for a change. `useUploadPhoto()` also gives the `photoUrl`.
+- STAFF-14: `useDeliveries()` gives one row for each sale at each point, already in the right order.
+- STAFF-15: `finishedAt` and `finishedBy` are there too.
+- STAFF-20: `usePickupSummary()` still has `orders` and `packsHandedOver`. The money is in `money.cash`, `money.khqr` and `money.total`, and what is left in `ordersLeft`.
+
+**Buyer**
+
+- BUYER-5: `notAsSent` is now always certain, so it never needs "perhaps".
+- BUYER-6, 7: `mapUrl` can be `null`. Then show no map link. In a part it is `totalKg` and `paymentMethod`.
+- BUYER-8: `useOrders()` loads 20 orders at a time. Load more at the end of the list, as its comment says.
+- BUYER-9: the photo comes from Telegram, not from the server. `Avatar` already does this.
+
 ### How to do a task
 
 1. Take any task from the current wave on the [task board](#11-task-board).
@@ -323,7 +355,7 @@ TypeScript asks for `pointId` and `status` when an action needs them, so a missi
 | `items.edit` | A03 | `ITEMS.EDIT` | | Any | Item row link, Save, Show in list |
 | `items.uploadPhoto` | A04 | `ITEMS.CREATE` or `ITEMS.EDIT` | | Any | Photo picker |
 | `sales.view` | A05, A06 | `SALES.VIEW` | | Any | Sales tab, sale cards |
-| `sales.create` | A07, A25 | `SALES.CREATE` | | Any | Create a sale |
+| `sales.create` | A07 | `SALES.CREATE` | | Any | Create a sale |
 | `sales.edit` | A08 | `SALES.EDIT` | | Draft | Continue, Save as draft |
 | `sales.delete` | A09 | `SALES.EDIT` | | Draft | Delete draft |
 | `sales.publish` | A10 | `SALES.PUBLISH` | | Draft | Open and post to Telegram |
@@ -483,7 +515,7 @@ export const STAFF_ACTIONS = {
   'items.edit': { id: 'A03', needs: 'ITEMS.EDIT' },
   'items.uploadPhoto': { id: 'A04', needs: ['ITEMS.CREATE', 'ITEMS.EDIT'] },
   'sales.view': { id: 'A05, A06', needs: 'SALES.VIEW' },
-  'sales.create': { id: 'A07, A25', needs: 'SALES.CREATE' },
+  'sales.create': { id: 'A07', needs: 'SALES.CREATE' },
   'sales.edit': { id: 'A08', needs: 'SALES.EDIT', when: ['draft'] },
   'sales.delete': { id: 'A09', needs: 'SALES.EDIT', when: ['draft'] },
   'sales.publish': { id: 'A10', needs: 'SALES.PUBLISH', when: ['draft'] },
@@ -1110,7 +1142,8 @@ Applies to every hook:
 ```ts
 useItems(options?: { includeHidden?: boolean })   // GET /staff/items
 useItem(id: string)                               // from the list, no extra request
-useSaveItem(id?: string)                          // POST or PATCH, action depends on id
+useCreateItem()                                   // POST
+useSaveItem(id: string)                           // PATCH
 useUploadPhoto()                                  // (file: Blob) => Promise<{ photoKey: string }>
 ```
 
@@ -1131,11 +1164,11 @@ useUploadPhoto()                                  // (file: Blob) => Promise<{ p
 - **Actions:** `sales.view`, `sales.create`, `sales.edit`, `sales.delete`, `sales.publish`, `sales.setClosing`
 
 ```ts
-useSales(group: "active" | "completed")   // GET /staff/sales?group=, loads more at the end of the list
+useSales(tab: "in_progress" | "completed") // GET /staff/sales?tab=, loads more at the end of the list
 useSale(number: string)                   // GET /staff/sales/:number
 useProvinces()                            // GET /staff/provinces
 useCreateDraft()                          // POST
-useSaveDraft(sale: SaleDetail)            // PATCH, sends version
+useSaveDraft(sale: SaleDetail)            // PATCH, after looking at the version
 useDeleteDraft(sale: SaleDetail)          // DELETE
 usePublishSale(sale: SaleDetail)          // POST .../publish, sends version
 useSetClosingTime(sale: SaleDetail)       // PATCH .../closing-time
@@ -1160,7 +1193,7 @@ useSetClosingTime(sale: SaleDetail)       // PATCH .../closing-time
 ```ts
 useOrderTotals(sale: SaleSummary)                       // GET .../order-totals
 useSaleOrders(sale: SaleSummary)                        // GET .../orders, loads more at the end
-useSortingList(sale: SaleSummary, pointId: string)      // GET .../sorting-list?pointId=
+useSortingList(sale: SaleSummary)                       // GET .../sorting-list
 useExport(sale: SaleSummary)                            // POST .../exports, then opens the file
 ```
 
@@ -1333,7 +1366,7 @@ Applies to all: **Own** is one file in `apps/mock-api/src/routes/` and its test.
 
 **Build:** create, edit, hide, and photo upload that stores the file in memory. New items get the next code, such as `VEG-007`.
 
-**Done when:** a new item shows in the list, and a hidden one shows only with `includeHidden`.
+**Done when:** a new item shows in the list, and a hidden one does not show with `hidden=false`.
 
 #### MOCK-2 · Sales · M
 
@@ -1406,8 +1439,8 @@ Applies to every staff task:
 
 **Build**
 
-- App name, one line of text, and one button: "Sign in". Text at the bottom: "Problem signing in? Contact IT staff."
-- With the mock, the button opens a sheet with the test people from FND-4. With Keycloak, it opens the organisation's sign-in page.
+- App name, username, password, and one button: "Sign in". Text at the bottom: "Problem signing in? Contact IT staff."
+- With the mock, the test people from FND-4 are below the form.
 - Show a clear message for `ACCOUNT_NOT_SET_UP`: "Your account is not ready yet. Contact IT staff."
 
 **Done when**
@@ -1487,7 +1520,7 @@ Applies to every staff task:
 **Done when**
 
 - Choosing 29 December as the selling day shows 30 December as the pickup day.
-- "Save as draft" works with an empty name.
+- "Save as draft" works with an empty name. **Waits for question 1.**
 
 #### STAFF-5 · Create a sale, step 3: check and open · M
 
@@ -2170,8 +2203,8 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 
 | ID | Task | Waiting for | Work once it arrives |
 |---|---|---|---|
-| INT-1 | Connect the real backend | API and its OpenAPI file | Point `API_ORIGIN` at it. Replace `contract.ts` with generated types. Fix what no longer compiles. Run QA-2 against it |
-| INT-2 | Keycloak sign-in | Client settings from IT staff (SRS decision T2) | Replace the mock version in `apps/staff/src/auth` |
+| INT-1 | Connect the real backend | **Built.** Still to do with a test account: run `pnpm check-backend --sign-in` | After wave 2, run QA-2 against it |
+| INT-2 | Keycloak sign-in | A decision: the real API has its own username and password, so this may not be needed (SRS decision T2) | Replace the form of STAFF-1 |
 | INT-3 | Real Telegram | Test bot, channel and public HTTPS address (SRS T4, T5) | Check signing in, opening from a post, and message permission |
 | INT-4 | Two apps in one deployment setup | Whoever runs deployments (SRS T3) | Set up a build for each app |
 
@@ -2190,25 +2223,26 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 
 ### Questions for the backend team
 
-The mock had to choose an answer for each of these. The screens are built on that answer, so tell us if the real one will be different.
+The real API answered most of the first questions. These are left. The mock had to choose an answer for each, so tell us if the real one is different.
 
 | # | Question | What the mock does |
 |---|---|---|
-| 1 | The same `Idempotency-Key` with another body: orders (B06) | The key alone decides, as in SRS 8.2. It returns the first order. **The buyer app needs this** |
-| 2 | The same key with another method or amount: payment (A22) | Returns the first payment. With other goods it gives `400 INVALID_INPUT` |
-| 3 | Can `DELETE` of a draft (A09) take a `version`? | No. Between looking and deleting, someone's change can still be lost |
-| 4 | Can the answer to Arrived (A18) say who pressed it first? | No. The app loads the delivery again to find the name |
-| 5 | An order that is partly paid, with the rest still to come: what does a scan say? | `NOT_READY` |
-| 6 | Items have one `name` in the contract, but two languages on screen | A new name replaces both languages |
-| 7 | How is a field of a draft cleared? | Send `""`. `null` is refused |
-| 8 | Is a sale refused when it is opened on another day than its selling day? | Yes, `400` with `sellingDate` |
-| 9 | Does `buyers` count people or orders? | Orders |
-| 10 | Can the sorting list be exported while the sale is open? | Yes, but it cannot be viewed yet |
-| 11 | May a draft have hidden items? | Yes |
-| 12 | Do My orders (B07) and the delivery list (A16) have pages? | No |
-| 13 | Does repeating an order that was already placed count towards 10 a minute? | Yes |
-| 14 | How is the photo sent to the upload link? | `PUT` |
+| 1 | **Can a draft be saved with only some of its fields?** The screens save after step 1, which has only the items. STAFF-3 and STAFF-4 wait for this | No, as in the documentation: `400` with the missing fields |
+| 2 | Can changing or deleting a draft (A08, A09) take a `version`, like opening does? | No. The app looks first, but a change in that moment is lost |
+| 3 | **Which error codes does each endpoint give, and with which `details`?** The documentation has none. The apps need `fields` for `INVALID_INPUT` and `changes` for `BASKET_CHANGED` | The codes of SRS 9.1. `BASKET_CHANGED` has `{ changes: [{ reason, saleNumber, saleItemId, wantedKg, leftKg }] }` |
+| 4 | Which code does a wrong password give? | `401 NOT_SIGNED_IN` |
+| 5 | How long does a staff session last? There is no way to renew it | The app asks to sign in again when it ends |
+| 6 | What does `GET /staff/items` give without `hidden`? | All items, also hidden ones. `hidden=true` gives only the hidden ones |
+| 7 | Does `finished` of `GET /staff/deliveries` look at each drop-off point, or at the whole sale? | At each point. The app works with both |
+| 8 | What does `search` look at in items and in the pickup list? | Both names and the code, or the number and the name |
+| 9 | What is the largest `limit`? | 100 |
+| 10 | The same `Idempotency-Key` with another method or amount: payment (A22) | Returns the first payment. With other goods it gives `400 INVALID_INPUT` |
+| 11 | An order that is partly paid, with the rest still to come: what does a scan say? | `NOT_READY` |
+| 12 | Is a sale refused when it is opened on another day than its selling day? | Yes, `400` with `sellingDate` |
+| 13 | Can the sorting list be exported while the sale is open? | Yes, but it cannot be viewed yet |
+| 14 | Does repeating an order that was already placed count towards the limit? Is there one? | Yes, 10 a minute |
 | 15 | Which `details` do `WRONG_POINT`, `ALREADY_PAID` and `AMOUNT_CHANGED` have? | `{ point: { id, name } }`, `{ paidAt, paidBy }`, `{ amount }` |
+| 16 | Can the server send the time in every answer, with parts of a second? | `X-Server-Time`. Without it the apps use the ordinary `Date` header |
 
 ---
 
@@ -2266,11 +2300,17 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 | ☑ | MOCK-6 | Exports and Telegram pages | S | FND-4 | `mock-6-exports-telegram` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...mock-6-exports-telegram?quick_pull=1&title=MOCK-6%3A%20Exports%20and%20Telegram%20pages) |
 | ☑ | W1-END | Limits of the mock, toasts, this board and the notes for wave 2. **Merge it last** | S | All of wave 1 | `wave-1-finish` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-1-finish?quick_pull=1&title=Wave%201%3A%20Finish) |
 
+### Connecting the real backend
+
+| Done | Task | Name | Size | Needs | Branch | Pull request |
+|:-:|---|---|:-:|---|---|---|
+| ☑ | INT-1 | Match the real API. **Merge it before wave 2 starts** | L | Wave 1 | `int-1-real-backend` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...int-1-real-backend?quick_pull=1&title=INT-1%3A%20Match%20the%20real%20API) |
+
 ### Wave 2: Screens
 
 | Done | Task | Name | Size | Needs | Branch | Pull request |
 |:-:|---|---|:-:|---|---|---|
-| ☐ | STAFF-1 | Sign in | S | UI-1, UI-9 | `staff-1-sign-in` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-1-sign-in?quick_pull=1&title=STAFF-1%3A%20Sign%20in) |
+| ☑ | STAFF-1 | Sign in. Built as part of INT-1 | S | UI-1, UI-9 | `int-1-real-backend` | See INT-1 |
 | ☐ | STAFF-2 | Sales list | M | UI-5, UI-7, UI-10, DATA-2, DATA-3 | `staff-2-sales-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-2-sales-list?quick_pull=1&title=STAFF-2%3A%20Sales%20list) |
 | ☐ | STAFF-3 | Create a sale, step 1: items | L | UI-2, UI-3, UI-4, DATA-1, DATA-2 | `staff-3-create-items` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-3-create-items?quick_pull=1&title=STAFF-3%3A%20Create%20a%20sale%2C%20step%201%3A%20items) |
 | ☐ | STAFF-4 | Create a sale, step 2: details | M | UI-1, UI-2, DATA-2 | `staff-4-create-details` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-4-create-details?quick_pull=1&title=STAFF-4%3A%20Create%20a%20sale%2C%20step%202%3A%20details) |
@@ -2317,137 +2357,7 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 
 ## Appendix A: endpoint types
 
-From SRS sections 5, 7 and 9, with every field a screen needs. These types are checked with TypeScript. FND-3 copies them, and the backend team should review them before building.
-
-```ts
-export type Riel = number; // whole riel
-export type Kg = number; // whole kg. 1 kg is 1 pack
-export type IsoTime = string; // "2026-12-28T08:00:00Z"
-export type IsoDate = string; // "2026-12-28", a Cambodia date
-
-export type Permission =
-  | 'ITEMS.VIEW' | 'ITEMS.CREATE' | 'ITEMS.EDIT'
-  | 'SALES.VIEW' | 'SALES.CREATE' | 'SALES.EDIT' | 'SALES.PUBLISH' | 'SALES.SET_CLOSING'
-  | 'ORDERS.VIEW' | 'ORDERS.EXPORT'
-  | 'DELIVERY.VIEW' | 'DELIVERY.ARRIVE' | 'DELIVERY.HANDOVER'
-  | 'DELIVERY.RECEIVE' | 'DELIVERY.PACK' | 'DELIVERY.DISPATCH' | 'DELIVERY.READY';
-export type Scope = 'ALL' | 'ASSIGNED_POINTS';
-
-export type SaleStatus = 'draft' | 'open' | 'closed' | 'completed';
-export type DeliveryStatus =
-  | 'waiting_goods' | 'packing' | 'on_the_way' | 'arrived' | 'ready_for_pickup' | 'finished' | 'skipped';
-/** What the sales list shows. The server works it out (SRS 7.1). */
-export type ShownStatus = SaleStatus | 'packing' | 'on_the_way' | 'arrived' | 'ready_for_pickup';
-export type PartStatus = 'ordered' | 'ready_for_pickup' | 'paid' | 'not_collected';
-export type OrderStatus = 'ordered' | 'partly_ready' | 'ready_for_pickup' | 'paid' | 'past';
-export type PaymentMethod = 'CASH' | 'KHQR';
-
-export interface Page<T> { items: T[]; nextCursor: string | null }
-export interface Ref { id: string; name: string }
-
-// ---------- Staff ----------
-export interface StaffMe {
-  name: string;
-  username: string;
-  role: { key: string; name: string }; // for display only
-  points: Ref[];
-  permissions: Partial<Record<Permission, Scope>>;
-}
-
-export interface Item { id: string; code: string; name: string; photoUrl: string | null; pricePerKg: Riel; usualKg: Kg; hidden: boolean }
-export interface ItemInput { name: string; photoKey?: string | null; pricePerKg: Riel; usualKg: Kg; hidden?: boolean }
-export interface UploadInput { contentType: 'image/jpeg' | 'image/png' | 'image/webp'; size: number }
-export interface UploadLink { uploadUrl: string; photoKey: string }
-
-export interface SaleItem { id: string; itemId: string; name: string; photoUrl: string | null; pricePerKg: Riel; offeredKg: Kg; orderedKg: Kg }
-export interface SalePoint { point: Ref; status: DeliveryStatus; buyers: number; packs: number }
-export interface SaleSummary {
-  number: string; name: string; province: Ref | null; status: SaleStatus; shownStatus: ShownStatus;
-  sellingDate: IsoDate | null; pickupDate: IsoDate | null; closesAt: IsoTime | null;
-  offeredKg: Kg; orderedKg: Kg; buyers: number; totalAmount: Riel;
-  ordersPaid: number; ordersNotCollected: number;
-}
-export interface SaleDetail extends SaleSummary {
-  version: number; items: SaleItem[]; points: SalePoint[]; channelPost: 'none' | 'pending' | 'posted' | 'failed';
-}
-/** Every field is optional while the sale is a draft. Opening it checks them all. */
-export interface DraftInput {
-  name?: string; provinceId?: string; sellingDate?: IsoDate; closingTime?: string;
-  items?: { itemId: string; offeredKg: Kg }[]; version?: number;
-}
-
-export interface OrderTotal { saleItemId: string; name: string; photoUrl: string | null; offeredKg: Kg; orderedKg: Kg }
-export interface SaleOrderRow { orderNumber: string; buyerName: string; point: Ref; placedAt: IsoTime; kg: Kg; amount: Riel; status: PartStatus }
-export interface SortingRow { orderNumber: string; buyerName: string; packs: number; lines: { name: string; packs: number }[] }
-export type ExportInput =
-  | { type: 'PROVINCE_TOTAL' | 'ORDERS'; format: 'XLSX' | 'PDF' }
-  | { type: 'SORTING_LIST'; format: 'XLSX' | 'PDF'; pointId: string };
-export interface ExportLink { downloadUrl: string; expiresAt: IsoTime }
-
-export interface DeliverySummary {
-  saleNumber: string; saleName: string; province: Ref; pickupDate: IsoDate; point: Ref; status: DeliveryStatus;
-  expectedPacks: number; receivedPacks: number | null; orders: number; ordersPaid: number;
-}
-export interface DeliveryDetail extends DeliverySummary {
-  items: { name: string; photoUrl: string | null; packs: number }[]; arrivedAt: IsoTime | null; arrivedBy: string | null;
-}
-export interface ArriveInput { receivedPacks: number }
-export interface ArriveResult { status: DeliveryStatus; expectedPacks: number; receivedPacks: number; buyersNotified: number }
-
-export interface PickupRow {
-  orderNumber: string; buyerName: string; packs: number; amount: Riel; status: PartStatus;
-  method: PaymentMethod | null; messageFailed: boolean; phone: string | null; // phone only when messageFailed
-}
-export interface HandoverPart {
-  id: string; saleNumber: string; saleName: string; status: PartStatus; amount: Riel;
-  lines: { name: string; photoUrl: string | null; kg: Kg }[];
-}
-export interface Handover { orderNumber: string; buyerName: string; amount: Riel; packs: number; parts: HandoverPart[]; laterParts: HandoverPart[] }
-export interface HandoverInput { method: PaymentMethod; partIds: string[]; expectedAmount: Riel }
-export interface HandoverResult { orderNumber: string; amount: Riel; method: PaymentMethod; paidAt: IsoTime }
-export interface PickupSummary {
-  orders: number; ordersPaid: number; packsHandedOver: number; cash: Riel; khqr: Riel; total: Riel;
-  remaining: { orderNumber: string; buyerName: string; phone: string; packs: number; amount: Riel }[];
-}
-
-// ---------- Buyer ----------
-export interface BuyerMe {
-  name: string; username: string | null; photoUrl: string | null;
-  phone: string | null; defaultPointId: string | null; locale: 'km' | 'en'; canMessage: boolean;
-}
-export type BuyerMeInput = Partial<Pick<BuyerMe, 'phone' | 'defaultPointId' | 'locale' | 'canMessage'>>;
-export interface Session { token: string; expiresAt: IsoTime; buyer: BuyerMe }
-
-export interface BuyerSaleItem { id: string; name: string; photoUrl: string | null; pricePerKg: Riel; offeredKg: Kg; leftKg: Kg }
-export interface BuyerSale { number: string; name: string; province: string; closesAt: IsoTime; pickupDate: IsoDate; isOpen: boolean; items: BuyerSaleItem[] }
-export interface DropoffPoint { id: string; name: string; address: string; hours: string; mapUrl: string }
-
-export interface PlaceOrderInput {
-  dropoffPointId: string; phone: string;
-  sales: { saleNumber: string; items: { saleItemId: string; kg: Kg }[] }[];
-}
-export type BasketChange =
-  | { reason: 'NOT_ENOUGH_LEFT'; saleNumber: string; saleItemId: string; wantedKg: Kg; leftKg: Kg }
-  | { reason: 'SALE_CLOSED'; saleNumber: string };
-
-export interface BuyerOrderPart {
-  saleNumber: string; saleName: string; pickupDate: IsoDate; status: PartStatus; amount: Riel; kg: Kg;
-  readyAt: IsoTime | null; paidAt: IsoTime | null; method: PaymentMethod | null;
-  lines: { name: string; photoUrl: string | null; kg: Kg; amount: Riel }[];
-}
-export interface BuyerOrder {
-  number: string; status: OrderStatus; dropoffPoint: DropoffPoint; placedAt: IsoTime;
-  totalKg: Kg; totalAmount: Riel; readyKg: Kg; readyAmount: Riel; parts: BuyerOrderPart[];
-}
-export interface PickupCode { token: string; orderNumber: string; readyAmount: Riel }
-
-// ---------- Errors ----------
-export type ErrorCode =
-  | 'INVALID_INPUT' | 'NOT_SIGNED_IN' | 'INVALID_TELEGRAM_DATA' | 'FORBIDDEN' | 'WRONG_POINT' | 'ACCOUNT_NOT_SET_UP'
-  | 'NOT_FOUND' | 'CODE_NOT_FOUND' | 'INVALID_STATUS' | 'CHANGED' | 'BASKET_CHANGED' | 'AMOUNT_CHANGED'
-  | 'ALREADY_PAID' | 'NOT_READY' | 'PICKUP_FINISHED' | 'TOO_MANY_REQUESTS';
-export interface ErrorBody { code: ErrorCode; message: string; details?: unknown; requestId: string }
-```
+They are in [`packages/api/src/contract.ts`](../packages/api/src/contract.ts), with the name of each type in the [API documentation](https://api.vengteu.dev/docs). `pnpm check-backend` compares every one of them with the running server.
 
 ## Appendix B: endpoints
 
@@ -2455,43 +2365,46 @@ All paths start with `/api/v1`.
 
 | ID | Method and path | Sends | Returns |
 |---|---|---|---|
+| — | `POST /staff/session` | `SignInInput` | `StaffSession` |
 | — | `GET /staff/me` | — | `StaffMe` |
-| A01 | `GET /staff/items?includeHidden=` | — | `Item[]` |
+| A01 | `GET /staff/items?search=&hidden=`, pages | — | `ItemPage` |
 | A02 | `POST /staff/items` | `ItemInput` | `Item` |
-| A03 | `PATCH /staff/items/:id` | `Partial<ItemInput>` | `Item` |
-| A04 | `POST /staff/uploads` | `UploadInput` | `UploadLink` |
-| A05 | `GET /staff/sales?group=active\|completed` | — | `Page<SaleSummary>` |
+| A03 | `PATCH /staff/items/:id` | `ItemChange` | `Item` |
+| A04 | `POST /staff/uploads` | A form with `file` | `Photo` |
+| A05 | `GET /staff/sales?tab=in_progress\|completed`, pages | — | `SalePage` |
 | A06 | `GET /staff/sales/:number` | — | `SaleDetail` |
 | A07 | `POST /staff/sales` | `DraftInput` | `SaleDetail` |
-| A08 | `PATCH /staff/sales/:number` | `DraftInput` | `SaleDetail` |
+| A08 | `PATCH /staff/sales/:number` | `DraftChange` | `SaleDetail` |
 | A09 | `DELETE /staff/sales/:number` | — | Nothing |
 | A10 | `POST /staff/sales/:number/publish` | `{ version }` | `SaleDetail` |
 | A11 | `PATCH /staff/sales/:number/closing-time` | `{ closingTime: "16:00" }` | `SaleDetail` |
-| A12 | `GET /staff/sales/:number/order-totals` | — | `OrderTotal[]` |
-| A13 | `GET /staff/sales/:number/orders` | — | `Page<SaleOrderRow>` |
-| A14 | `GET /staff/sales/:number/sorting-list?pointId=` | — | `SortingRow[]` |
+| A12 | `GET /staff/sales/:number/order-totals` | — | `OrderTotals` |
+| A13 | `GET /staff/sales/:number/orders`, pages | — | `SaleOrderPage` |
+| A14 | `GET /staff/sales/:number/sorting-list?pointId=` | — | `SortingList` |
 | A15 | `POST /staff/sales/:number/exports` | `ExportInput` | `ExportLink` |
-| A16 | `GET /staff/deliveries` | — | `DeliverySummary[]` |
+| A16 | `GET /staff/deliveries?finished=`, pages | — | `DeliveryPage` |
 | A17 | `GET /staff/deliveries/:saleNumber/:pointId` | — | `DeliveryDetail` |
 | A18 | `POST /staff/deliveries/:saleNumber/:pointId/arrive` | `ArriveInput` | `ArriveResult` |
-| A19 | `GET /staff/deliveries/:saleNumber/:pointId/orders` | — | `PickupRow[]` |
+| A19 | `GET /staff/deliveries/:saleNumber/:pointId/orders?search=`, pages | — | `PickupPage` |
 | A20 | `POST /staff/points/:pointId/scan` | `{ token }` | `Handover` |
 | A21 | `GET /staff/points/:pointId/orders/:orderNumber/handover` | — | `Handover` |
 | A22 | `POST /staff/points/:pointId/orders/:orderNumber/handover` | `HandoverInput`, key | `HandoverResult` |
 | A23 | `GET /staff/deliveries/:saleNumber/:pointId/summary` | — | `PickupSummary` |
-| A24 | `POST /staff/deliveries/:saleNumber/:pointId/finish` | — | `DeliveryDetail` |
-| A25 | `GET /staff/provinces` | — | `Ref[]` |
+| A24 | `POST /staff/deliveries/:saleNumber/:pointId/finish` | — | `FinishResult` |
+| — | `GET /staff/provinces` | — | `Ref[]` |
+| — | `GET /staff/sales/:number/post-preview` | — | `PostPreview` |
+| — | `GET /staff/exports/:token` | — | The file. Opened by the link of A15, without signing in |
 | B01 | `POST /buyer/session` | `{ initData }` | `Session` |
 | B02 | `GET /buyer/me`, `PATCH /buyer/me` | `BuyerMeInput` | `BuyerMe` |
-| B03 | `GET /buyer/sales` | — | `BuyerSale[]` |
+| B03 | `GET /buyer/sales` | — | `BuyerSales` |
 | B04 | `GET /buyer/sales/:number` | — | `BuyerSale` |
-| B05 | `GET /buyer/dropoff-points` | — | `DropoffPoint[]` |
+| B05 | `GET /buyer/dropoff-points` | — | `DropoffPoints` |
 | B06 | `POST /buyer/orders` | `PlaceOrderInput`, key | `BuyerOrder` |
-| B07 | `GET /buyer/orders` | — | `BuyerOrder[]` |
+| B07 | `GET /buyer/orders`, pages | — | `BuyerOrderPage` |
 | B08 | `GET /buyer/orders/:number` | — | `BuyerOrder` |
 | B09 | `GET /buyer/orders/:number/pickup-code` | — | `PickupCode` |
 
-"Key" means the `Idempotency-Key` header is required.
+"Pages" means `?cursor=&limit=`, and a `nextCursor` in the answer. "Key" means the `Idempotency-Key` header is required.
 
 ## Appendix C: sample data
 
