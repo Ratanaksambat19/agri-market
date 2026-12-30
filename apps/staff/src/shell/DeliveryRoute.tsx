@@ -1,6 +1,5 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import type { DeliveryDetail } from "@agri/api";
 import { RequireAccess } from "@/access";
@@ -14,12 +13,13 @@ import { useDelivery } from "@/queries/deliveries";
 import { NoAccessScreen } from "./NoAccessScreen";
 import { notFound } from "./notFound";
 import { QueryScreen } from "./QueryScreen";
+import { useRouteParams } from "./useRouteParams";
 
 // Pages about one drop-off point. The point and the status of the delivery decide the screen and the access.
 
 /** /deliveries/[number] */
 export function ProgressRoute() {
-  const { number } = useParams<{ number: string }>();
+  const { number } = useRouteParams<{ number: string }>();
   return <ProgressScreen saleNumber={number} />;
 }
 
@@ -64,7 +64,7 @@ export function FinishRoute() {
 
 /** /handover/[pointId]/[orderNumber] */
 export function HandoverRoute() {
-  const { pointId, orderNumber } = useParams<{ pointId: string; orderNumber: string }>();
+  const { pointId, orderNumber } = useRouteParams<{ pointId: string; orderNumber: string }>();
   return (
     <RequireAccess action="pickup.scan" pointId={pointId} fallback={<NoAccessScreen />}>
       <HandoverScreen pointId={pointId} orderNumber={orderNumber} />
@@ -73,7 +73,7 @@ export function HandoverRoute() {
 }
 
 function LoadDelivery({ children }: { children: (delivery: DeliveryDetail) => ReactNode }) {
-  const { number, pointId } = useParams<{ number: string; pointId: string }>();
+  const { number, pointId } = useRouteParams<{ number: string; pointId: string }>();
   const delivery = useDelivery(number, pointId);
   return (
     <RequireAccess action="delivery.view" pointId={pointId} fallback={<NoAccessScreen />}>

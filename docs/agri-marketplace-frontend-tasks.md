@@ -113,6 +113,7 @@ Wave 1 is built. Each hook and component has a comment that says how to use it. 
 **Buyer**
 
 - BUYER-1, 5, 9: save the phone number and pickup point when the buyer leaves the field, with one `useSaveBuyer()` for each field. The server saves the phone number without spaces.
+- BUYER-3, 6, 7: read the number in the address once, as `apps/staff/src/shell/useRouteParams.ts` does. In a screen that Next.js keeps hidden, `useParams` gives the address of the next page, and the kept screen loses its place.
 - BUYER-3, 4: `dataUpdatedAt` says how old the goods on screen are.
 - BUYER-5: always open the order that comes back.
   - `placedEarlier`: say "You already placed this order at 14:05", and name what is in `notAsSent` as not ordered.
@@ -1540,7 +1541,7 @@ Applies to every staff task:
 **Build**
 
 - Preview of the Telegram post, then a summary: items, kg, selling day, pickup day, closing time.
-- Warning: the sale cannot be deleted once a buyer has ordered.
+- Warning: the sale cannot be deleted after it opens. The sheet that asks says it too.
 - "Open and post to Telegram" opens a `ConfirmSheet` first, because buyers see the sale at once.
 - If the selling day is not today, replace the button with a notice: "You can open this sale on 29 December."
 - Errors:
@@ -1767,7 +1768,7 @@ Applies to every staff task:
 - A number box that starts **empty**, with "121 packs expected" beside it, so staff really count. The canvas shows it already filled in.
 - A different number shows a warning with the difference: "2 packs short" or "3 packs extra". Staff can still continue.
 - The list of items expected, and a note to sort packs by buyer first.
-- "Arrived" is disabled until there is a number. It opens a `ConfirmSheet` with packs, the number of buyers who will get a message, and a warning that messages cannot be taken back.
+- "Arrived" is disabled until there is a number above 0. With 0, buyers would be told that their goods are here. It opens a `ConfirmSheet` with packs, the number of buyers who will get a message, and a warning that messages cannot be taken back.
 - After confirming, open the pickup list and show "29 buyers were messaged".
 - If someone else already did it, open the pickup list with "Already confirmed by Sophea".
 
@@ -2235,8 +2236,10 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 | What | Where | Rule |
 |---|---|---|
 | **`pricePerKg`, optional** | `SaleItemInputDto`, so in `POST /staff/sales` and `PATCH /staff/sales/{number}` | Whole riel, at least 1. It counts for this sale only. Without it the draft follows the price of the item, as now. With it, a new price of the item does not change the draft, and opening the sale keeps it |
+| **`photoUrl`** of each item | `items` of a delivery, and `lines` of a handover (`GET /staff/deliveries/{number}/{pointId}`, `GET /staff/points/{pointId}/orders/{orderNumber}/handover`) | Like in a sale. Until then these rows show the grey picture |
+| The payment that was already saved | `details` of `NOT_READY`, as in `ALREADY_PAID` | Only for an order that was partly paid. Without it, after a lost answer and a reload the screen says "not arrived yet" and not what was paid. No money is taken twice |
 
-Until then, a sale with its own price cannot be saved correctly on the real API. Everything else works, because the app leaves the field out when the price is the usual one. `pnpm check-backend` shows this difference until it is there.
+Until `pricePerKg` is there, a sale with its own price cannot be saved correctly on the real API. Everything else works, because the app leaves the field out when the price is the usual one. `pnpm check-backend` shows this difference until it is there.
 
 ### Questions for the backend team
 
@@ -2341,15 +2344,16 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 | ☑ | STAFF-11 | Sort by buyer | S | UI-1, UI-5, DATA-2, DATA-3 | `staff-11-sorting-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-11-sorting-list?quick_pull=1&title=STAFF-11%3A%20Sort%20by%20buyer) |
 | ☑ | STAFF-12 | Item list | S | UI-3, UI-4, UI-10, DATA-1 | `staff-12-item-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-12-item-list?quick_pull=1&title=STAFF-12%3A%20Item%20list) |
 | ☑ | STAFF-13 | Add and edit an item | M | UI-1, UI-2, UI-6, UI-9, UI-11, DATA-1 | `staff-13-item-form` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-13-item-form?quick_pull=1&title=STAFF-13%3A%20Add%20and%20edit%20an%20item) |
-| ☐ | STAFF-14 | Delivery tab | M | UI-1, UI-7, UI-9, UI-10, DATA-4 | `staff-14-delivery-tab` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-14-delivery-tab?quick_pull=1&title=STAFF-14%3A%20Delivery%20tab) |
-| ☐ | STAFF-15 | Delivery progress | S | UI-1, UI-7, DATA-2, DATA-4 | `staff-15-delivery-progress` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-15-delivery-progress?quick_pull=1&title=STAFF-15%3A%20Delivery%20progress) |
-| ☐ | STAFF-16 | Count packs and press Arrived | M | UI-2, UI-3, UI-6, UI-9, DATA-4 | `staff-16-arrived` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-16-arrived?quick_pull=1&title=STAFF-16%3A%20Count%20packs%20and%20press%20Arrived) |
-| ☐ | STAFF-17 | Pickup list | M | UI-1, UI-4, UI-7, UI-9, UI-10, DATA-5 | `staff-17-pickup-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-17-pickup-list?quick_pull=1&title=STAFF-17%3A%20Pickup%20list) |
-| ☐ | STAFF-18 | Scan a buyer's code | M | UI-1, UI-2, UI-6, UI-9, UI-13, DATA-5 | `staff-18-scan-code` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-18-scan-code?quick_pull=1&title=STAFF-18%3A%20Scan%20a%20buyer%27s%20code) |
-| ☐ | STAFF-19 | Take payment and hand over | L | UI-1, UI-3, UI-7, UI-8, UI-9, DATA-5 | `staff-19-handover` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-19-handover?quick_pull=1&title=STAFF-19%3A%20Take%20payment%20and%20hand%20over) |
-| ☐ | STAFF-20 | Finish pickup | M | UI-1, UI-6, UI-7, UI-9, DATA-5 | `staff-20-finish-pickup` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-20-finish-pickup?quick_pull=1&title=STAFF-20%3A%20Finish%20pickup) |
+| ☑ | STAFF-14 | Delivery tab | M | UI-1, UI-7, UI-9, UI-10, DATA-4 | `staff-14-delivery-tab` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-14-delivery-tab?quick_pull=1&title=STAFF-14%3A%20Delivery%20tab) |
+| ☑ | STAFF-15 | Delivery progress | S | UI-1, UI-7, DATA-2, DATA-4 | `staff-15-delivery-progress` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-15-delivery-progress?quick_pull=1&title=STAFF-15%3A%20Delivery%20progress) |
+| ☑ | STAFF-16 | Count packs and press Arrived | M | UI-2, UI-3, UI-6, UI-9, DATA-4 | `staff-16-arrived` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-16-arrived?quick_pull=1&title=STAFF-16%3A%20Count%20packs%20and%20press%20Arrived) |
+| ☑ | STAFF-17 | Pickup list | M | UI-1, UI-4, UI-7, UI-9, UI-10, DATA-5 | `staff-17-pickup-list` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-17-pickup-list?quick_pull=1&title=STAFF-17%3A%20Pickup%20list) |
+| ☑ | STAFF-18 | Scan a buyer's code | M | UI-1, UI-2, UI-6, UI-9, UI-13, DATA-5 | `staff-18-scan-code` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-18-scan-code?quick_pull=1&title=STAFF-18%3A%20Scan%20a%20buyer%27s%20code) |
+| ☑ | STAFF-19 | Take payment and hand over | L | UI-1, UI-3, UI-7, UI-8, UI-9, DATA-5 | `staff-19-handover` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-19-handover?quick_pull=1&title=STAFF-19%3A%20Take%20payment%20and%20hand%20over) |
+| ☑ | STAFF-20 | Finish pickup | M | UI-1, UI-6, UI-7, UI-9, DATA-5 | `staff-20-finish-pickup` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-20-finish-pickup?quick_pull=1&title=STAFF-20%3A%20Finish%20pickup) |
 | ☑ | STAFF-21 | Account | S | UI-1, UI-6, UI-9 | `staff-21-account` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-21-account?quick_pull=1&title=STAFF-21%3A%20Account) |
 | ☑ | Wave 2 | Shared parts of the sale screens, the phone's back button, and `khmer-to-do.md`. It has the 13 branches above in it. **Merge it last** | S | STAFF-2 to 13, 21 | `wave-2-preview` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-2-preview?quick_pull=1&title=Wave%202%3A%20Shared%20parts%20of%20the%20sale%20screens) |
+| ☑ | Wave 2 | STAFF-14 to 20 together, with their shared parts, clearer wording and a test of a whole pickup day. **Merge it after `wave-2-preview`** | M | STAFF-14 to 20 | `wave-2-pickup` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-2-pickup?quick_pull=1&title=Wave%202%3A%20Pickup) |
 | ☐ | BUYER-1 | Sign in and opening from a post | M | UI-1, UI-9, DATA-6 | `buyer-1-sign-in` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-1-sign-in?quick_pull=1&title=BUYER-1%3A%20Sign%20in%20and%20opening%20from%20a%20post) |
 | ☐ | BUYER-2 | Open sales | M | UI-1, UI-10, DATA-7, DATA-9 | `buyer-2-open-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-2-open-sales?quick_pull=1&title=BUYER-2%3A%20Open%20sales) |
 | ☐ | BUYER-3 | Choose goods | M | UI-1, UI-7, DATA-7, DATA-9 | `buyer-3-choose-goods` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-3-choose-goods?quick_pull=1&title=BUYER-3%3A%20Choose%20goods) |

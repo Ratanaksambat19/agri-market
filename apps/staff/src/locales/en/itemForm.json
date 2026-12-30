@@ -17,7 +17,7 @@
   "saveAndAdd": "Save and add another",
   "saved": "{{name}} is saved",
   "savedNoPhoto": "{{name}} is saved, but without the new photo",
-  "needName": "Enter the name",
+  "needName": "Enter a name",
   "tooLong": "This name is too long",
   "needNumber": "Enter a number above 0",
   "leaveTitle": "Leave without saving?",

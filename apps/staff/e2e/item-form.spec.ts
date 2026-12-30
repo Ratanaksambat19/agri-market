@@ -65,13 +65,13 @@ test.describe("a new item", () => {
     await page.goto("/items/new");
     await expect(page.getByText("Created automatically")).toBeVisible();
     await save(page).click();
-    await expect(page.getByText("Enter the name")).toBeVisible();
+    await expect(page.getByText("Enter a name")).toBeVisible();
     await expect(page.getByText("Enter a number above 0")).toHaveCount(2);
     await expect(khmer(page)).toBeFocused();
 
     // A corrected field loses its error at once, and the next try moves to what is left.
     await khmer(page).fill("ការ៉ុត");
-    await expect(page.getByText("Enter the name")).toHaveCount(0);
+    await expect(page.getByText("Enter a name")).toHaveCount(0);
     await usual(page).fill("0");
     await save(page).click();
     await expect(price(page)).toBeFocused();

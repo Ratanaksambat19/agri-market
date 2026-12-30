@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SaleDetail } from "@agri/api";
 import { NO_SLIDE } from "@agri/ui";
@@ -20,6 +20,7 @@ import { notFound } from "./notFound";
 import { QueryScreen } from "./QueryScreen";
 import { Redirect } from "./Redirect";
 import { ScreenSkeleton } from "./ScreenSkeleton";
+import { useRouteParams } from "./useRouteParams";
 
 // Pages below /sales/[number]. They load the sale first, because its status decides the screen and the access.
 
@@ -145,7 +146,7 @@ export function SortingRoute() {
 type Children = { children: (sale: SaleDetail) => ReactNode };
 
 function LoadSale({ children }: Children) {
-  const { number } = useParams<{ number: string }>();
+  const { number } = useRouteParams<{ number: string }>();
   const sale = useSale(number);
   return (
     <RequireAccess action="sales.view" fallback={<NoAccessScreen />}>

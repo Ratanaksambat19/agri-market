@@ -144,8 +144,8 @@ export function PhotoPicker({ photoUrl, onPick, onBusy, disabled = false }: Prop
         )}
       </label>
       {failed && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <p className="text-sm font-medium text-danger">{t("error.title")}</p>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="min-w-0 flex-1 basis-40 text-sm font-medium text-danger">{t(failed === "unreadable" ? "common.photoUnreadable" : "common.photoNotSent")}</p>
           <div className="shrink-0">
             {failed === "unreadable" ? (
               <Button variant="secondary" disabled={disabled} onClick={() => input.current?.click()}>{t("common.choosePhoto")}</Button>

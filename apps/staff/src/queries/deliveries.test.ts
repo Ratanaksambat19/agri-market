@@ -281,7 +281,7 @@ describe("the list", () => {
     "GET /staff/deliveries?finished=false": { sales: [sale("SO-0032", "2026-12-29", at("pp", "ready_for_pickup"), at("ss", "skipped"))], nextCursor: 32 },
     "GET /staff/deliveries?finished=false&cursor=32": { sales: [sale("SO-0031", "2026-12-29", at("pp", "waiting_goods")), sale("SO-0030", "2026-12-28", at("ss", "ready_for_pickup"))], nextCursor: null },
     // SO-0030 finished just after the answer above. There is more, but the older ones do not matter any more.
-    "GET /staff/deliveries?finished=true": { sales: [sale("SO-0030", "2026-12-28", at("ss", "finished")), sale("SO-0029", "2026-12-27", at("ss", "finished"))], nextCursor: 29 },
+    "GET /staff/deliveries?finished=true": { sales: [sale("SO-0030", "2026-12-28", at("ss", "finished")), sale("SO-0029", "2026-12-27", at("pp", "finished"), at("ss", "finished"))], nextCursor: 29 },
   };
 
   it("has what is not finished first, the earliest day on top, and then the newest that is finished", async () => {
@@ -290,7 +290,7 @@ describe("the list", () => {
     const keep = (value: typeof latest) => void (latest = value);
     await open({ useBeside: () => keep(useDeliveries().data) });
     expect(latest?.map(({ saleNumber, point, status }) => `${saleNumber} ${point.id} ${status}`)).toEqual([
-      "SO-0031 pp waiting_goods", "SO-0032 pp ready_for_pickup", "SO-0030 ss finished", "SO-0029 ss finished",
+      "SO-0031 pp waiting_goods", "SO-0032 pp ready_for_pickup", "SO-0030 ss finished", "SO-0029 pp finished", "SO-0029 ss finished",
     ]);
     // And again while the screen is open.
     await pass(LIVE);

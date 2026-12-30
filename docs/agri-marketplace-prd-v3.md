@@ -322,7 +322,7 @@ Permission: `SALES.CREATE`. Screen: [Sale details][Create2]
 Permission: `SALES.PUBLISH`. Screen: [Check and open][Check]
 
 - Shows a preview of the Telegram post, the items with their prices, the total, both days and the closing time.
-- Warns that the sale cannot be deleted once a buyer has ordered.
+- Warns that the sale cannot be deleted after it opens.
 - "Open and post to Telegram" opens the sale to buyers.
 - Name, items, prices and quantities are locked once the sale is open **[P]**.
 - If the Telegram post fails, the sale still opens. The system tries again and shows the problem to the distributor **[P]**.
@@ -497,7 +497,7 @@ Screens: [Menu][BMenu], [Profile][BProfile], [Sold out][BSoldOut], [Closed sale]
 | R1 | Money is whole riel. Quantity is whole kg | **[D]** |
 | R2 | Kg ordered can never be more than kg offered | **[P]** |
 | R3 | No orders are accepted after the closing time, even if the screen still shows the sale | **[P]** |
-| R4 | A sale cannot be deleted once a buyer has ordered | **[C]** |
+| R4 | Only a draft can be deleted. A sale that has opened cannot, also without orders (decided 30 December) | **[C]** |
 | R5 | Only drop-off staff and distributors at that point can take payment there | **[C]** |
 | R6 | Buyer phone numbers are visible only to staff who can hand over goods at that buyer's point | **[P]** |
 | R7 | Every staff action is saved with the person's name, time, and old and new values | **[P]** |

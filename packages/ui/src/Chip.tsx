@@ -4,6 +4,7 @@ const tones = {
   info: "bg-info-bg text-info",
   ready: "bg-ready-bg text-ready",
   waiting: "bg-waiting-bg text-waiting",
+  danger: "bg-danger-bg text-danger",
   neutral: "bg-neutral-bg text-neutral",
 };
 export type Tone = keyof typeof tones;

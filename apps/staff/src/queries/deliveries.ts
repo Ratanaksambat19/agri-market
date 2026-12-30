@@ -13,11 +13,12 @@ const toRows = (pages: { sales: SaleDeliveries[] }[]): DeliveryRow[] =>
 
 /** The earliest pickup day first. Then the finished ones, newest first. */
 function inOrder(rows: DeliveryRow[]): DeliveryRow[] {
+  // The points of one sale stay in the order of the server.
   const byDay = (a: DeliveryRow, b: DeliveryRow) => a.pickupDate.localeCompare(b.pickupDate) || a.saleNumber.localeCompare(b.saleNumber);
   const isFinished = ({ status }: DeliveryRow) => status === "finished";
   // A point without orders has nothing to deliver.
   const some = rows.filter(({ status }) => status !== "skipped").sort(byDay);
-  return [...some.filter((row) => !isFinished(row)), ...some.filter(isFinished).reverse()];
+  return [...some.filter((row) => !isFinished(row)), ...some.filter(isFinished).sort((a, b) => byDay(b, a))];
 }
 
 /**

@@ -1,3 +1,10 @@
 {
-  "title": "ស្កេនកូដអ្នកទិញ"
+  "title": "ស្កេនកូដអ្នកទិញ",
+  "type": "Or type the order number",
+  "open": "Open order",
+  "again": "Scan again",
+  "checking": "Checking the code",
+  "noCamera": "The camera is not available. Type the order number.",
+  "notChecked": "The code was not checked. Check your connection, then scan again.",
+  "failed": "The code could not be checked. Scan again, or type the order number."
 }
