@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { daysBetween, formatShortDay, useNow } from "@agri/shared";
-import { BoxIcon, Message, Notice, PullToRefresh, QueryState, ScreenLayout } from "@agri/ui";
+import { BoxIcon, CodeIcon, Message, Notice, PullToRefresh, QueryState, ScreenLayout } from "@agri/ui";
 import { ActionButton, useAccess } from "@/access";
 import { ScanSheet } from "@/features/scan/ScanSheet";
 import { t } from "@/lib/i18n";
@@ -46,7 +46,7 @@ export function DeliveriesScreen() {
             return (
               <section key={id} className={section}>
                 <h2 className={isOnePoint ? "sr-only" : heading}>{t("deliveries.pointTitle", { point: name })}</h2>
-                <ActionButton action="pickup.scan" pointId={id} icon={<ScanIcon />} onClick={() => setScan({ open: true, pointId: id })}>
+                <ActionButton action="pickup.scan" pointId={id} icon={<CodeIcon />} onClick={() => setScan({ open: true, pointId: id })}>
                   {t("deliveries.scan")}
                 </ActionButton>
                 {mine?.map((row) => <PointCard key={row.saleNumber} delivery={row} />)}
@@ -89,12 +89,3 @@ const heading = "text-lg/normal font-bold break-words";
 /** Everything that is not finished, and what was finished today. */
 const isShown = ({ status, finishedAt }: DeliveryRow, now: number) =>
   status !== "finished" || (finishedAt !== null && daysBetween(finishedAt, now) === 0);
-
-/** A code, as on the canvas. */
-function ScanIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6M14 20h2" />
-    </svg>
-  );
-}

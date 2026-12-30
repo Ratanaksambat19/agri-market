@@ -161,7 +161,7 @@ function OrdersLeft({ orders, pointId, status }: { orders: OrderLeft[]; pointId:
                   {t("finish.leftDetail", { packs: t("finish.packs", { count: packs }), amount: formatRiel(amount) })}
                 </p>
               </div>
-              <Chip tone="waiting">{t("finish.notYet")}</Chip>
+              <Chip tone="danger">{t("finish.notYet")}</Chip>
             </div>
             {phone && (
               <ActionLink

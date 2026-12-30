@@ -73,7 +73,7 @@ export function ArriveScreen({ delivery }: { delivery: DeliveryDetail }) {
               pointId={point.id}
               status={status}
               icon={<CheckIcon />}
-              disabled={packs === null}
+              disabled={!packs}
               loading={busy}
               onClick={() => setAsking(true)}
             >
@@ -120,7 +120,7 @@ export function ArriveScreen({ delivery }: { delivery: DeliveryDetail }) {
         </div>
       </PullToRefresh>
       <ConfirmSheet
-        open={asking && packs !== null}
+        open={asking && Boolean(packs)}
         title={t("arrive.askTitle")}
         onClose={() => setAsking(false)}
         confirm={
@@ -158,5 +158,6 @@ function Difference({ packs, expected }: { packs: number | null; expected: numbe
     return () => clearTimeout(timer);
   }, [packs]);
   if (packs === null || packs !== settled || packs === expected) return null;
+  if (packs === 0) return <Notice tone="warning">{t("arrive.nothing")}</Notice>;
   return <Notice tone="warning" title={differenceText(packs, expected)}>{t("arrive.differenceText")}</Notice>;
 }

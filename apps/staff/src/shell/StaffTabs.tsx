@@ -1,6 +1,6 @@
 "use client";
 
-import { BasketIcon, BoxIcon, ListIcon, TabBar, UserIcon } from "@agri/ui";
+import { BoxIcon, ListIcon, TabBar, TruckIcon, UserIcon } from "@agri/ui";
 import { useAccess } from "@/access";
 import { t } from "@/lib/i18n";
 
@@ -9,10 +9,10 @@ type Tab = "sales" | "items" | "delivery" | "account";
 /** The tabs this person can use (SRS 4.5). The first one is their home screen. */
 export function useTabs() {
   const { can } = useAccess();
-  const tabs: { id: Tab; href: string; label: string; Icon: typeof BasketIcon; shown: boolean }[] = [
-    { id: "sales", href: "/sales", label: t("tabs.sales"), Icon: BasketIcon, shown: can("sales.view") },
-    { id: "items", href: "/items", label: t("tabs.items"), Icon: ListIcon, shown: can("items.view") },
-    { id: "delivery", href: "/deliveries", label: t("tabs.delivery"), Icon: BoxIcon, shown: can("delivery.view") },
+  const tabs: { id: Tab; href: string; label: string; Icon: typeof ListIcon; shown: boolean }[] = [
+    { id: "sales", href: "/sales", label: t("tabs.sales"), Icon: ListIcon, shown: can("sales.view") },
+    { id: "items", href: "/items", label: t("tabs.items"), Icon: BoxIcon, shown: can("items.view") },
+    { id: "delivery", href: "/deliveries", label: t("tabs.delivery"), Icon: TruckIcon, shown: can("delivery.view") },
     { id: "account", href: "/account", label: t("tabs.account"), Icon: UserIcon, shown: true },
   ];
   return tabs.filter(({ shown }) => shown);

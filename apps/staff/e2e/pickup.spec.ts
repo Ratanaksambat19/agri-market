@@ -81,9 +81,7 @@ test("is up to date after a handover, without pulling", async ({ page }) => {
   await expect(rows(page).nth(16)).toContainText("0143 Thida");
 });
 
-// Needs a fix in shell/DeliveryRoute.tsx. While the list is hidden, useParams there gives the address of the handover
-// page, which has no sale number. So the list is thrown away about half a second after it was left.
-test.fixme("is at the same place, with the same search, after a handover", async ({ page }) => {
+test("is at the same place, with the same search, after a handover", async ({ page }) => {
   await open(page);
   await search(page).fill("a");
   const count = await rows(page).count();

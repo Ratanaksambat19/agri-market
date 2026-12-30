@@ -66,6 +66,15 @@ test("starts empty, and asks before it sends anything", async ({ page }) => {
   expect((await saved(page)).status).toBe("waiting_goods");
 });
 
+test("0 packs is not Arrived, because buyers would be told that their goods are here", async ({ page }) => {
+  await page.goto(PAGE);
+  await box(page).fill("0");
+  await expect(main(page).getByRole("alert")).toContainText("do not press Arrived");
+  await expect(arrived(page)).toBeDisabled();
+  await box(page).fill("1");
+  await expect(arrived(page)).toBeEnabled();
+});
+
 test("says how many packs are short or extra, and staff can go on", async ({ page, baseURL }) => {
   await page.goto(PAGE);
   const warning = main(page).getByRole("alert");

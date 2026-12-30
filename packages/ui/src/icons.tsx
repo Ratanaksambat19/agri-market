@@ -40,4 +40,9 @@ export const PictureIcon = icon(
 );
 export const PlusIcon = icon(<path d="M12 6v12M6 12h12" />, 2.5);
 export const DownloadIcon = icon(<path d="M12 4v11M7 11l5 5 5-5M5 20h14" />);
+export const TruckIcon = icon(
+  <path d="M2 6h12v10H2zM14 10h4l4 3v3h-8M7 19a2 2 0 100-4 2 2 0 000 4M18 19a2 2 0 100-4 2 2 0 000 4" />,
+);
+/** A code to scan. */
+export const CodeIcon = icon(<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6M14 20h2" />);
 export const MinusIcon = icon(<path d="M6 12h12" />, 2.5);

@@ -79,7 +79,7 @@ function FindOrder({ pointId, onClose }: Omit<Props, "open">) {
       )}
       <form onSubmit={submit} className="flex items-end gap-2.5">
         <div className="min-w-0 flex-1">
-          <NumberField ref={field} label={t("scan.type")} value={typed} onChange={setTyped} />
+          <NumberField plain ref={field} label={t("scan.type")} value={typed} onChange={setTyped} />
         </div>
         <div className="shrink-0">
           <ActionButton action="pickup.scan" pointId={pointId} type="submit" disabled={typed === null}>{t("scan.open")}</ActionButton>

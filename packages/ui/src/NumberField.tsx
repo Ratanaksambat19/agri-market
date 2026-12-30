@@ -46,11 +46,13 @@ interface Props {
   max?: number;
   /** A small box for lists. The label is only for screen readers. */
   compact?: boolean;
+  /** Without commas, for a number that is a name, such as of an order. */
+  plain?: boolean;
   /** The field, such as to move there with ref.current?.focus(). */
   ref?: Ref<HTMLElement>;
 }
 
-export function NumberField({ label, value, onChange, error, suffix, max = Number.MAX_SAFE_INTEGER, compact = false, ref }: Props) {
+export function NumberField({ label, value, onChange, error, suffix, max = Number.MAX_SAFE_INTEGER, compact = false, plain = false, ref }: Props) {
   const id = useId();
   const inner = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inner.current!);
@@ -81,7 +83,7 @@ export function NumberField({ label, value, onChange, error, suffix, max = Numbe
     onChange(atMost(max, next));
   }
 
-  let shown = value === null ? "" : value.toLocaleString("en-US");
+  let shown = value === null ? "" : plain ? String(value) : value.toLocaleString("en-US");
   // The screen can also set another value while someone types. Then that one shows.
   if (focused) shown = atMost(max, parseNumber(typed)) === value ? typed : String(value ?? "");
 

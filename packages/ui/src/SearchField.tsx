@@ -20,6 +20,7 @@ const clean = (text: string) =>
     .replace(INVISIBLE, "")
     .normalize("NFC")
     .toLowerCase()
+    .replace(/[\u17e0-\u17e9]/g, (digit) => String(digit.charCodeAt(0) - 0x17e0))
     .replace(MARKS, inOrder)
     // One vowel typed as its two halves: េ and ា for ោ, េ and ី for ើ.
     .replace(/\u17b6\u17c1/g, "\u17c4")

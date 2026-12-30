@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import type { DeliveryDetail, PaymentMethod, PickupRow } from "@agri/api";
 import { formatRiel } from "@agri/shared";
 import {
-  AlertIcon, Button, Card, ListIcon, matches, Message, PullToRefresh, QueryState, ScreenLayout, SearchField, SearchIcon, StatusChip,
+  AlertIcon, Button, Card, Chip, CodeIcon, ListIcon, matches, Message, PullToRefresh, QueryState, ScreenLayout, SearchField, SearchIcon, StatusChip,
 } from "@agri/ui";
 import { ActionButton, ActionLink } from "@/access";
 import { ScanSheet } from "@/features/scan/ScanSheet";
@@ -59,7 +59,7 @@ export function PickupScreen({ delivery }: { delivery: DeliveryDetail }) {
               <SearchField label={t("pickup.search")} value={search} onChange={setSearch} />
             </div>
             <div className="shrink-0">
-              <ActionButton action="pickup.scan" pointId={point.id} icon={<ScanIcon />} onClick={() => setScanning(true)}>
+              <ActionButton action="pickup.scan" pointId={point.id} icon={<CodeIcon />} onClick={() => setScanning(true)}>
                 {t("pickup.scan")}
               </ActionButton>
             </div>
@@ -125,6 +125,9 @@ function Order({ row, delivery: { point, status } }: { row: PickupRow; delivery:
             {t("pickup.handOver")}
           </ActionLink>
         </div>
+      ) : isCollected(row) ? (
+        // Green here: for the staff a paid order is a good one. Buyers see it in grey, because it is over.
+        <Chip tone="ready">{t("status.order.paid")}</Chip>
       ) : (
         <StatusChip kind="order" status={row.status} />
       )}
@@ -159,11 +162,3 @@ function detail({ packs, amount, method }: PickupRow): string {
 }
 
 const methodName = (method: PaymentMethod) => (method === "CASH" ? t("pickup.cash") : t("pickup.khqr"));
-
-function ScanIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6M14 20h2" />
-    </svg>
-  );
-}

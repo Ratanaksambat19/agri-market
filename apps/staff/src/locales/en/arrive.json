@@ -31,5 +31,6 @@
   "savedBefore_other": "{{count}} packs were saved before. Your new count was not saved.",
   "notSaved": "Not saved yet",
   "notSavedText": "We got no answer. Check your connection and try again. No buyer gets the message twice.",
-  "failed": "The goods could not be marked Arrived. Check your count and try again."
+  "failed": "The goods could not be marked Arrived. Check your count and try again.",
+  "nothing": "If no packs have come, do not press Arrived. The buyers would get a message that their goods are here."
 }

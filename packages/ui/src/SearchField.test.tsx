@@ -16,6 +16,7 @@ describe("matches", () => {
     ["invisible spaces in the search", "ត្រកួន", "\ufeffត្រ\u200bកួន\u200b"],
     ["only an invisible space in the search", "ត្រកួន", "\u200b"],
     ["Latin accents in two forms", "Cr\u00e8me", "cre\u0300me"],
+    ["Khmer digits", "0147 Dara", "១៤៧"],
     ["ោ typed in two halves", "ប៉េងប៉ោះ", "ប៉េងប៉\u17c1\u17b6ះ"],
     ["ើ typed in two halves", "ដំណើប", "ដំណ\u17c1\u17b8ប"],
     ["marks in another order", "ត្បូងឃ្មុំ", "ត្បូងឃ្ម\u17c6\u17bb"],

@@ -78,6 +78,67 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 | `saleOpen` | `orderedBar` | Kg ordered | |
 | `saleOpen` | `closing` | Closing now | |
 | `saleOpen` | `noOrders` | No orders yet | |
+| `arrive` | `messaged_one` | Arrived. {{count}} buyer was messaged | |
+| `arrive` | `messaged_other` | Arrived. {{count}} buyers were messaged | |
+| `arrive` | `alreadyBy` | Already marked Arrived by {{name}} | |
+| `arrive` | `savedBefore_one` | {{count}} pack was saved before. Your new count was not saved. | |
+| `arrive` | `savedBefore_other` | {{count}} packs were saved before. Your new count was not saved. | |
+| `arrive` | `notSaved` | Not saved yet | |
+| `arrive` | `notSavedText` | We got no answer. Check your connection and try again. No buyer gets the message twice. | |
+| `arrive` | `failed` | The goods could not be marked Arrived. Check your count and try again. | |
+| `arrive` | `nothing` | If no packs have come, do not press Arrived. The buyers would get a message that their goods are here. | |
+| `deliveries` | `otherPoints` | Other drop-off points | |
+| `deliveries` | `details` | {{number}}, pickup {{day}} | |
+| `deliveries` | `collectedBar` | Orders collected | |
+| `finish` | `loadTitle` | The numbers did not load | |
+| `finish` | `loadText` | Check your connection and try again. | |
+| `finish` | `askTitle` | Finish pickup? | |
+| `finish` | `askLeft_one` | {{count}} order is left. It will be saved as “Not collected”. | |
+| `finish` | `askLeft_other` | {{count}} orders are left. They will be saved as “Not collected”. | |
+| `finish` | `askNoneLeft` | All orders are collected. | |
+| `finish` | `askText` | This cannot be undone. | |
+| `finish` | `confirm` | Yes, finish pickup | |
+| `finish` | `cancel` | Not yet | |
+| `finish` | `done` | Pickup finished | |
+| `finish` | `alreadyDone` | This pickup is already finished | |
+| `finish` | `toDeliveries` | Go to deliveries | |
+| `handover` | `later` | Not here yet. Paid for later. | |
+| `handover` | `saving` | Saving. Do not hand over yet | |
+| `handover` | `leftEarly` | {{order}} is still being saved. Hand over the goods only when the list says that it is paid. | |
+| `handover` | `paidCash` | {{order}} paid, {{amount}}, cash | |
+| `handover` | `paidKhqr` | {{order}} paid, {{amount}}, KHQR | |
+| `handover` | `savedAsCash` | {{order}} was already saved as cash, {{amount}} | |
+| `handover` | `savedAsKhqr` | {{order}} was already saved as KHQR, {{amount}} | |
+| `handover` | `amountChanged` | The amount has changed | |
+| `handover` | `amountChangedText` | Tell the buyer the new amount, then choose how they paid. | |
+| `handover` | `alreadyTakenCash` | {{amount}} was already taken in cash | |
+| `handover` | `alreadyTakenKhqr` | {{amount}} was already taken with KHQR | |
+| `handover` | `alreadyTakenText` | The new amount is only for the new goods. The buyer pays it on top. | |
+| `handover` | `oldAmount` | The new amount could not be loaded. Do not take money yet. | |
+| `handover` | `notSaved` | Not saved yet. Do not hand over the goods. | |
+| `handover` | `notYet` | Not saved yet | |
+| `handover` | `noAnswer` | Try again, or look in the pickup list. If it was saved, the order is paid there. | |
+| `handover` | `notLoaded` | This order did not load | |
+| `handover` | `notLoadedText` | Do not hand over the goods yet. Check your connection and try again. | |
+| `handover` | `alreadyPaid` | Already paid and collected | |
+| `handover` | `takenBy` | Payment taken by {{name}} | |
+| `handover` | `moreToCome` | The rest of this order has not arrived yet. The buyer pays for it later. | |
+| `handover` | `otherPoint` | This order is for another drop-off point | |
+| `handover` | `toList` | Go to the pickup list | |
+| `handover` | `toDeliveries` | Go to deliveries | |
+| `pickup` | `messageFailed` | Message not delivered | |
+| `pickup` | `call` | Call | |
+| `pickup` | `noMatch` | No orders match your search | |
+| `progress` | `subtitle` | {{number}}, pickup {{day}} | |
+| `progress` | `finished` | Pickup finished | |
+| `progress` | `finishedBy` | Finished by | |
+| `scan` | `type` | Or type the order number | |
+| `scan` | `open` | Open order | |
+| `scan` | `again` | Scan again | |
+| `scan` | `checking` | Checking the code | |
+| `scan` | `noCamera` | The camera is not available. Type the order number. | |
+| `scan` | `notChecked` | The code was not checked. Check your connection, then scan again. | |
+| `scan` | `failed` | The code could not be checked. Scan again, or type the order number. | |
 | `packages/shared/locales/km/common.json` | `photoNotSent` | The photo was not sent. Check your connection. | |
 | `packages/shared/locales/km/common.json` | `photoUnreadable` | This file is not a photo that can be used. Choose another one. | |
 
@@ -109,3 +170,4 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 | `sales` | `emptyText` | Press “Create a sale” to start. | ចុច «បង្កើតការលក់» ដើម្បីចាប់ផ្ដើម។ |
 | `sales` | `emptyCompleted` | No completed sales yet | មិនទាន់មានការលក់ដែលបានបញ្ចប់ទេ |
 | `sorting` | `emptyText` | Nobody ordered in this sale. | គ្មានអ្នកបញ្ជាទិញក្នុងការលក់នេះទេ។ |
+| `finish` | `callName` | Call the buyer, {{order}} {{name}} | ទូរស័ព្ទទៅអ្នកទិញ {{order}} {{name}} |
