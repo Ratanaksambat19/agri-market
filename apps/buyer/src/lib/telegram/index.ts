@@ -1,6 +1,7 @@
 // The only file that touches window.Telegram.
 // Every call checks the version first and carries on quietly when a method is missing.
 import { setHaptics } from "@agri/shared";
+import { setBackButton } from "@agri/ui";
 
 interface WebApp {
   platform: string;
@@ -85,6 +86,8 @@ export function startTelegram(): void {
   run("7.10", (app) => app.setBottomBarColor?.("#ffffff"));
   // Shared components vibrate the phone through haptic().
   setHaptics((kind) => (kind === "success" ? hapticSuccess() : hapticTap()));
+  // An open sheet closes with Telegram's back button, before the screen below goes back.
+  setBackButton(showBackButton);
 }
 
 /** What the server needs to know who the buyer is, exactly as Telegram gives it. Null outside Telegram. */
@@ -106,17 +109,28 @@ export function requestWriteAccess(): Promise<boolean> {
   });
 }
 
-/** Shows Telegram's back button. Returns a function that hides it again. */
+/** Everything that uses Telegram's back button now: a screen, and the sheets on top of it. Only the last one hears it. */
+const backs: { onBack: () => void }[] = [];
+const pressBack = () => backs.at(-1)?.onBack();
+
+/** Shows Telegram's back button. Returns a function that gives it back to who had it before, or hides it. */
 export function showBackButton(onBack: () => void): () => void {
-  run("6.1", (app) => {
-    app.BackButton?.onClick(onBack);
-    app.BackButton?.show();
-  });
-  return () =>
+  const back = { onBack };
+  backs.push(back);
+  if (backs.length === 1) {
     run("6.1", (app) => {
-      app.BackButton?.offClick(onBack);
+      app.BackButton?.onClick(pressBack);
+      app.BackButton?.show();
+    });
+  }
+  return () => {
+    backs.splice(backs.indexOf(back), 1);
+    if (backs.length > 0) return;
+    run("6.1", (app) => {
+      app.BackButton?.offClick(pressBack);
       app.BackButton?.hide();
     });
+  };
 }
 
 /** True when our menu can open from "Settings" in Telegram's own menu. */
