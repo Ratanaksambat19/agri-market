@@ -1,4 +1,4 @@
-# Khmer for the staff app
+# Khmer for both apps
 
 The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` as it is.
 
@@ -171,3 +171,12 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 | `sales` | `emptyCompleted` | No completed sales yet | មិនទាន់មានការលក់ដែលបានបញ្ចប់ទេ |
 | `sorting` | `emptyText` | Nobody ordered in this sale. | គ្មានអ្នកបញ្ជាទិញក្នុងការលក់នេះទេ។ |
 | `finish` | `callName` | Call the buyer, {{order}} {{name}} | ទូរស័ព្ទទៅអ្នកទិញ {{order}} {{name}} |
+
+## Buyer app, still in English
+
+The texts are in `apps/buyer/src/locales/km/<file>.json`.
+
+| File | Key | English | Khmer |
+|---|---|---|---|
+| `session` | `messagesNotSaved` | Messages are not on yet. Turn them on in your profile. | |
+| `session` | `failed` | We could not sign you in | |
