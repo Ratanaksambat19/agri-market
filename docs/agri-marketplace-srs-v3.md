@@ -880,6 +880,8 @@ POST /staff/sales
 | `ORDERS` | Orders by buyer, with point, items and amount |
 | `SORTING_LIST` | Packs by buyer, for one `pointId` |
 
+Both formats are always in Khmer: titles, items, provinces, drop-off points and dates. The staff app sends `Accept-Language: km` with this request, also when its screens are in English.
+
 Returns a download link that works for 10 minutes. Every export is audited.
 
 **A18 Arrived**

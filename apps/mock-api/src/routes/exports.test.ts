@@ -13,6 +13,8 @@ afterEach(() => vi.useRealTimers());
 
 const { staff } = as("distributor");
 const { staff: khmer } = as("distributor", "km");
+/** A caller who asks for English all the same. */
+const { staff: english } = as("distributor", "en");
 
 const SORTING = { type: "SORTING_LIST", pointId: "sen_sok" } as const;
 
@@ -55,17 +57,13 @@ async function excel(input: { type: "PROVINCE_TOTAL" | "ORDERS" } | typeof SORTI
   );
 }
 
-/** The text of each page, one line for each line. Also checks that the list of places is right. */
-async function pdf(input: { type: "PROVINCE_TOTAL" | "ORDERS" } | typeof SORTING, sale?: string, api = staff) {
-  const file = (await download({ ...input, format: "PDF" }, sale, api)).body.toString("latin1");
-  const table = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(file)![1]);
-  expect(file.slice(table, table + 5)).toBe("xref\n");
-  const places = [...file.slice(table).matchAll(/^(\d{10}) 00000 n $/gm)].map(([, place]) => Number(place));
-  places.forEach((place, index) => expect(file.slice(place).startsWith(`${index + 1} 0 obj\n`)).toBe(true));
-  return [...file.matchAll(/<< \/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/g)].map(([, length, content]) => {
-    expect(content.length).toBe(Number(length));
-    return [...content.matchAll(/\((.*)\) Tj/g)].map(([, text]) => text.replace(/\\(.)/g, "$1"));
-  });
+/** How many pages it has. The letters are in it as drawings, so the words are checked in the Excel file, which has the same table. */
+async function pdf(input: { type: "PROVINCE_TOTAL" | "ORDERS" } | typeof SORTING, sale?: string) {
+  const file = (await download({ ...input, format: "PDF" }, sale)).body.toString("latin1");
+  expect(file).toMatch(/^%PDF-1\.\d\n[\s\S]*%%EOF\n$/);
+  // Without the font inside, a phone without Khmer letters would show boxes.
+  expect(file).toMatch(/\/FontName \/[A-Z]{6}\+NotoSansKhmer/);
+  return file.match(/\/Type \/Page\n/g)!.length;
 }
 
 describe("the link", () => {
@@ -107,22 +105,22 @@ describe("the link", () => {
 describe("the Excel file", () => {
   it("has the total of each item for the province, and no buyers", async () => {
     const rows = await excel({ type: "PROVINCE_TOTAL" });
-    const { items: totals } = await staff.getOrderTotals("SO-0031");
-    expect(rows.slice(-7)).toEqual([["Item", "Kg"], ...totals.map(({ name, orderedKg }) => [name, orderedKg]), ["Total", 212]]);
+    const { items: totals } = await khmer.getOrderTotals("SO-0031");
+    expect(rows.slice(-7)).toEqual([["ទំនិញ", "គីឡូ"], ...totals.map(({ name, orderedKg }) => [name, orderedKg]), ["សរុប", 212]]);
     expect(JSON.stringify(rows)).not.toContain("Dara");
   });
 
   it("has every order", async () => {
     const rows = await excel({ type: "ORDERS" });
-    const header = rows.findIndex(([first]) => first === "Order");
+    const header = rows.findIndex(([first]) => first === "លេខ");
     const orders = rows.slice(header + 1, -1);
     expect(orders).toHaveLength(52);
     expect(orders[0][0]).toBe("0092");
     expect(orders.find(([number]) => number === "0147")).toEqual([
-      "0147", "Dara", "Sen Sok", "11:40", "Morning glory 2, Long beans 1, Cucumber 2", 5, 15_500,
+      "0147", "Dara", "សែនសុខ", "11:40", "ត្រកួន 2, សណ្ដែកកួរ 1, ត្រសក់ 2", 5, 15_500,
     ]);
     // Empty cells are left out here.
-    expect(rows.at(-1)).toEqual(["Total", "52", 212, 652_500]);
+    expect(rows.at(-1)).toEqual(["សរុប", "52", 212, 652_500]);
     expect(JSON.stringify(rows)).not.toContain("+855");
   });
 
@@ -130,13 +128,18 @@ describe("the Excel file", () => {
     const rows = await excel(SORTING);
     const { points: [{ buyers: list }] } = await staff.getSortingList("SO-0031", { pointId: "sen_sok" });
     expect(rows.slice(-30, -1).map(([number, , , packs]) => [number, packs])).toEqual(list.map(({ orderNumber, packs }) => [orderNumber, packs]));
-    expect(rows.at(-1)).toEqual(["Total", "29", 121]);
-    expect(rows).toContainEqual(["Drop-off point: Sen Sok"]);
+    expect(rows.at(-1)).toEqual(["សរុប", "29", 121]);
+    expect(rows).toContainEqual(["ចំណុចទទួលទំនិញ: សែនសុខ"]);
   });
 
-  it("is in the caller's language", async () => {
-    const rows = await excel({ type: "PROVINCE_TOTAL" }, "SO-0031", khmer);
-    expect(rows.at(-6)![0]).toBe("ត្រកួន");
+  it("is in Khmer, also for someone who uses the app in English", async () => {
+    const rows = await excel({ type: "PROVINCE_TOTAL" }, "SO-0031", english);
+    expect(rows).toEqual(await excel({ type: "PROVINCE_TOTAL" }, "SO-0031", khmer));
+    expect(rows.slice(0, 5)).toEqual([
+      ["បរិមាណសរុបសម្រាប់ខេត្ត"], ["ការលក់: SO-0031, បន្លែចម្រុះ"], ["ខេត្ត: កំពង់ធំ"], ["ថ្ងៃលក់: 28 ធ្នូ 2026"], ["ថ្ងៃមកយក: 29 ធ្នូ 2026"],
+    ]);
+    // Nothing but the number of the sale is in Latin letters.
+    expect(JSON.stringify(rows).replaceAll("SO-0031", "")).not.toMatch(/[A-Za-z]/);
   });
 
   it("can hold any letter in a name", async () => {
@@ -151,43 +154,15 @@ describe("the Excel file", () => {
   });
 });
 
-describe("the PDF file", () => {
-  it("has the same numbers, in English also for a Khmer caller", async () => {
-    const [page, ...more] = await pdf({ type: "PROVINCE_TOTAL" }, "SO-0031", khmer);
-    expect(more).toEqual([]);
-    expect(page[0]).toBe("Total for the province");
-    expect(page.find((line) => line.startsWith("Morning glory"))).toMatch(/ \d+$/);
-    expect(page.find((line) => line.startsWith("Total  "))).toMatch(/ 212$/);
-  });
-
-  it("goes on to more pages, with the titles again", async () => {
-    const pages = await pdf({ type: "ORDERS" });
-    expect(pages.length).toBeGreaterThan(1);
-    for (const page of pages) expect(page.filter((line) => line.startsWith("Order "))).toHaveLength(1);
-    expect(pages.map((page) => page.at(-1))).toEqual(pages.map((_, index) => `Page ${index + 1} of ${pages.length}`));
-    const lines = pages.flat();
-    expect(lines.filter((line) => /^\d{4} /.test(line))).toHaveLength(52);
-    // A name and its number stay on one line.
-    expect(lines.find((line) => line.startsWith("0123"))).toContain("Morning glory\u00a04,");
-    expect(lines.at(-2)).toMatch(/^Total +52 +212 +652,500$/);
-  });
-
-  it("shows the code of an item that has only a Khmer name", async () => {
-    const { state } = getSession("khmer");
-    const sale = state.sales.find(({ number }) => number === "SO-0031")!;
-    sale.items[0].name = { km: "ត្រកួន", en: "ត្រកួន" };
-    const headers = { Authorization: "Bearer distributor", "Content-Type": "application/json" };
-    const body = JSON.stringify({ type: "PROVINCE_TOTAL", format: "PDF" });
-    const link = await (await request("/api/v1/staff/sales/SO-0031/exports", { method: "POST", headers, body }, "khmer")).json();
-    const file = await (await request(link.url)).text();
-    expect(file).toContain("(VEG-001 ");
-  });
+it("the PDF file has a Khmer font in it, and as many pages as it needs", async () => {
+  expect(await pdf({ type: "PROVINCE_TOTAL" })).toBe(1);
+  expect(await pdf({ type: "ORDERS" })).toBe(2);
+  expect(await pdf(SORTING)).toBe(2);
 });
 
 it("a file of an open sale says that the numbers are not final", async () => {
-  const note = "The sale is still open, so these numbers are not final.";
-  expect((await pdf({ type: "ORDERS" })).flat()).not.toContain(note);
+  const note = ["ការលក់នៅបើក ដូច្នេះចំនួនទាំងនេះមិនទាន់ចុងក្រោយទេ។"];
+  expect(await excel({ type: "PROVINCE_TOTAL" })).not.toContainEqual(note);
   await load("day1");
-  expect((await pdf({ type: "ORDERS" })).flat()).toContain(note);
-  expect(await excel({ type: "PROVINCE_TOTAL" })).toContainEqual([note]);
+  expect(await excel({ type: "PROVINCE_TOTAL" })).toContainEqual(note);
 });

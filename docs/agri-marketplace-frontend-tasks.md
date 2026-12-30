@@ -73,7 +73,7 @@ Wave 0 is built. Read the part for your kind of task before you start.
 
 - Change the state in `state.ts` through your own file in `routes/`. The answers in `views/` follow it.
 - `/__mock/next` takes a `path` and a `method`, so a background refresh does not use up your planned failure.
-- MOCK-6: Excel and PDF need no package.
+- MOCK-6: Excel needs no package. The PDF uses `pdfkit`, for its Khmer letters.
 
 **Screens**
 
@@ -2236,6 +2236,7 @@ These depend on people outside the frontend team. Nothing in waves 0 to 3 waits 
 | What | Where | Rule |
 |---|---|---|
 | **`pricePerKg`, optional** | `SaleItemInputDto`, so in `POST /staff/sales` and `PATCH /staff/sales/{number}` | Whole riel, at least 1. It counts for this sale only. Without it the draft follows the price of the item, as now. With it, a new price of the item does not change the draft, and opening the sale keeps it |
+| **Excel and PDF in Khmer** | `POST /staff/sales/{number}/exports`, all three types | Always, also when the app is in English. The app sends `Accept-Language: km` with it. A PDF needs a Khmer font inside, and letters that are put together the right way (SRS 10.4). The mock's files show how it should look |
 | **`photoUrl`** of each item | `items` of a delivery, and `lines` of a handover (`GET /staff/deliveries/{number}/{pointId}`, `GET /staff/points/{pointId}/orders/{orderNumber}/handover`) | Like in a sale. Until then these rows show the grey picture |
 | The payment that was already saved | `details` of `NOT_READY`, as in `ALREADY_PAID` | Only for an order that was partly paid. Without it, after a lost answer and a reload the screen says "not arrived yet" and not what was paid. No money is taken twice |
 
@@ -2354,8 +2355,9 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 | ☑ | STAFF-21 | Account | S | UI-1, UI-6, UI-9 | `staff-21-account` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...staff-21-account?quick_pull=1&title=STAFF-21%3A%20Account) |
 | ☑ | Wave 2 | Shared parts of the sale screens, the phone's back button, and `khmer-to-do.md`. It has the 13 branches above in it. **Merge it last** | S | STAFF-2 to 13, 21 | `wave-2-preview` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-2-preview?quick_pull=1&title=Wave%202%3A%20Shared%20parts%20of%20the%20sale%20screens) |
 | ☑ | Wave 2 | STAFF-14 to 20 together, with their shared parts, clearer wording and a test of a whole pickup day. **Merge it after `wave-2-preview`** | M | STAFF-14 to 20 | `wave-2-pickup` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-2-pickup?quick_pull=1&title=Wave%202%3A%20Pickup) |
-| ☐ | BUYER-1 | Sign in and opening from a post | M | UI-1, UI-9, DATA-6 | `buyer-1-sign-in` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-1-sign-in?quick_pull=1&title=BUYER-1%3A%20Sign%20in%20and%20opening%20from%20a%20post) |
-| ☐ | BUYER-2 | Open sales | M | UI-1, UI-10, DATA-7, DATA-9 | `buyer-2-open-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-2-open-sales?quick_pull=1&title=BUYER-2%3A%20Open%20sales) |
+| ☑ | BUYER-1 | Sign in and opening from a post | M | UI-1, UI-9, DATA-6 | `buyer-1-sign-in` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-1-sign-in?quick_pull=1&title=BUYER-1%3A%20Sign%20in%20and%20opening%20from%20a%20post) |
+| ☑ | BUYER-2 | Open sales | M | UI-1, UI-10, DATA-7, DATA-9 | `buyer-2-open-sales` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-2-open-sales?quick_pull=1&title=BUYER-2%3A%20Open%20sales) |
+| ☑ | Buyer app | BUYER-1 and 2 together. **Merge it after `wave-2-pickup`** | S | BUYER-1, 2 | `wave-2-buyer` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-2-buyer?quick_pull=1&title=Buyer%3A%20Sign%20in%20and%20open%20sales) |
 | ☐ | BUYER-3 | Choose goods | M | UI-1, UI-7, DATA-7, DATA-9 | `buyer-3-choose-goods` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-3-choose-goods?quick_pull=1&title=BUYER-3%3A%20Choose%20goods) |
 | ☐ | BUYER-4 | Basket: goods from many sales | M | UI-3, UI-6, DATA-7, DATA-9 | `buyer-4-basket-goods` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-4-basket-goods?quick_pull=1&title=BUYER-4%3A%20Basket%3A%20goods%20from%20many%20sales) |
 | ☐ | BUYER-5 | Basket: pickup point, phone and order | L | UI-1, UI-2, UI-9, DATA-6, DATA-8, DATA-9 | `buyer-5-checkout` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...buyer-5-checkout?quick_pull=1&title=BUYER-5%3A%20Basket%3A%20pickup%20point%2C%20phone%20and%20order) |

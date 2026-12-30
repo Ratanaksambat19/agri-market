@@ -6,7 +6,7 @@ import { formatKg } from "@agri/shared";
 import { t } from "@/lib/i18n";
 import { useBasket } from "./store";
 
-/** A round button that opens the basket. It shows the number of products from all sales. BUYER-2 finishes it. */
+/** A round button that opens the basket. It shows the number of products from all sales, and goes away when there are none. */
 export function FloatingBasket() {
   const goods = Object.values(useBasket()).flatMap((items) => Object.values(items));
   if (goods.length === 0) return null;

@@ -118,7 +118,7 @@ export function staffApi({ json, nothing }: Client) {
       }),
     /** A15. The link works for 10 minutes. */
     createExport: (number: string, body: ExportInput, options?: RequestOptions) =>
-      json<ExportLink>("POST", "/staff/sales/:number/exports", { params: { number }, body, ...options }),
+      json<ExportLink>("POST", "/staff/sales/:number/exports", { params: { number }, body, locale: "km", ...options }),
 
     // ---------- Deliveries ----------
     /** A16. Newest sale first. Only the points this person may see. */

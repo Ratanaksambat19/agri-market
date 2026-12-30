@@ -6,5 +6,7 @@
   "messages": "Our bot messages you when your order is ready.",
   "button": "Continue with Telegram",
   "noMessages": "Ready messages will not arrive. Check My orders instead.",
+  "messagesNotSaved": "Messages are not on yet. Turn them on in your profile.",
+  "failed": "We could not sign you in",
   "openAgain": "Please open the app again from Telegram."
 }
