@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chooseFiveKg, expect, fillSampleBasket, openSale, test } from "./fixtures";
+import { button, choose, chooseFiveKg, expect, openSale, test } from "./fixtures";
 
 // BUYER-2
 
@@ -30,7 +30,12 @@ test("the basket button shows the number of products from all sales", async ({ p
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByRole("link", { name: "Open basket, 5 kg" })).toHaveText("3");
 
-  await fillSampleBasket(page);
+  // The second sale of the sample basket. The first one is already in.
+  await page.getByRole("link", { name: /Cucumber and pumpkin/ }).click();
+  await choose(page, "Cucumber", 1);
+  await choose(page, "Pumpkin", 2);
+  await button(page, "Add to basket, 3 kg, 6,800 ៛").click();
+  await expect(page).toHaveURL(/\/basket$/);
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByRole("link", { name: "Open basket, 8 kg" })).toHaveText("5");
   await page.getByRole("link", { name: "Open basket, 8 kg" }).click();
