@@ -149,6 +149,26 @@ test("BUYER-5: two quick taps make one order", async ({ page }) => {
   expect(orders.sent.keys.size).toBe(2);
 });
 
+test("BUYER-5: leaving while it is sent, and pressing Order again after, makes one order", async ({ page }) => {
+  await openBasket(page);
+  const orders = await watchOrders(page);
+  await page.reload();
+  await expect(button(page, "Order 22,300 ៛")).toBeEnabled();
+  const before = await orders.all();
+  await page.context().request.post("/__mock/delay", { data: { ms: 1500 } });
+  const answer = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/buyer/orders"));
+  await button(page, "Order 22,300 ៛").click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/sales$/);
+  await answer;
+  await page.context().request.post("/__mock/delay", { data: { ms: 0 } });
+  await page.getByRole("link", { name: /^Open basket/ }).click();
+  await button(page, "Order 22,300 ៛").click();
+  await expect(page).toHaveURL(ORDER_PAGE);
+  await expect(page.getByText(/^You already placed this order at/)).toBeVisible();
+  expect(await orders.all()).toHaveLength(before.length + 1);
+});
+
 test("BUYER-5: a closed sale in the basket is not in the order", async ({ page }) => {
   await page.context().request.post("/__mock/close-sale", { data: { saleNumber: "SO-0031" } });
   await openBasket(page);
