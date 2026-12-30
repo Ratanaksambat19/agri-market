@@ -14,21 +14,24 @@ type Calls<Api> = { [Name in keyof Api]: [scenario: Scenario, call: () => Promis
 const SO31 = ["SO-0031", "sen_sok"] as const;
 const { staff } = as("distributor-sen-sok");
 const { buyer } = as("dara");
+const DRAFT = { name: "បន្លែ", provinceId: "kandal", sellingDate: "2026-12-28", closingTime: "15:00", items: [{ itemId: "it_1", offeredKg: 1 }] };
 
 const STAFF: Calls<StaffApi> = {
+  signIn: ["day1", () => staff.signIn({ username: "vichea", password: "mock" })],
   getMe: ["day1", () => staff.getMe()],
-  getItems: ["day1", () => staff.getItems({ includeHidden: true })],
-  createItem: ["day1", () => staff.createItem({ name: "ខ្ទឹម", pricePerKg: 5_000, usualKg: 20 })],
+  getItems: ["day1", () => staff.getItems()],
+  createItem: ["day1", () => staff.createItem({ nameKm: "ខ្ទឹម", pricePerKg: 5_000, usualKg: 20 })],
   updateItem: ["day1", () => staff.updateItem("it_1", { pricePerKg: 3_200, hidden: true })],
-  createUpload: ["day1", () => staff.createUpload({ contentType: "image/jpeg", size: 200_000 })],
-  getSales: ["day1", () => staff.getSales({ group: "active" })],
+  uploadPhoto: ["day1", () => staff.uploadPhoto(new Blob(["photo"], { type: "image/jpeg" }))],
+  getSales: ["day1", () => staff.getSales({ tab: "in_progress" })],
   getSale: ["day1", () => staff.getSale("SO-0031")],
-  createDraft: ["day1", () => staff.createDraft({ name: "បន្លែ", items: [{ itemId: "it_1", offeredKg: 60 }] })],
-  updateDraft: ["day1", () => staff.updateDraft("SO-0033", { closingTime: "15:00", version: 1 })],
+  createDraft: ["day1", () => staff.createDraft(DRAFT)],
+  updateDraft: ["day1", () => staff.updateDraft("SO-0033", { closingTime: "15:00" })],
   deleteDraft: ["day1", () => staff.deleteDraft("SO-0033")],
   publishSale: ["day1", () => staff.publishSale("SO-0033", { version: 1 })],
   setClosingTime: ["day1", () => staff.setClosingTime("SO-0031", { closingTime: "16:00" })],
   getProvinces: ["day1", () => staff.getProvinces()],
+  getPostPreview: ["day1", () => staff.getPostPreview("SO-0031")],
   getOrderTotals: ["day1", () => staff.getOrderTotals("SO-0031")],
   getSaleOrders: ["day1", () => staff.getSaleOrders("SO-0031")],
   getSortingList: ["day1-closed", () => staff.getSortingList("SO-0031", { pointId: "sen_sok" })],
@@ -70,12 +73,14 @@ const BUYER: Calls<BuyerApi> = {
 
 /** An empty list has the right type but proves nothing. Only these may be empty here. */
 const MAY_BE_EMPTY = ["laterParts"];
+/** Nobody has ordered yet, so there are no drop-off points. getSale checks that list. */
+const WITHOUT_ORDERS = ["createDraft", "updateDraft", "publishSale"];
 
-function emptyLists(value: unknown, path = "answer"): string[] {
+function emptyLists(value: unknown, mayBeEmpty: string[], path = "answer"): string[] {
   if (typeof value !== "object" || value === null) return [];
   if (Array.isArray(value) && value.length === 0) return [path];
   return Object.entries(value).flatMap(([key, entry]) =>
-    MAY_BE_EMPTY.includes(key) ? [] : emptyLists(entry, `${path}.${key}`),
+    mayBeEmpty.includes(key) ? [] : emptyLists(entry, mayBeEmpty, `${path}.${key}`),
   );
 }
 
@@ -110,7 +115,7 @@ it("every client function gets an answer of the contract's type", { timeout: 60_
     for (const [name, [scenario, call]] of Object.entries(calls)) {
       await load(scenario);
       const answer = await call();
-      expect(emptyLists(answer), name).toEqual([]);
+      expect(emptyLists(answer, WITHOUT_ORDERS.includes(name) ? [...MAY_BE_EMPTY, "points"] : MAY_BE_EMPTY), name).toEqual([]);
       code += `export const ${api}_${name}: Answer<${api}["${name}"]> = ${JSON.stringify(answer)};\n`;
     }
   }

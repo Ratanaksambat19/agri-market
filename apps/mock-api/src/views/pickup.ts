@@ -1,5 +1,6 @@
 import type { Handover, HandoverPart, PickupRow, PickupSummary } from "@agri/api";
-import type { View } from "../request";
+import { isoTime } from "../clock";
+import { itemName, type View } from "../request";
 import {
   findBuyer,
   findSale,
@@ -34,13 +35,15 @@ export function pickupRows({ state }: View, { saleNumber, pointId }: StoredDeliv
         amount: partAmount(part),
         status: part.status,
         method: payment?.method ?? null,
+        paidAt: payment ? isoTime(payment.takenAt) : null,
         messageFailed,
         phone: messageFailed ? order.phone : null,
       };
     });
 }
 
-function handoverPart({ state, text }: View, part: StoredPart): HandoverPart {
+function handoverPart(view: View, part: StoredPart): HandoverPart {
+  const { state, text } = view;
   const sale = findSale(state, part.saleNumber);
   return {
     id: part.id,
@@ -49,8 +52,8 @@ function handoverPart({ state, text }: View, part: StoredPart): HandoverPart {
     status: part.status,
     amount: partAmount(part),
     lines: part.lines.map(({ saleItemId, kg }) => {
-      const { name, photoUrl } = sale.items.find(({ id }) => id === saleItemId)!;
-      return { name: text(name), photoUrl, kg };
+      const { name } = sale.items.find(({ id }) => id === saleItemId)!;
+      return { name: itemName(view, name), kg };
     }),
   };
 }
@@ -76,13 +79,9 @@ export function pickupSummary({ state }: View, { saleNumber, pointId }: StoredDe
   const cash = sum(paid.filter((part) => paymentOf(state, part)?.method === "CASH"), partAmount);
   const khqr = sum(paid.filter((part) => paymentOf(state, part)?.method === "KHQR"), partAmount);
   return {
-    orders: parts.length,
-    ordersPaid: paid.length,
-    packsHandedOver: sum(paid, partKg),
-    cash,
-    khqr,
-    total: cash + khqr,
-    remaining: parts
+    ordersCollected: paid.length,
+    money: { cash, khqr, total: cash + khqr },
+    ordersLeft: parts
       .filter(({ part }) => part.status === "ready_for_pickup")
       .map(({ order, part }) => ({
         orderNumber: order.number,

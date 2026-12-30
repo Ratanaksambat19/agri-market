@@ -60,17 +60,17 @@ describe("one order over two sales", () => {
       readyKg: 0,
       readyAmount: 0,
       parts: [
-        { saleNumber: "SO-0031", kg: 5, amount: 15_500, status: "ordered" },
+        { saleNumber: "SO-0031", totalKg: 5, amount: 15_500, status: "ordered" },
         // The sale's own prices, not the prices of the items.
-        { saleNumber: "SO-0032", kg: 3, amount: 6_800, status: "ordered" },
+        { saleNumber: "SO-0032", totalKg: 3, amount: 6_800, status: "ordered" },
       ],
     });
     expect(await dara.getOrder("0147")).toEqual(order);
-    expect((await dara.getOrders())[0]).toEqual(order);
+    expect((await dara.getOrders()).orders[0]).toEqual(order);
     expect([await left("SO-0031", "si_1"), await left("SO-0032", "si_8")]).toEqual([before[0] - 2, before[1] - 2]);
 
-    expect(await staff.getSale("SO-0031")).toMatchObject({ orderedKg: 135, buyers: 35, totalAmount: 414_500 });
-    expect((await staff.getSaleOrders("SO-0032")).items[0]).toMatchObject({ orderNumber: "0147", buyerName: "Dara", kg: 3, amount: 6_800 });
+    expect(await staff.getSale("SO-0031")).toMatchObject({ orderedKg: 135, orderCount: 35, totalAmount: 414_500 });
+    expect((await staff.getSaleOrders("SO-0032")).orders[0]).toMatchObject({ orderNumber: "0147", buyerName: "Dara", kg: 3, amount: 6_800 });
   });
 
   it("has no pickup code before something is ready", async () => {
@@ -92,7 +92,7 @@ it("orders get the next numbers, and the newest comes first", async () => {
   const first = await dara.placeOrder(one, newKey());
   const second = await dara.placeOrder(one, newKey());
   expect([first.number, second.number]).toEqual(["0147", "0148"]);
-  expect((await dara.getOrders()).slice(0, 2).map(({ number }) => number)).toEqual(["0148", "0147"]);
+  expect((await dara.getOrders()).orders.slice(0, 2).map(({ number }) => number)).toEqual(["0148", "0147"]);
 });
 
 describe("nothing is ordered", () => {
@@ -163,7 +163,7 @@ describe("the last kg", () => {
     const results = await Promise.all(Array.from({ length: 50 }, (_, index) => outcome(buyers[index % 5].placeOrder(one, newKey()))));
     expect(results.filter((result) => result === "ok")).toHaveLength(10);
     expect(await left("SO-0031", "si_1")).toBe(0);
-    expect((await staff.getOrderTotals("SO-0031"))[0]).toMatchObject({ offeredKg: 60, orderedKg: 60 });
+    expect((await staff.getOrderTotals("SO-0031")).items[0]).toMatchObject({ offeredKg: 60, orderedKg: 60 });
   });
 });
 

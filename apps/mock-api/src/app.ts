@@ -1,4 +1,4 @@
-import type { ErrorBody, StaffMe } from "@agri/api";
+import type { ErrorBody, SignInInput, StaffMe, StaffSession } from "@agri/api";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
@@ -7,7 +7,7 @@ import { signedInBuyer, signedInStaff } from "./auth";
 import { isoTime } from "./clock";
 import { Failure } from "./errors";
 import { photoFiles } from "./photos";
-import type { Env } from "./request";
+import { readBody, type Env } from "./request";
 import { buyer, buyerSession } from "./routes/buyer";
 import { buyerOrders } from "./routes/buyer-orders";
 import { control, COOKIE } from "./routes/control";
@@ -59,7 +59,21 @@ const testControls = createMiddleware(async (c, next) => {
   if (delay > 0) await wait(delay);
 });
 
+const TWELVE_HOURS = 12 * 60 * 60_000;
+/** For every test person. It opens nothing but this mock. */
+export const MOCK_PASSWORD = "mock";
+
 const staff = new Hono<Env>()
+  // Before the check, because this one signs the person in. The link of a file needs no token either.
+  .post("/session", testControls, async (c) => {
+    const { state } = c.var;
+    const { username, password } = await readBody<SignInInput>(c, ["username", "password"]);
+    const person = Object.entries(state.staff).find(([, one]) => one.username === username.trim().toLowerCase());
+    if (!person || password !== MOCK_PASSWORD) throw new Failure("NOT_SIGNED_IN");
+    const session: StaffSession = { token: person[0], expiresAt: isoTime(state.clock.now() + TWELVE_HOURS) };
+    return c.json(session);
+  })
+  .route("/", exportFiles)
   .use(testControls, signedInStaff)
   .get("/me", (c) => {
     const { state, staff, text } = c.var;
@@ -94,7 +108,6 @@ export const app = new Hono<Env>()
   .route("/api/v1/staff", staff)
   .route("/api/v1/buyer", buyers)
   .route("/api/v1/mock-files", photoFiles)
-  .route("/api/v1/mock-files", exportFiles)
   // Returned, not thrown. For an unknown path, an error thrown here would skip serverTime.
   .notFound(() => failureAnswer(new Failure("NOT_FOUND")))
   .onError((error, c) => {

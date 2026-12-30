@@ -1,6 +1,7 @@
 import type { BuyerMe, BuyerOrder, BuyerOrderPart, BuyerSale, DropoffPoint, OrderStatus } from "@agri/api";
 import { isoTime } from "../clock";
-import type { View } from "../request";
+import { photoUrl } from "../photos";
+import { itemName, type View } from "../request";
 import {
   findPoint,
   findSale,
@@ -18,7 +19,6 @@ import { closesAt, pickupDate, provinceRef } from "./sales";
 export const buyerMe = ({ name, username, phone, defaultPointId, locale, canMessage }: StoredBuyer): BuyerMe => ({
   name,
   username,
-  photoUrl: null,
   phone,
   defaultPointId,
   locale,
@@ -33,21 +33,22 @@ export const dropoffPoint = ({ text }: View, { id, name, address, hours, mapUrl 
   mapUrl,
 });
 
-/** Not for drafts. A buyer never sees those, and they can miss a province or a date. */
+/** Not for drafts. A buyer never sees those. */
 export function buyerSale(view: View, sale: StoredSale): BuyerSale {
   const { state, text } = view;
-  const closing = closesAt(sale)!;
+  const closing = closesAt(sale);
   return {
     number: sale.number,
     name: text(sale.name),
-    province: provinceRef(view, sale.provinceId)!.name,
+    province: provinceRef(view, sale.provinceId).name,
+    sellingDate: sale.sellingDate,
+    pickupDate: pickupDate(sale),
     closesAt: isoTime(closing),
-    pickupDate: pickupDate(sale)!,
     isOpen: sale.status === "open" && state.clock.now() < closing,
-    items: sale.items.map(({ id, name, photoUrl, pricePerKg, offeredKg, orderedKg }) => ({
+    items: sale.items.map(({ id, name, photoKey, pricePerKg, offeredKg, orderedKg }) => ({
       id,
-      name: text(name),
-      photoUrl,
+      name: itemName(view, name),
+      photoUrl: photoUrl(photoKey),
       pricePerKg,
       offeredKg,
       leftKg: offeredKg - orderedKg,
@@ -63,22 +64,23 @@ function orderStatus(parts: StoredPart[]): OrderStatus {
   return has("not_collected") ? "past" : "paid";
 }
 
-function orderPart({ state, text }: View, part: StoredPart): BuyerOrderPart {
+function orderPart(view: View, part: StoredPart): BuyerOrderPart {
+  const { state, text } = view;
   const sale = findSale(state, part.saleNumber);
   const payment = state.payments.find(({ id }) => id === part.paymentId);
   return {
     saleNumber: sale.number,
     saleName: text(sale.name),
-    pickupDate: pickupDate(sale)!,
+    pickupDate: pickupDate(sale),
     status: part.status,
+    totalKg: partKg(part),
     amount: partAmount(part),
-    kg: partKg(part),
     readyAt: part.readyAt === null ? null : isoTime(part.readyAt),
     paidAt: payment ? isoTime(payment.takenAt) : null,
-    method: payment?.method ?? null,
+    paymentMethod: payment?.method ?? null,
     lines: part.lines.map(({ saleItemId, kg, pricePerKg }) => {
-      const { name, photoUrl } = sale.items.find(({ id }) => id === saleItemId)!;
-      return { name: text(name), photoUrl, kg, amount: kg * pricePerKg };
+      const { name, photoKey } = sale.items.find(({ id }) => id === saleItemId)!;
+      return { saleItemId, name: itemName(view, name), photoUrl: photoUrl(photoKey), kg, pricePerKg, amount: kg * pricePerKg };
     }),
   };
 }
@@ -89,6 +91,7 @@ export function buyerOrder(view: View, order: StoredOrder): BuyerOrder {
     number: order.number,
     status: orderStatus(order.parts),
     dropoffPoint: dropoffPoint(view, findPoint(view.state, order.pointId)),
+    phone: order.phone,
     placedAt: isoTime(order.placedAt),
     totalKg: sum(order.parts, partKg),
     totalAmount: sum(order.parts, partAmount),

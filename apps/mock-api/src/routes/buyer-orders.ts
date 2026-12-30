@@ -1,7 +1,7 @@
 import type { BasketChange, PickupCode, PlaceOrderInput } from "@agri/api";
 import { Hono } from "hono";
 import { Failure } from "../errors";
-import { readBody, requireKey, type Env } from "../request";
+import { page, readBody, requireKey, type Env } from "../request";
 import { findOrder, findSale, partAmount, sum, type State, type StoredBuyer, type StoredOrder } from "../state";
 import { buyerOrder } from "../views/buyer";
 import { closesAt } from "../views/sales";
@@ -57,7 +57,7 @@ function findChanges(state: State, sales: Basket): BasketChange[] {
   return sales.flatMap(({ saleNumber, items }): BasketChange[] => {
     const sale = findSale(state, saleNumber);
     // Also checks the time itself, in case closing the sale is late.
-    if (sale.status !== "open" || state.clock.now() >= closesAt(sale)!) return [{ reason: "SALE_CLOSED", saleNumber }];
+    if (sale.status !== "open" || state.clock.now() >= closesAt(sale)) return [{ reason: "SALE_CLOSED", saleNumber }];
     return items.flatMap(({ saleItemId, kg }): BasketChange[] => {
       const { offeredKg, orderedKg } = findSaleItem(state, saleNumber, saleItemId);
       const leftKg = offeredKg - orderedKg;
@@ -124,7 +124,8 @@ export const buyerOrders = new Hono<Env>()
     const own = state.orders
       .filter(({ buyerId }) => buyerId === buyer.id)
       .sort((a, b) => b.placedAt - a.placedAt || b.number.localeCompare(a.number));
-    return c.json(own.map((order) => buyerOrder(c.var, order)));
+    const { rows, nextCursor } = page(c, own, ({ number }) => Number(number), 20);
+    return c.json({ orders: rows.map((order) => buyerOrder(c.var, order)), nextCursor });
   })
   // B08
   .get("/orders/:number", (c) =>

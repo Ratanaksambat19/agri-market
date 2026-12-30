@@ -123,22 +123,23 @@ const POINTS = [
   },
 ] satisfies StoredPoint[];
 
-const photo = (file: string) => `/api/v1/mock-files/products/${file}.webp`;
+/** The key of a sample photo. photos.ts turns it into an address. */
+const photo = (file: string) => `products/${file}`;
 
 const ITEMS = [
-  { id: "it_1", code: "VEG-001", name: text("ត្រកួន", "Morning glory"), photoUrl: photo("morning-glory"), pricePerKg: 3_000, usualKg: 60, hidden: false },
-  { id: "it_2", code: "VEG-002", name: text("សណ្ដែកកួរ", "Long beans"), photoUrl: photo("long-beans"), pricePerKg: 4_500, usualKg: 40, hidden: false },
-  { id: "it_3", code: "VEG-003", name: text("ត្រសក់", "Cucumber"), photoUrl: photo("cucumber"), pricePerKg: 2_500, usualKg: 80, hidden: false },
-  { id: "it_4", code: "VEG-004", name: text("ត្រប់", "Eggplant"), photoUrl: photo("eggplant"), pricePerKg: 3_500, usualKg: 50, hidden: false },
-  { id: "it_5", code: "VEG-005", name: text("ល្ពៅ", "Pumpkin"), photoUrl: photo("pumpkin"), pricePerKg: 2_000, usualKg: 70, hidden: false },
-  { id: "it_6", code: "VEG-006", name: text("ប៉េងប៉ោះ", "Tomato"), photoUrl: null, pricePerKg: 4_000, usualKg: 45, hidden: false },
+  { id: "it_1", code: "VEG-001", name: text("ត្រកួន", "Morning glory"), photoKey: photo("morning-glory"), pricePerKg: 3_000, usualKg: 60, hidden: false },
+  { id: "it_2", code: "VEG-002", name: text("សណ្ដែកកួរ", "Long beans"), photoKey: photo("long-beans"), pricePerKg: 4_500, usualKg: 40, hidden: false },
+  { id: "it_3", code: "VEG-003", name: text("ត្រសក់", "Cucumber"), photoKey: photo("cucumber"), pricePerKg: 2_500, usualKg: 80, hidden: false },
+  { id: "it_4", code: "VEG-004", name: text("ត្រប់", "Eggplant"), photoKey: photo("eggplant"), pricePerKg: 3_500, usualKg: 50, hidden: false },
+  { id: "it_5", code: "VEG-005", name: text("ល្ពៅ", "Pumpkin"), photoKey: photo("pumpkin"), pricePerKg: 2_000, usualKg: 70, hidden: false },
+  { id: "it_6", code: "VEG-006", name: text("ប៉េងប៉ោះ", "Tomato"), photoKey: null, pricePerKg: 4_000, usualKg: 45, hidden: false },
 ] satisfies StoredItem[];
 
 type ItemId = (typeof ITEMS)[number]["id"];
 
 const saleItem = (id: string, itemId: ItemId, offeredKg: number, pricePerKg?: number): StoredSaleItem => {
   const item = ITEMS.find((one) => one.id === itemId)!;
-  return { id, itemId, name: item.name, photoUrl: item.photoUrl, pricePerKg: pricePerKg ?? item.pricePerKg, offeredKg, orderedKg: 0 };
+  return { id, itemId, name: item.name, photoKey: item.photoKey, pricePerKg: pricePerKg ?? item.pricePerKg, offeredKg, orderedKg: 0 };
 };
 
 // ---------- Sales ----------
@@ -286,7 +287,7 @@ export function createState(scenario: Scenario): State {
     status: "draft",
     sellingDate: date,
     version: 1,
-    channelPost: "none",
+    channelPost: null,
   });
   state.orders.sort((a, b) => a.number.localeCompare(b.number));
   state.next = { item: 7, sale: 34, order: state.orders.length + 1 };
@@ -330,7 +331,7 @@ function addSale(state: State, row: SaleRow, today: string, now: number) {
     sellingDate,
     closingTime: row.closingTime,
     version: 2,
-    channelPost: "posted",
+    channelPost: "sent",
     items,
   });
 }

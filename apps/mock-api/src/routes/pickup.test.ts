@@ -121,13 +121,13 @@ describe("taking payment", () => {
   it("in two steps, when the sales arrive at different times", async () => {
     const state = await start("day2");
     const first = await pay();
-    expect(first).toEqual({ orderNumber: "0147", amount: 6_800, method: "CASH", paidAt: expect.any(String) });
+    expect(first).toEqual({ paymentId: "pay_0147_1", orderNumber: "0147", amount: 6_800, method: "CASH", packs: 3, paidAt: expect.any(String) });
     expect(await dara.getOrder("0147")).toMatchObject({
       status: "ordered",
       readyAmount: 0,
       parts: [
-        { status: "ordered", paidAt: null, method: null },
-        { status: "paid", paidAt: first.paidAt, method: "CASH" },
+        { status: "ordered", paidAt: null, paymentMethod: null },
+        { status: "paid", paidAt: first.paidAt, paymentMethod: "CASH" },
       ],
     });
 
@@ -135,7 +135,7 @@ describe("taking payment", () => {
     expect(await sophea.scan(SS, { token: "mock-pickup-0147" })).toMatchObject({ amount: 15_500, packs: 5, laterParts: [] });
     const second = await pay({ method: "KHQR", partIds: [SECOND], expectedAmount: 15_500 });
     expect(second).toMatchObject({ amount: 15_500, method: "KHQR" });
-    expect(await dara.getOrder("0147")).toMatchObject({ status: "paid", parts: [{ method: "KHQR" }, { method: "CASH" }] });
+    expect(await dara.getOrder("0147")).toMatchObject({ status: "paid", parts: [{ paymentMethod: "KHQR" }, { paymentMethod: "CASH" }] });
     expect(paymentsOf(state)).toMatchObject([
       { amount: 6_800, method: "CASH", takenBy: "Sophea", pointId: SS },
       { amount: 15_500, method: "KHQR", takenBy: "Sophea", pointId: SS },
@@ -150,7 +150,7 @@ describe("taking payment", () => {
     expect(paymentsOf(state)).toHaveLength(1);
     expect(paidMessages(state)).toHaveLength(1);
     expect((await dara.getOrder("0147")).status).toBe("paid");
-    expect((await sophea.getPickupList("SO-0031", SS)).find(({ orderNumber }) => orderNumber === "0147")).toMatchObject({ status: "paid", method: "CASH" });
+    expect((await sophea.getPickupList("SO-0031", SS)).orders.find(({ orderNumber }) => orderNumber === "0147")).toMatchObject({ status: "paid", method: "CASH" });
   });
 });
 
@@ -232,7 +232,7 @@ describe("the same key", () => {
   it("cannot pay for another order", async () => {
     const state = await start("day2");
     await pay({}, "k");
-    const [{ orderNumber, amount }] = (await sophea.getPickupList("SO-0032", SS)).filter(({ status }) => status === "ready_for_pickup");
+    const [{ orderNumber, amount }] = (await sophea.getPickupList("SO-0032", SS)).orders.filter(({ status }) => status === "ready_for_pickup");
     const input: HandoverInput = { method: "CASH", partIds: [`op_${orderNumber}_0032`], expectedAmount: amount };
     await expect(sophea.handover(SS, orderNumber, input, "k")).rejects.toEqual(failure(400, "INVALID_INPUT", { fields: ["Idempotency-Key"] }));
     expect(paymentsOf(state, orderNumber)).toEqual([]);
@@ -299,13 +299,15 @@ describe("a payment is refused", () => {
 });
 
 describe("the summary", () => {
+  const packsLeft = ({ ordersLeft }: PickupSummary) => ordersLeft.reduce((total, { packs }) => total + packs, 0);
   const difference = (after: PickupSummary, before: PickupSummary) => ({
-    ordersPaid: after.ordersPaid - before.ordersPaid,
-    packs: after.packsHandedOver - before.packsHandedOver,
-    cash: after.cash - before.cash,
-    khqr: after.khqr - before.khqr,
-    total: after.total - before.total,
-    remaining: after.remaining.length - before.remaining.length,
+    ordersCollected: after.ordersCollected - before.ordersCollected,
+    // The packs that were handed over are the ones that are no longer left.
+    packs: packsLeft(before) - packsLeft(after),
+    cash: after.money.cash - before.money.cash,
+    khqr: after.money.khqr - before.money.khqr,
+    total: after.money.total - before.money.total,
+    ordersLeft: after.ordersLeft.length - before.ordersLeft.length,
   });
   const summaries = () => Promise.all(["SO-0031", "SO-0032"].map((sale) => sophea.getPickupSummary(sale, SS)));
 
@@ -314,32 +316,28 @@ describe("the summary", () => {
     const before = await summaries();
     await pay({ ...both, method: "KHQR" });
     const after = await summaries();
-    expect(difference(after[0], before[0])).toEqual({ ordersPaid: 1, packs: 5, cash: 0, khqr: 15_500, total: 15_500, remaining: -1 });
-    expect(difference(after[1], before[1])).toEqual({ ordersPaid: 1, packs: 3, cash: 0, khqr: 6_800, total: 6_800, remaining: -1 });
+    expect(difference(after[0], before[0])).toEqual({ ordersCollected: 1, packs: 5, cash: 0, khqr: 15_500, total: 15_500, ordersLeft: -1 });
+    expect(difference(after[1], before[1])).toEqual({ ordersCollected: 1, packs: 3, cash: 0, khqr: 6_800, total: 6_800, ordersLeft: -1 });
   });
 
   it("adds up when everything is collected", async () => {
     await start("day2-pickup");
     let isCash = false;
-    for (const { orderNumber } of (await sophea.getPickupSummary("SO-0031", SS)).remaining) {
+    for (const { orderNumber } of (await sophea.getPickupSummary("SO-0031", SS)).ordersLeft) {
       const { parts, amount } = await sophea.getHandover(SS, orderNumber);
       isCash = !isCash;
       await sophea.handover(SS, orderNumber, { method: isCash ? "CASH" : "KHQR", partIds: parts.map(({ id }) => id), expectedAmount: amount }, newKey());
     }
-    const rows = await sophea.getPickupList("SO-0031", SS);
+    const { orders: rows } = await sophea.getPickupList("SO-0031", SS);
     const amountBy = (method: string) => rows.filter((row) => row.method === method).reduce((total, { amount }) => total + amount, 0);
     const summary = await sophea.getPickupSummary("SO-0031", SS);
     expect(summary).toEqual({
-      orders: 29,
-      ordersPaid: 29,
-      packsHandedOver: 121,
-      cash: amountBy("CASH"),
-      khqr: amountBy("KHQR"),
+      ordersCollected: 29,
       // The sample day ends with 361,500 and Mealea's 10,000 left.
-      total: 371_500,
-      remaining: [],
+      money: { cash: amountBy("CASH"), khqr: amountBy("KHQR"), total: 371_500 },
+      ordersLeft: [],
     });
-    expect(summary.cash + summary.khqr).toBe(371_500);
+    expect(summary.money.cash + summary.money.khqr).toBe(371_500);
   });
 });
 

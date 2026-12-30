@@ -16,6 +16,8 @@ const PT = "403 WRONG_POINT";
 const SS = "sen_sok";
 const PP = "phnom_penh";
 const PHONE = "+85512345678";
+const PHOTO = new Blob(["photo"], { type: "image/png" });
+const DRAFT = { name: "a", provinceId: "kandal", sellingDate: "2026-12-28", closingTime: "15:00", items: [{ itemId: "it_1", offeredKg: 1 }] };
 
 /** The part of SO-0032, the only one that is ready on day2. The amount is the real one, because MOCK-5 checks it. */
 const pay = (staff: Api, pointId: string, order: string, expectedAmount: number) =>
@@ -29,13 +31,13 @@ const TABLE: Row[] = [
   //                                                                                     distr. +sen sok dropoff both viewer
   ["GET /me", "day1", (s) => s.getMe(), ok, ok, ok, ok, ok],
   ["GET /items", "day1", (s) => s.getItems(), ok, ok, NO, NO, ok],
-  ["POST /items", "day1", (s) => s.createItem({ name: "a", pricePerKg: 1, usualKg: 1 }), ok, ok, NO, NO, NO],
+  ["POST /items", "day1", (s) => s.createItem({ nameKm: "a", pricePerKg: 1, usualKg: 1 }), ok, ok, NO, NO, NO],
   ["PATCH /items/:id", "day1", (s) => s.updateItem("it_1", { hidden: true }), ok, ok, NO, NO, NO],
-  ["POST /uploads", "day1", (s) => s.createUpload({ contentType: "image/png", size: 9 }), ok, ok, NO, NO, NO],
-  ["GET /sales", "day1", (s) => s.getSales({ group: "active" }), ok, ok, NO, NO, ok],
+  ["POST /uploads", "day1", (s) => s.uploadPhoto(PHOTO), ok, ok, NO, NO, NO],
+  ["GET /sales", "day1", (s) => s.getSales({ tab: "in_progress" }), ok, ok, NO, NO, ok],
   ["GET /sales/:number", "day1", (s) => s.getSale("SO-0031"), ok, ok, NO, NO, ok],
-  ["POST /sales", "day1", (s) => s.createDraft({}), ok, ok, NO, NO, NO],
-  ["PATCH /sales/:number", "day1", (s) => s.updateDraft("SO-0033", { version: 1 }), ok, ok, NO, NO, NO],
+  ["POST /sales", "day1", (s) => s.createDraft(DRAFT), ok, ok, NO, NO, NO],
+  ["PATCH /sales/:number", "day1", (s) => s.updateDraft("SO-0033", {}), ok, ok, NO, NO, NO],
   ["DELETE /sales/:number", "day1", (s) => s.deleteDraft("SO-0033"), ok, ok, NO, NO, NO],
   ["POST /sales/:number/publish", "day1", (s) => s.publishSale("SO-0033", { version: 1 }), ok, ok, NO, NO, NO],
   ["PATCH /sales/:number/closing-time", "day1", (s) => s.setClosingTime("SO-0031", { closingTime: "16:00" }), ok, ok, NO, NO, NO],
@@ -43,6 +45,7 @@ const TABLE: Row[] = [
   ["GET /sales/:number/orders", "day1", (s) => s.getSaleOrders("SO-0031"), ok, ok, NO, NO, ok],
   ["GET /sales/:number/sorting-list", "day2", (s) => s.getSortingList("SO-0031", { pointId: PP }), ok, ok, NO, NO, ok],
   ["POST /sales/:number/exports", "day1", (s) => s.createExport("SO-0031", { type: "ORDERS", format: "PDF" }), ok, ok, NO, NO, NO],
+  ["GET /sales/:number/post-preview", "day1", (s) => s.getPostPreview("SO-0031"), ok, ok, NO, NO, ok],
   ["GET /provinces", "day1", (s) => s.getProvinces(), ok, ok, NO, NO, NO],
   ["GET /deliveries", "day2", (s) => s.getDeliveries(), ok, ok, ok, ok, ok],
   ["GET /deliveries/:saleNumber/:pointId", "day2", (s) => s.getDelivery("SO-0032", SS), ok, ok, ok, ok, ok],
@@ -70,7 +73,20 @@ const endpoints = (base: string) =>
 describe("staff endpoints", () => {
   it("are all in the table", () => {
     expect(PEOPLE).toEqual(Object.fromEntries(TOKENS.map((token) => [token, expect.anything()])));
-    expect([...new Set(TABLE.map(([name]) => name))].sort()).toEqual(endpoints("/api/v1/staff"));
+    // These two need no token.
+    const open = ["GET /exports/:key", "POST /session"];
+    expect([...new Set(TABLE.map(([name]) => name)), ...open].sort()).toEqual(endpoints("/api/v1/staff"));
+  });
+
+  it("let everybody sign in with a username and the password of the mock", async () => {
+    const { staff } = as(null);
+    for (const [token, { username }] of Object.entries(PEOPLE)) {
+      expect(await staff.signIn({ username: ` ${username.toUpperCase()}`, password: "mock" })).toEqual({ token, expiresAt: expect.any(String) });
+    }
+    for (const input of [{ username: "vichea", password: "wrong" }, { username: "nobody", password: "mock" }]) {
+      expect(await outcome(staff.signIn(input))).toBe("401 NOT_SIGNED_IN");
+    }
+    expect(await outcome(staff.signIn({ username: "vichea", password: "" }))).toBe("400 INVALID_INPUT");
   });
 
   it.each(TABLE)("%s, %s, %#", async (_name, scenario, call, ...expected) => {
@@ -101,7 +117,7 @@ describe("staff endpoints", () => {
   it("list only the deliveries in the person's scope", async () => {
     await load("day2");
     const points = async (token: string) =>
-      [...new Set((await as(token).staff.getDeliveries()).map(({ point }) => point.id))].sort();
+      [...new Set((await as(token).staff.getDeliveries()).sales.flatMap(({ deliveries }) => deliveries.map(({ point }) => point.id)))].sort();
     expect(await points("distributor")).toEqual([PP, SS]);
     expect(await points("viewer")).toEqual([PP, SS]);
     expect(await points("dropoff-both")).toEqual([PP, SS]);

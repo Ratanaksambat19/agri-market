@@ -1,42 +1,48 @@
-import type { DeliveryDetail, DeliverySummary } from "@agri/api";
+import type { Delivery, DeliveryDetail } from "@agri/api";
 import { isoTime } from "../clock";
-import type { View } from "../request";
-import { findSale, partsOfSale, sum, type StoredDelivery } from "../state";
-import { pickupDate, pointRef, provinceRef } from "./sales";
+import { itemName, type View } from "../request";
+import { findSale, partsOfSale, sum, type State, type StoredDelivery } from "../state";
+import { pickupDate, pointRef } from "./sales";
 
-export function deliverySummary(view: View, delivery: StoredDelivery): DeliverySummary {
-  const { state, text } = view;
-  const { saleNumber, pointId, status, expectedPacks, receivedPacks } = delivery;
-  const sale = findSale(state, saleNumber);
+const time = (at: number | null) => (at === null ? null : isoTime(at));
+
+/** Different people. Someone who ordered twice gets one message. */
+export const countBuyers = (state: State, saleNumber: string, pointId?: string) =>
+  new Set(partsOfSale(state, saleNumber, pointId).map(({ order }) => order.buyerId)).size;
+
+export function deliveryView(view: View, delivery: StoredDelivery): Delivery {
+  const { state } = view;
+  const { saleNumber, pointId, status, expectedPacks, receivedPacks, arrivedAt, arrivedBy, finishedAt, finishedBy } = delivery;
   const parts = partsOfSale(state, saleNumber, pointId);
   return {
-    saleNumber,
-    saleName: text(sale.name),
-    // A sale cannot open without a province and a selling day, so a delivery always has both.
-    province: provinceRef(view, sale.provinceId)!,
-    pickupDate: pickupDate(sale)!,
     point: pointRef(view, pointId),
     status,
     expectedPacks,
     receivedPacks,
+    arrivedAt: time(arrivedAt),
+    arrivedBy,
+    finishedAt: time(finishedAt),
+    finishedBy,
     orders: parts.length,
-    ordersPaid: parts.filter(({ part }) => part.status === "paid").length,
+    ordersCollected: parts.filter(({ part }) => part.status === "paid").length,
+    buyers: countBuyers(state, saleNumber, pointId),
   };
 }
 
 export function deliveryDetail(view: View, delivery: StoredDelivery): DeliveryDetail {
   const { state, text } = view;
-  const { saleNumber, pointId, arrivedAt, arrivedBy } = delivery;
+  const { saleNumber, pointId } = delivery;
+  const sale = findSale(state, saleNumber);
   const lines = partsOfSale(state, saleNumber, pointId).flatMap(({ part }) => part.lines);
-  const items = findSale(state, saleNumber).items.map(({ id, name, photoUrl }) => ({
-    name: text(name),
-    photoUrl,
+  const items = sale.items.map(({ id, name }) => ({
+    name: itemName(view, name),
     packs: sum(lines.filter((line) => line.saleItemId === id), (line) => line.kg),
   }));
   return {
-    ...deliverySummary(view, delivery),
+    ...deliveryView(view, delivery),
+    saleNumber,
+    saleName: text(sale.name),
+    pickupDate: pickupDate(sale),
     items: items.filter(({ packs }) => packs > 0),
-    arrivedAt: arrivedAt === null ? null : isoTime(arrivedAt),
-    arrivedBy,
   };
 }

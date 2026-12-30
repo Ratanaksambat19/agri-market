@@ -123,7 +123,7 @@ describe("the demo panel", () => {
     await load("day1");
     expect((await control("fail-post", { saleNumber: "SO-0031" })).status).toBe(204);
     for (let count = 0; count < 2; count++) expect((await staff.getSale("SO-0031")).channelPost).toBe("failed");
-    expect((await staff.getSale("SO-0032")).channelPost).toBe("posted");
+    expect((await staff.getSale("SO-0032")).channelPost).toBe("sent");
     // So it is not in the channel either.
     expect((await get("channel")).map(({ number }: { number: string }) => number)).not.toContain("SO-0031");
     expect(await press("fail-post", { saleNumber: "SO-0033" })).toMatchObject({ status: 409, body: { details: { status: "draft" } } });
@@ -137,11 +137,11 @@ describe("the demo panel", () => {
     const after = await staff.getSale("SO-0032");
     const left = before.items[1].offeredKg - before.items[1].orderedKg;
     expect((await buyer.getSale("SO-0032")).items.map(({ leftKg }) => leftKg > 0)).toEqual([true, false]);
-    expect(after).toMatchObject({ orderedKg: before.orderedKg + left, buyers: before.buyers + 1, totalAmount: before.totalAmount + left * 2_100 });
-    expect(after.points.reduce((kg, { packs }) => kg + packs, 0)).toBe(after.orderedKg);
+    expect(after).toMatchObject({ orderedKg: before.orderedKg + left, orderCount: before.orderCount + 1, totalAmount: before.totalAmount + left * 2_100 });
+    expect(after.points.reduce((kg, { orderedKg }) => kg + orderedKg, 0)).toBe(after.orderedKg);
     // The order is not one of Dara's.
-    expect((await buyer.getOrders()).map(({ number }) => number)).not.toContain("0147");
-    expect(await staff.getSaleOrders("SO-0032", { limit: 1 })).toMatchObject({ items: [{ orderNumber: "0147", kg: left }] });
+    expect((await buyer.getOrders()).orders.map(({ number }) => number)).not.toContain("0147");
+    expect(await staff.getSaleOrders("SO-0032", { limit: 1 })).toMatchObject({ orders: [{ orderNumber: "0147", kg: left }] });
   });
 
   it("sells out the first item that is left, until there is nothing", async () => {
@@ -181,6 +181,6 @@ describe("the demo panel", () => {
   it("leaves the rest of the API working", async () => {
     await load("day1");
     await press("sell-out", { saleNumber: "SO-0032" });
-    expect(await outcome(staff.getSales({ group: "active" }))).toBe("ok");
+    expect(await outcome(staff.getSales({ tab: "in_progress" }))).toBe("ok");
   });
 });

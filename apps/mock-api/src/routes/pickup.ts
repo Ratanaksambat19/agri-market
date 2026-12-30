@@ -1,9 +1,9 @@
-import type { HandoverInput, HandoverResult, PartStatus } from "@agri/api";
+import type { HandoverInput, HandoverResult, PartStatus, ScanInput } from "@agri/api";
 import { Hono } from "hono";
 import { requires } from "../auth";
 import { isoTime } from "../clock";
 import { Failure } from "../errors";
-import { readBody, requireKey, type Env, type View } from "../request";
+import { page, readBody, requireKey, type Env, type View } from "../request";
 import {
   addMessage,
   findDelivery,
@@ -11,6 +11,7 @@ import {
   findSale,
   move,
   partAmount,
+  partKg,
   requireStatus,
   sum,
   type State,
@@ -24,10 +25,12 @@ import { pointRef } from "../views/sales";
 
 const readyParts = ({ parts }: StoredOrder) => parts.filter(({ status }) => status === "ready_for_pickup");
 
-const paymentResult = ({ orderNumber, amount, method, takenAt }: StoredPayment): HandoverResult => ({
+const paymentResult = (state: State, { id, orderNumber, method, amount, takenAt }: StoredPayment): HandoverResult => ({
+  paymentId: id,
   orderNumber,
-  amount,
   method,
+  amount,
+  packs: sum(findOrder(state, orderNumber).parts.filter(({ paymentId }) => paymentId === id), partKg),
   paidAt: isoTime(takenAt),
 });
 
@@ -72,7 +75,7 @@ export function takePayment(
   { method, partIds, by, key }: Omit<HandoverInput, "expectedAmount"> & { by: string; key: string },
 ): HandoverResult {
   const repeated = findPayment(state, order, key, partIds);
-  if (repeated) return paymentResult(repeated);
+  if (repeated) return paymentResult(state, repeated);
 
   const parts = findParts(state, order, partIds);
   // Before anything changes, so a part that is not ready leaves the others as they are.
@@ -94,7 +97,7 @@ export function takePayment(
     part.paymentId = payment.id;
   }
   addMessage(state, { key: `paid:${payment.id}`, type: "paid", buyerId: order.buyerId, orderNumber: order.number });
-  return paymentResult(payment);
+  return paymentResult(state, payment);
 }
 
 /** Staff take every ready part, so the parts and the amount on their screen must be what is ready now. */
@@ -131,11 +134,15 @@ export const pickup = new Hono<Env>()
   // A19
   .get("/deliveries/:saleNumber/:pointId/orders", requires("DELIVERY.HANDOVER", { point: true }), (c) => {
     const { saleNumber, pointId } = c.req.param();
-    return c.json(pickupRows(c.var, findReadyDelivery(c.var.state, saleNumber, pointId)));
+    const search = c.req.query("search")?.trim().toLowerCase() ?? "";
+    const all = pickupRows(c.var, findReadyDelivery(c.var.state, saleNumber, pointId));
+    const some = all.filter(({ orderNumber, buyerName }) => `${orderNumber} ${buyerName}`.toLowerCase().includes(search));
+    const { rows, nextCursor } = page(c, some, ({ orderNumber }) => Number(orderNumber));
+    return c.json({ orders: rows, nextCursor });
   })
   // A20
   .post("/points/:pointId/scan", requires("DELIVERY.HANDOVER", { point: true }), async (c) => {
-    const { token } = await readBody<{ token: string }>(c, ["token"]);
+    const { token } = await readBody<ScanInput>(c, ["token"]);
     const order = c.var.state.orders.find(({ pickupToken }) => pickupToken === token);
     if (!order) throw new Failure("CODE_NOT_FOUND");
     return c.json(openHandover(c.var, order, c.req.param("pointId")));

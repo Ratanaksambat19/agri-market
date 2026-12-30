@@ -1,8 +1,8 @@
 import type { ExportInput } from "@agri/api";
 import { isoDate } from "../clock";
-import type { View } from "../request";
+import { itemName, type View } from "../request";
 import { partAmount, partKg, partsOfSale, sum, type StoredSale, type Text } from "../state";
-import { orderTotals, pickupDate, pointRef, provinceRef, saleOrders, sortingList } from "../views/sales";
+import { orderTotals, pickupDate, pointRef, provinceRef, saleOrders, sortingPoint } from "../views/sales";
 import { canPrint } from "./pdf";
 
 /** What an export file holds. xlsx.ts and pdf.ts only draw it. */
@@ -46,12 +46,12 @@ const clockTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Phnom_Penh"
 
 /** The PDF has no Khmer letters, so there an item with only a Khmer name shows its code, such as VEG-007. */
 function readable(view: View, sale: StoredSale): StoredSale {
-  const plain = (name: Text, instead: string) => (canPrint(view.text(name)) ? name : { km: instead, en: instead });
+  const plain = (name: Text, instead: string) => (canPrint(name.en) ? name : { km: instead, en: instead });
   const code = (id: string) => view.state.items.find((item) => item.id === id)?.code ?? id;
   return {
     ...sale,
     name: plain(sale.name, ""),
-    items: sale.items.map((item) => ({ ...item, name: plain(item.name, code(item.itemId)) })),
+    items: sale.items.map((item) => ({ ...item, name: plain({ ...item.name, en: itemName(view, item.name) }, code(item.itemId)) })),
   };
 }
 
@@ -66,7 +66,7 @@ export function exportTable(caller: View, original: StoredSale, input: ExportInp
 
   const about = [
     `${word("sale")}: ${[sale.number, text(sale.name)].filter(Boolean).join(", ")}`,
-    `${word("province")}: ${provinceRef(view, sale.provinceId)?.name ?? "-"}`,
+    `${word("province")}: ${provinceRef(view, sale.provinceId).name}`,
     `${word("sellingDay")}: ${sale.sellingDate}`,
     `${word("pickupDay")}: ${pickupDate(sale)}`,
     ...(input.type === "SORTING_LIST" ? [`${word("point")}: ${pointRef(view, input.pointId).name}`] : []),
@@ -75,7 +75,7 @@ export function exportTable(caller: View, original: StoredSale, input: ExportInp
   ];
 
   if (input.type === "PROVINCE_TOTAL") {
-    const rows = orderTotals(view, sale).map(({ name, orderedKg }) => [name, orderedKg]);
+    const rows = orderTotals(view, sale).items.map(({ name, orderedKg }) => [name, orderedKg]);
     return {
       title: word("provinceTotal"),
       facts: about,
@@ -90,7 +90,7 @@ export function exportTable(caller: View, original: StoredSale, input: ExportInp
   const goods = (lines: { name: string; packs: number }[]) => lines.map(({ name, packs }) => `${name}${gap}${packs}`).join(", ");
 
   if (input.type === "SORTING_LIST") {
-    const rows = sortingList(view, sale, input.pointId);
+    const rows = sortingPoint(view, sale, input.pointId).buyers;
     return {
       title: word("sorting"),
       facts: about,
@@ -107,7 +107,7 @@ export function exportTable(caller: View, original: StoredSale, input: ExportInp
 
   // By number, because it is easier to find an order on paper. The screen shows the newest first.
   const rows = saleOrders(view, sale).sort((a, b) => a.orderNumber.localeCompare(b.orderNumber));
-  const lines = new Map(state.points.flatMap(({ id }) => sortingList(view, sale, id)).map((row) => [row.orderNumber, row.lines]));
+  const lines = new Map(state.points.flatMap(({ id }) => sortingPoint(view, sale, id).buyers).map((row) => [row.orderNumber, row.lines]));
   const parts = partsOfSale(state, sale.number).map(({ part }) => part);
   return {
     title: word("orders"),
@@ -121,10 +121,10 @@ export function exportTable(caller: View, original: StoredSale, input: ExportInp
       { title: word("kg"), width: 5, isNumber: true },
       { title: word("amount"), width: 13, isNumber: true },
     ],
-    rows: rows.map(({ orderNumber, buyerName, point, placedAt, kg, amount }) => [
+    rows: rows.map(({ orderNumber, buyerName, dropoffPoint, placedAt, kg, amount }) => [
       orderNumber,
       buyerName,
-      point.name,
+      dropoffPoint.name,
       clockTime.format(Date.parse(placedAt)),
       goods(lines.get(orderNumber) ?? []),
       kg,
