@@ -4,8 +4,6 @@ import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
 import { keys, LIVE } from "./keys";
 
-// DATA-3 finishes this file.
-
 /** GET /staff/sales/:number/order-totals */
 export function useOrderTotals(sale: SaleSummary) {
   const api = useApi();
@@ -18,7 +16,14 @@ export function useOrderTotals(sale: SaleSummary) {
   });
 }
 
-/** GET /staff/sales/:number/orders. Call fetchNextPage at the end of the list. `data` holds every page so far. */
+/**
+ * GET /staff/sales/:number/orders. `data` holds the rows of every page so far, so the result fits QueryState,
+ * and its `refetch` fits PullToRefresh. A refresh loads all those pages again, and shows them together.
+ *
+ * At the end of the list: if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage().
+ * Without the last part, a page that fails is asked for again at once, without end. Then the rows stay.
+ * Show "Try again" below them, which calls fetchNextPage().
+ */
 export function useSaleOrders(sale: SaleSummary) {
   const api = useApi();
   const { can } = useAccess();
@@ -45,7 +50,10 @@ export function useSortingList(sale: SaleSummary, pointId: string) {
   });
 }
 
-/** POST /staff/sales/:number/exports, then opens the file. */
+/**
+ * POST /staff/sales/:number/exports, then opens the file. The screen only shows that it is busy, or the error.
+ * Use one for each button, or both buttons look busy. After signing out, a late answer opens nothing (see connect).
+ */
 export function useExport(sale: SaleSummary) {
   const api = useApi();
   return useActionMutation("orders.export", { status: sale.status }, {
