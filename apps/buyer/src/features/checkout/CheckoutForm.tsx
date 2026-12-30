@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ApiError, type BasketChange } from "@agri/api";
-import { formatRiel, formatTime } from "@agri/shared";
-import { Card, GO_BACK, Notice, showToast, TextField } from "@agri/ui";
+import { formatRiel } from "@agri/shared";
+import { Card, GO_BACK, Notice, TextField } from "@agri/ui";
 import { ActionButton, ActionLink } from "@/access";
 import { ScreenBottom } from "@/components/ScreenBottom";
 import { applyChanges, clear, toOrderInput, type BasketGroup } from "@/features/basket/store";
@@ -100,8 +100,9 @@ export function CheckoutForm({ groups, onSending }: Props) {
   function open(placed: PlacedOrder) {
     isPlaced.current = true;
     setOpening(true);
-    if (placed.placedEarlier) showToast(earlierText(placed), "warning");
-    router.replace(`/orders/${placed.number}?placed=1`);
+    // The order's own page tells what an earlier press did. There it stays until the buyer has read it.
+    const earlier = placed.placedEarlier ? `&earlier=${placed.notAsSent.join(".")}` : "";
+    router.replace(`/orders/${placed.number}?placed=1${earlier}`);
   }
 
   /** Never sends again by itself. The buyer looks at what changed, and presses Order again. */
@@ -178,14 +179,4 @@ function goTo(box: HTMLElement | null, field: HTMLElement | null | undefined) {
 function problemText(problem: Exclude<Problem, "phone">): string {
   if (problem === "network") return t("checkout.network");
   return problem === "wait" ? t("checkout.wait") : t("checkout.refused");
-}
-
-/** An earlier press made this order, and its answer was lost. */
-function earlierText({ placedAt, notAsSent }: PlacedOrder): string {
-  return [
-    t("checkout.placedEarlier", { time: formatTime(placedAt) }),
-    notAsSent.includes("goods") && t("checkout.goodsNotSent"),
-    notAsSent.includes("point") && t("checkout.pointNotSent"),
-    notAsSent.includes("phone") && t("checkout.phoneNotSent"),
-  ].filter(Boolean).join(" ");
 }
