@@ -46,7 +46,9 @@ describe("Arrived", () => {
       receivedPacks: 121,
       arrivedAt: new Date(arrivedAt!).toISOString(),
       arrivedBy: "Sophea",
-      ordersPaid: 0,
+      ordersCollected: 0,
+      orders: 29,
+      buyers: 29,
     });
   });
 
@@ -54,8 +56,8 @@ describe("Arrived", () => {
     const state = await start("day2");
     expect(readyKeys(state, "SO-0031")).toEqual([]);
     await sophea.arrive("SO-0031", SS, { receivedPacks: 121 });
-    const orders = (await vichea.getSaleOrders("SO-0031", { limit: 50 })).items;
-    const statuses = (point: string) => [...new Set(orders.filter((row) => row.point.id === point).map(({ status }) => status))];
+    const statuses = (point: string) =>
+      [...new Set(state.orders.filter(({ pointId }) => pointId === point).flatMap(({ parts }) => parts.filter(({ saleNumber }) => saleNumber === "SO-0031")).map(({ status }) => status))];
     expect([statuses(SS), statuses(PP)]).toEqual([["ready_for_pickup"], ["ordered"]]);
     expect(await vichea.getDelivery("SO-0031", PP)).toMatchObject({ status: "waiting_goods", receivedPacks: null });
 
@@ -65,7 +67,7 @@ describe("Arrived", () => {
       { type: "ready", buyerId: "dara", orderNumber: "0147", failed: false },
     ]);
     // Mealea blocked the bot. Staff see it in the pickup list, with a number to call.
-    const rows = await sophea.getPickupList("SO-0031", SS);
+    const { orders: rows } = await sophea.getPickupList("SO-0031", SS);
     expect(rows.filter(({ messageFailed }) => messageFailed).map(({ buyerName, phone }) => [buyerName, phone !== null])).toEqual([["Mealea", true]]);
   });
 
@@ -126,8 +128,14 @@ describe("Finish pickup", () => {
     const messages = state.messages.length;
     // SO-0031 at the other point finished at 17:15, so this was the last one.
     const answer = await sophea.finishPickup("SO-0031", SS);
-    expect(answer).toMatchObject({ status: "finished", orders: 29, ordersPaid: 28 });
-    expect(answer).toEqual(await sophea.getDelivery("SO-0031", SS));
+    expect(answer).toEqual({
+      status: "finished",
+      ordersCollected: 28,
+      ordersNotCollected: 1,
+      money: { cash: 214_000, khqr: 147_500, total: 361_500 },
+      saleCompleted: true,
+    });
+    expect(await sophea.getDelivery("SO-0031", SS)).toMatchObject({ status: "finished", finishedAt: expect.any(String), finishedBy: "Sophea" });
     expect(findOrder(state, "0136").parts.map(({ status }) => status)).toEqual(["not_collected"]);
     expect((await as("mealea").buyer.getOrder("0136")).status).toBe("past");
     expect(findOrder(state, "0147").parts.map(({ status }) => status)).toEqual(["paid", "paid"]);
@@ -135,19 +143,19 @@ describe("Finish pickup", () => {
     const delivery = findDelivery(state, "SO-0031", SS);
     expect(delivery).toMatchObject({ finishedAt: expect.any(Number), finishedBy: "Sophea" });
     expect(delivery.events.at(-1)).toEqual({ status: "finished", automatic: false, at: delivery.finishedAt, by: "Sophea" });
-    expect(await vichea.getSale("SO-0031")).toMatchObject({ status: "completed", ordersPaid: 51, ordersNotCollected: 1 });
+    expect(await vichea.getSale("SO-0031")).toMatchObject({ status: "completed", collectedCount: 51, orderCount: 52 });
   });
 
   it("completes the sale when every point has finished", async () => {
     await start("day2");
     const { version } = await vichea.getSale("SO-0032");
-    await chenda.finishPickup("SO-0032", PP);
-    expect(await vichea.getSale("SO-0032")).toMatchObject({ version, status: "closed", shownStatus: "ready_for_pickup", ordersNotCollected: 3 });
+    expect(await chenda.finishPickup("SO-0032", PP)).toMatchObject({ ordersNotCollected: 3, saleCompleted: false });
+    expect(await vichea.getSale("SO-0032")).toMatchObject({ version, status: "ready_for_pickup" });
     expect((await sophea.getDelivery("SO-0032", SS)).status).toBe("ready_for_pickup");
     await chenda.finishPickup("SO-0032", SS);
-    expect(await vichea.getSale("SO-0032")).toMatchObject({ version: version + 1, status: "completed", ordersPaid: 34, ordersNotCollected: 6 });
-    const completed = await vichea.getSales({ group: "completed" });
-    expect(completed.items.map(({ number }) => number)).toContain("SO-0032");
+    expect(await vichea.getSale("SO-0032")).toMatchObject({ version: version + 1, status: "completed", collectedCount: 34, orderCount: 40 });
+    const completed = await vichea.getSales({ tab: "completed" });
+    expect(completed.sales.map(({ number }) => number)).toContain("SO-0032");
     // The rest of an order in another sale is not touched.
     expect(await dara.getOrder("0147")).toMatchObject({ status: "ordered", parts: [{ status: "ordered" }, { status: "not_collected" }] });
   });
@@ -166,7 +174,6 @@ describe("in the wrong status", () => {
     await start("day2");
     await expect(sophea.finishPickup("SO-0031", SS)).rejects.toEqual(invalidStatus("waiting_goods"));
     await sophea.finishPickup("SO-0032", SS);
-    await expect(sophea.finishPickup("SO-0032", SS)).rejects.toEqual(invalidStatus("finished"));
     await expect(sophea.arrive("SO-0032", SS, { receivedPacks: 1 })).rejects.toEqual(invalidStatus("finished"));
   });
 
@@ -175,7 +182,7 @@ describe("in the wrong status", () => {
     await expect(sophea.getDelivery("SO-0031", SS)).rejects.toEqual(invalidStatus("open"));
     await expect(sophea.arrive("SO-0031", SS, { receivedPacks: 1 })).rejects.toEqual(invalidStatus("open"));
     await expect(sophea.finishPickup("SO-0031", SS)).rejects.toEqual(invalidStatus("open"));
-    expect((await sophea.getDeliveries()).map(({ saleNumber }) => saleNumber)).not.toContain("SO-0031");
+    expect((await sophea.getDeliveries()).sales.map(({ saleNumber }) => saleNumber)).not.toContain("SO-0031");
     expect(await outcome(sophea.arrive("SO-9999", SS, { receivedPacks: 1 }))).toBe("404 NOT_FOUND");
   });
 
@@ -189,11 +196,23 @@ describe("in the wrong status", () => {
   });
 });
 
-it("finished deliveries are last in the list", async () => {
+it("finishing twice gives the same answer, and nothing happens again", async () => {
+  const state = await start("day2");
+  const first = await sophea.finishPickup("SO-0032", SS);
+  const before = structuredClone({ deliveries: state.deliveries, orders: state.orders, sales: state.sales });
+  expect(await chenda.finishPickup("SO-0032", SS)).toEqual(first);
+  expect({ deliveries: state.deliveries, orders: state.orders, sales: state.sales }).toEqual(before);
+});
+
+it("the list has the newest sale first, and can leave out what is finished", async () => {
   await start("day2");
-  await sophea.arrive("SO-0031", SS, { receivedPacks: 121 });
-  await sophea.finishPickup("SO-0031", SS);
-  const rows = (await sophea.getDeliveries()).map(({ saleNumber, status }) => [saleNumber, status]);
-  expect(rows[0]).toEqual(["SO-0032", "ready_for_pickup"]);
-  expect(rows).toContainEqual(["SO-0031", "finished"]);
+  await sophea.finishPickup("SO-0032", SS);
+  const rows = async (finished?: boolean) =>
+    (await chenda.getDeliveries({ finished })).sales.map(({ saleNumber, deliveries }) => [saleNumber, ...deliveries.map(({ point }) => point.id)]);
+  expect((await rows()).slice(0, 2)).toEqual([["SO-0032", SS, PP], ["SO-0031", SS, PP]]);
+  expect(await rows(false)).toEqual([["SO-0032", PP], ["SO-0031", SS, PP]]);
+  expect((await rows(true)).slice(0, 2)).toEqual([["SO-0032", SS], ["SO-0030", SS, PP]]);
+  const page = await chenda.getDeliveries({ limit: 1 });
+  expect(page.nextCursor).toBe(32);
+  expect((await chenda.getDeliveries({ limit: 1, cursor: page.nextCursor })).sales).toMatchObject([{ saleNumber: "SO-0031" }]);
 });

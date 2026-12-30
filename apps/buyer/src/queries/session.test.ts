@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { BuyerMe, ErrorCode } from "@agri/api";
 
-const dara: BuyerMe = { name: "Dara", username: "dara", photoUrl: null, phone: null, defaultPointId: null, locale: "km", canMessage: true };
+const dara: BuyerMe = { name: "Dara", username: "dara", phone: null, defaultPointId: null, locale: "km", canMessage: true };
 
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const refuse = (code: ErrorCode) => answer({ code, message: code, requestId: "req_1" }, 401);

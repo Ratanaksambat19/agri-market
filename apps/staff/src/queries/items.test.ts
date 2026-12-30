@@ -8,15 +8,19 @@ import { AccessProvider } from "@/access";
 import { ApiContext, connect } from "@/api";
 import { signIn } from "@/auth";
 import { LIVE } from "./keys";
-import { useItem, useItems, useSaveItem, useUploadPhoto } from "./items";
+import { useCreateItem, useItem, useItems, useSaveItem, useUploadPhoto } from "./items";
 
 // The real hooks, cache and API client, with a server that only knows items.
 
 const item = (id: string, more: Partial<Item> = {}): Item => ({
-  id, code: `VEG-${id}`, name: `Item ${id}`, photoUrl: null, pricePerKg: 3000, usualKg: 60, hidden: false, ...more,
+  id, code: `VEG-${id}`, nameKm: `Item ${id}`, nameEn: null, photoKey: null, photoUrl: null, pricePerKg: 3000, usualKg: 60, hidden: false, ...more,
 });
-const input = { name: "Item 1", pricePerKg: 3500, usualKg: 60 };
+const input = { nameKm: "Item 1", pricePerKg: 3500, usualKg: 60 };
 const photo = new Blob(["photo"], { type: "image/jpeg" });
+
+const UPLOAD = "POST /staff/uploads";
+const ALL = "GET /staff/items";
+const SHOWN = "GET /staff/items?hidden=false";
 
 let saved: Item[];
 let requests: string[];
@@ -31,9 +35,15 @@ const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 
 function answer(request: string, body: string): Response {
   const [method, path] = request.split(" ");
-  if (request === "PUT /photos/1") return new Response(null, { status: 204 });
-  if (request === "POST /staff/uploads") return Response.json({ uploadUrl: "/photos/1", photoKey: "photo_1" }, { status: 201 });
-  if (method === "GET") return Response.json(saved.filter(({ hidden }) => path.endsWith("=true") || !hidden));
+  if (request === UPLOAD) return Response.json({ photoUrl: "/photos/1", photoKey: "photo_1" }, { status: 201 });
+  if (method === "GET") {
+    // Newest first, two at a time.
+    const { searchParams } = new URL(path, "http://localhost");
+    const all = saved.filter(({ hidden }) => !searchParams.has("hidden") || !hidden).reverse();
+    const start = searchParams.has("cursor") ? all.findIndex(({ id }) => id === searchParams.get("cursor")) + 1 : 0;
+    const items = all.slice(start, start + 2);
+    return Response.json({ items, nextCursor: start + 2 < all.length ? Number(items[1].id) : null });
+  }
   const old = saved.find(({ id }) => path.endsWith(`/${id}`));
   const next = { ...(old ?? item(String(saved.length + 1))), ...JSON.parse(body) };
   saved = old ? saved.map((one) => (one === old ? next : one)) : [...saved, next];
@@ -86,33 +96,33 @@ async function open<T>(useHooks: () => T, permissions: Permission[] = ["ITEMS.VI
   return { now: () => draws[draws.length - 1], draw };
 }
 
-const names = (items?: Item[]) => items?.map(({ name }) => name);
+const names = (items?: Item[]) => items?.map(({ nameKm }) => nameKm);
 
 it("shows a saved item in both lists at once, and asks for the lists again", async () => {
   const { now } = await open(() => ({ all: useItems({ includeHidden: true }), shown: useItems(), save: useSaveItem("1") }));
   // The refresh never answers, so what shows comes from the answer to saving.
-  instead["GET /staff/items?includeHidden=true"] = instead["GET /staff/items?includeHidden=false"] = () => new Promise(() => {});
+  instead[ALL] = instead[SHOWN] = () => new Promise(() => {});
   requests = [];
-  act(() => now().save.mutate({ ...input, name: "New name", hidden: true }));
+  act(() => now().save.mutate({ ...input, nameKm: "New name", hidden: true }));
   await pass();
   expect(now().save.isSuccess).toBe(true);
-  expect(names(now().all.data)).toEqual(["New name", "Item 2", "Item 3"]);
+  expect(names(now().all.data)).toEqual(["Item 2", "New name", "Item 3"]);
   expect(names(now().shown.data)).toEqual(["Item 2"]);
-  expect(requests).toEqual(["PATCH /staff/items/1", "GET /staff/items?includeHidden=true", "GET /staff/items?includeHidden=false"]);
+  expect(requests).toEqual(["PATCH /staff/items/1", ALL, SHOWN]);
 });
 
 it("shows a new item, also when an older answer comes late", async () => {
-  const { now } = await open(() => ({ items: useItems(), save: useSaveItem() }));
-  const old = Response.json(saved);
+  const { now } = await open(() => ({ items: useItems(), save: useCreateItem() }));
+  const old = answer(SHOWN, "");
   let arrive = () => {};
-  instead["GET /staff/items?includeHidden=false"] = () => new Promise((resolve) => (arrive = () => resolve(old)));
+  instead[SHOWN] = () => new Promise((resolve) => (arrive = () => resolve(old)));
   await pass(LIVE);
   instead = {};
-  act(() => now().save.mutate({ ...input, name: "Cabbage" }));
+  act(() => now().save.mutate({ ...input, nameKm: "Cabbage" }));
   await pass();
   arrive();
   await pass();
-  expect(names(now().items.data)).toEqual(["Item 1", "Item 2", "Cabbage"]);
+  expect(names(now().items.data)).toEqual(["Cabbage", "Item 2", "Item 1"]);
 });
 
 it("opens an item from the list without a request, and with the values that were just saved", async () => {
@@ -131,7 +141,7 @@ it("asks again for an item that is not in the list yet", async () => {
   saved = [...saved, item("4")];
   draw(() => useItem("4"));
   await pass();
-  expect(now()).toMatchObject({ data: { name: "Item 4" } });
+  expect(now()).toMatchObject({ data: { nameKm: "Item 4" } });
 });
 
 it("says when an item does not exist", async () => {
@@ -145,13 +155,13 @@ it("keeps the list when saving is refused, and passes the error on", async () =>
   act(() => now().save.mutate(input));
   await pass();
   expect(now().save.error).toMatchObject({ code: "INVALID_INPUT" });
-  expect(now().items.data).toEqual([item("1"), item("2")]);
+  expect(now().items.data).toEqual([item("2"), item("1")]);
 });
 
 it("shows an item that was saved although the answer got lost", async () => {
-  const { now } = await open(() => ({ items: useItems(), save: useSaveItem() }));
+  const { now } = await open(() => ({ items: useItems(), save: useCreateItem() }));
   instead["POST /staff/items"] = () => {
-    answer("POST /staff/items", JSON.stringify({ ...input, name: "Cabbage" }));
+    answer("POST /staff/items", JSON.stringify({ ...input, nameKm: "Cabbage" }));
     return lost();
   };
   act(() => now().save.mutate(input));
@@ -165,20 +175,20 @@ it("shows an item that was saved although the answer got lost", async () => {
 
 it("sends a photo, and gives its key", async () => {
   const { now } = await open(() => useUploadPhoto(), ["ITEMS.EDIT"]);
-  await act(async () => expect(await now().mutateAsync(photo)).toEqual({ photoKey: "photo_1" }));
-  expect(requests).toEqual(["POST /staff/uploads", "PUT /photos/1"]);
+  await act(async () => expect(await now().mutateAsync(photo)).toEqual({ photoKey: "photo_1", photoUrl: "/photos/1" }));
+  expect(requests).toEqual([UPLOAD]);
 });
 
 it("gives up on an upload that hangs, but not on a slow one", async () => {
   const { now } = await open(() => useUploadPhoto());
-  instead["PUT /photos/1"] = () => new Promise((resolve) => setTimeout(() => resolve(new Response(null, { status: 204 })), 110_000));
+  instead[UPLOAD] = () => new Promise((resolve) => setTimeout(() => resolve(answer(UPLOAD, "")), 110_000));
   act(() => now().mutate(photo));
   await pass(111_000);
-  expect(now().data).toEqual({ photoKey: "photo_1" });
+  expect(now().data).toMatchObject({ photoKey: "photo_1" });
   await pass(60_000);
   expect(signal?.aborted).toBe(false);
 
-  instead["PUT /photos/1"] = () => new Promise(() => {});
+  instead[UPLOAD] = () => new Promise((_, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
   act(() => now().mutate(photo));
   await pass(119_000);
   expect(now().isPending).toBe(true);
@@ -188,34 +198,34 @@ it("gives up on an upload that hangs, but not on a slow one", async () => {
 });
 
 // "A failed upload does not leave a half-saved item", used the way the form uses it: first the photo, then the item.
-it.each<[string, string, () => Response | Promise<Response>]>([
-  ["there is no link", "POST /staff/uploads", () => refuse(400, "INVALID_INPUT")],
-  ["the photo does not arrive", "PUT /photos/1", lost],
-  ["the storage refuses the photo", "PUT /photos/1", () => new Response("<Error/>", { status: 403 })],
-])("saves nothing when %s, and a second try saves everything", async (_, request, fail) => {
-  const { now } = await open(() => ({ items: useItems(), upload: useUploadPhoto(), save: useSaveItem() }));
+it.each<[string, () => Response | Promise<Response>]>([
+  ["the server refuses the photo", () => refuse(400, "INVALID_INPUT")],
+  ["the photo does not arrive", lost],
+  ["a proxy says that it is too large", () => new Response("<html>", { status: 413 })],
+])("saves nothing when %s, and a second try saves everything", async (_, fail) => {
+  const { now } = await open(() => ({ items: useItems(), upload: useUploadPhoto(), save: useCreateItem() }));
   const submit = async () => {
     const { photoKey } = await now().upload.mutateAsync(photo);
-    await now().save.mutateAsync({ ...input, name: "Cabbage", photoKey });
+    await now().save.mutateAsync({ ...input, nameKm: "Cabbage", photoKey });
   };
-  instead[request] = fail;
+  instead[UPLOAD] = fail;
   requests = [];
   await act(() => expect(submit()).rejects.toMatchObject({ name: "ApiError" }));
   await pass();
   expect(requests).not.toContain("POST /staff/items");
   expect(saved).toHaveLength(3);
-  expect(names(now().items.data)).toEqual(["Item 1", "Item 2"]);
+  expect(names(now().items.data)).toEqual(["Item 2", "Item 1"]);
 
   instead = {};
   requests = [];
   await act(submit);
-  expect(requests.slice(0, 3)).toEqual(["POST /staff/uploads", "PUT /photos/1", "POST /staff/items"]);
+  expect(requests.slice(0, 2)).toEqual([UPLOAD, "POST /staff/items"]);
   expect(saved).toHaveLength(4);
-  expect(saved[3]).toMatchObject({ name: "Cabbage", photoKey: "photo_1" });
+  expect(saved[3]).toMatchObject({ nameKm: "Cabbage", photoKey: "photo_1" });
 });
 
 it("asks and sends nothing without the permission", async () => {
-  const { now } = await open(() => ({ items: useItems(), create: useSaveItem(), upload: useUploadPhoto() }), ["SALES.VIEW"]);
+  const { now } = await open(() => ({ items: useItems(), create: useCreateItem(), upload: useUploadPhoto() }), ["SALES.VIEW"]);
   act(() => now().create.mutate(input));
   act(() => now().upload.mutate(photo));
   await pass();

@@ -3,7 +3,7 @@ import { QueryClientProvider, useQueries } from "@tanstack/react-query";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DeliverySummary, Handover, HandoverInput, HandoverPart, HandoverResult, PaymentMethod, PickupRow } from "@agri/api";
+import type { DeliveryDetail, FinishResult, Handover, HandoverInput, HandoverPart, HandoverResult, PaymentMethod, PickupRow, PickupSummary } from "@agri/api";
 import { AccessProvider } from "@/access";
 import { ApiContext, connect } from "@/api";
 import { signIn, signOut } from "@/auth";
@@ -24,17 +24,23 @@ const PAY = `POST ${ORDER}`;
 const LIST = "GET /staff/deliveries/SO-0031/sen_sok/orders";
 const LIST_2 = "GET /staff/deliveries/SO-0032/sen_sok/orders";
 const FINISH = "POST /staff/deliveries/SO-0031/sen_sok/finish";
+const GET_DELIVERY = "GET /staff/deliveries/SO-0031/sen_sok";
 
 const part = (id: string, saleNumber: string, amount: number, status: HandoverPart["status"] = "ready_for_pickup"): HandoverPart =>
   ({ id, saleNumber, saleName: saleNumber, status, amount, lines: [] });
 const sum = (some: { amount: number }[]) => some.reduce((total, { amount }) => total + amount, 0);
+
+const SUMMARY: PickupSummary = {
+  ordersCollected: 28, money: { cash: 214_000, khqr: 147_500, total: 361_500 },
+  ordersLeft: [{ orderNumber: "0136", buyerName: "Mealea", phone: "+85512000032", packs: 4, amount: 10_000 }],
+};
 
 let parts: HandoverPart[];
 /** The status for a key that comes back with another method. 0 gives the first answer again. The SRS does not say which. */
 let refusesOtherMethod: number;
 let methods: Map<string, PaymentMethod>;
 let payments: (HandoverResult & { key: string; partIds: string[] })[];
-let delivery: DeliverySummary;
+let delivery: DeliveryDetail;
 /** Every request, and the keys of the payments among them. */
 let requests: string[];
 let sentKeys: string[];
@@ -63,7 +69,7 @@ function pay(key: string, { method, partIds, expectedAmount }: HandoverInput): R
   const wanted = parts.filter(({ id }) => partIds.includes(id));
   if (wanted.every(({ status }) => status === "paid")) return refuse(409, "ALREADY_PAID");
   if (sum(ready()) !== expectedAmount || ready().length !== wanted.length) return refuse(409, "AMOUNT_CHANGED");
-  const payment = { key, partIds, orderNumber: "0147", amount: expectedAmount, method, paidAt: "2026-12-29T06:40:00Z" };
+  const payment = { key, partIds, paymentId: `pay_${payments.length + 1}`, orderNumber: "0147", amount: expectedAmount, method, packs: 8, paidAt: "2026-12-29T06:40:00Z" };
   payments.push(payment);
   parts = parts.map((one) => (partIds.includes(one.id) ? { ...one, status: "paid" } : one));
   return Response.json(payment);
@@ -71,11 +77,16 @@ function pay(key: string, { method, partIds, expectedAmount }: HandoverInput): R
 
 function answer(request: string, init: RequestInit): Response {
   if (request === PAY) return pay(new Headers(init.headers).get("Idempotency-Key")!, JSON.parse(String(init.body)));
-  if (request === FINISH) return Response.json((delivery = { ...delivery, status: "finished" }));
+  if (request === FINISH) {
+    delivery = { ...delivery, status: "finished" };
+    const { ordersCollected, money, ordersLeft } = SUMMARY;
+    return Response.json({ status: "finished", ordersCollected, money, ordersNotCollected: ordersLeft.length, saleCompleted: true } satisfies FinishResult);
+  }
+  if (request.endsWith("/summary")) return Response.json(SUMMARY);
   if (request === LIST || request === LIST_2) {
     const { id, status, amount } = parts[request === LIST ? 0 : 1];
     const method = payments.find(({ partIds }) => partIds.includes(id))?.method ?? null;
-    return Response.json([{ orderNumber: "0146", status: "paid", amount }, { orderNumber: "0147", status, amount, method }]);
+    return Response.json({ orders: [{ orderNumber: "0146", status: "paid", amount }, { orderNumber: "0147", status, amount, method }], nextCursor: null });
   }
   if (request === `GET ${ORDER}` || request.endsWith("/scan")) {
     if (ready().length === 0) return refuse(409, parts.some(({ status }) => status === "ordered") ? "NOT_READY" : "ALREADY_PAID");
@@ -96,9 +107,9 @@ beforeEach(() => {
   refusesOtherMethod = 0;
   methods = new Map();
   delivery = {
-    saleNumber: "SO-0031", saleName: "Mixed vegetables", province: { id: "kampong_thom", name: "Kampong Thom" },
+    saleNumber: "SO-0031", saleName: "Mixed vegetables",
     pickupDate: "2026-12-29", point: { id: "sen_sok", name: "Sen Sok" }, status: "ready_for_pickup",
-    expectedPacks: 121, receivedPacks: 121, orders: 29, ordersPaid: 12,
+    expectedPacks: 121, receivedPacks: 121, orders: 29, ordersCollected: 12, buyers: 29, items: [], arrivedAt: "2026-12-29T05:55:00Z", arrivedBy: "Sophea", finishedAt: null, finishedBy: null,
   };
   requests = [];
   sentKeys = [];
@@ -301,6 +312,25 @@ describe("when something changes between two tries", () => {
     expect(new Set(sentKeys).size).toBe(1);
     expect(payments).toMatchObject([{ method: "KHQR" }]);
     expect(heard.onSuccess.mock.lastCall?.[0].method).toBe("KHQR");
+  });
+
+  it("finds the payment on a later page of the pickup list too", async () => {
+    const { tap, heard } = await openHandover();
+    const all = (request: string) => answer(request, {});
+    const pages = (request: string) => {
+      instead[request] = () => Response.json({ orders: [{ orderNumber: "0100", status: "paid", amount: 1 }], nextCursor: 100 });
+      instead[`${request}?cursor=100`] = () => all(request);
+    };
+    pages(LIST);
+    pages(LIST_2);
+    instead[PAY] = (normal) => {
+      delete instead[PAY];
+      return cut(normal);
+    };
+    tap("CASH");
+    await pass();
+    expect(heard.onSuccess.mock.lastCall?.[0]).toMatchObject({ method: "CASH", amount: 22_300 });
+    expect(payments).toHaveLength(1);
   });
 
   it("gives the saved method if the first try did arrive", async () => {
@@ -852,18 +882,21 @@ describe("scanning and finishing", () => {
     expect(now().error).toMatchObject({ code: "WRONG_POINT", details: { point: { name: "Phnom Penh" } } });
   });
 
-  it("finishes the pickup, and shows the finished delivery without asking for it", async () => {
+  it("finishes the pickup, and shows it at once", async () => {
     const done = vi.fn();
     const now = await use(() => ({
       delivery: useDelivery("SO-0031", "sen_sok").data, summary: usePickupSummary(delivery), finish: useFinishPickup(delivery),
     }));
+    expect(now().summary.data).toMatchObject({ orders: 29, packsHandedOver: 117 });
     requests = [];
+    // The refresh never answers, so what shows comes from the answer to finishing.
+    instead[GET_DELIVERY] = () => new Promise(() => {});
     act(() => now().finish.mutate(undefined, { onSuccess: done }));
     await pass();
-    expect(done.mock.lastCall?.[0]).toMatchObject({ status: "finished" });
-    expect(now().delivery?.status).toBe("finished");
-    // The summary of a finished pickup would be refused, so it is not asked for either.
-    expect(requests).toEqual([FINISH]);
+    expect(done.mock.lastCall?.[0]).toMatchObject({ status: "finished", ordersNotCollected: 1 });
+    expect(now().delivery).toMatchObject({ status: "finished", saleName: "Mixed vegetables" });
+    // Who finished it, and when, is not in that answer. The summary would be refused, so it is not asked for.
+    expect(requests).toEqual([FINISH, GET_DELIVERY]);
   });
 
   it("shows that the pickup is finished when only the answer got lost", async () => {

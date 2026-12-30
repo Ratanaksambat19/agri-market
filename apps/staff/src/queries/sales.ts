@@ -1,27 +1,27 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { ApiError, type DraftInput, type Page, type SaleDetail, type SaleSummary } from "@agri/api";
+import { ApiError, type DraftChange, type DraftInput, type SaleDetail, type SalePage, type StaffApi } from "@agri/api";
 import { formatTime } from "@agri/shared";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
 import { keys, LIVE } from "./keys";
 
 /**
- * GET /staff/sales?group=. `data` holds the rows of every page so far, so the result fits QueryState,
+ * GET /staff/sales?tab=. `data` holds the rows of every page so far, so the result fits QueryState,
  * and its `refetch` fits PullToRefresh. A refresh loads all those pages again, and shows them together.
  *
  * At the end of the list: if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage().
  * Without the last part, a page that fails is asked for again at once, without end. Then the rows stay.
  * Show "Try again" below them, which calls fetchNextPage().
  */
-export function useSales(group: "active" | "completed") {
+export function useSales(tab: "in_progress" | "completed") {
   const api = useApi();
   const { can } = useAccess();
   return useInfiniteQuery({
-    queryKey: [...keys.sales, group],
-    queryFn: ({ pageParam, signal }) => api.getSales({ group, cursor: pageParam }, { signal }),
-    initialPageParam: null as string | null,
+    queryKey: [...keys.sales, tab],
+    queryFn: ({ pageParam, signal }) => api.getSales({ tab, cursor: pageParam }, { signal }),
+    initialPageParam: null as number | null,
     getNextPageParam: (page) => page.nextCursor,
-    select: ({ pages }) => pages.flatMap(({ items }) => items),
+    select: ({ pages }) => pages.flatMap(({ sales }) => sales),
     enabled: can("sales.view"),
     refetchInterval: LIVE,
   });
@@ -58,6 +58,18 @@ export function useProvinces() {
     queryFn: ({ signal }) => api.getProvinces({ signal }),
     enabled: can("sales.create"),
     staleTime: Infinity,
+  });
+}
+
+/** GET /staff/sales/:number/post-preview. What buyers will read in the Telegram channel. */
+export function usePostPreview(sale: SaleDetail) {
+  const api = useApi();
+  const { can } = useAccess();
+  return useQuery({
+    // With the version, so a changed draft never shows its old post.
+    queryKey: [...keys.postPreview(sale.number), sale.version],
+    queryFn: ({ signal }) => api.getPostPreview(sale.number, { signal }),
+    enabled: can("sales.view"),
   });
 }
 
@@ -111,25 +123,37 @@ async function sendAndCheck(
 /** Everything in the sale that a form can change. */
 const toInput = ({ name, province, sellingDate, closesAt, items }: SaleDetail): DraftInput => ({
   name,
-  provinceId: province?.id ?? "",
-  sellingDate: sellingDate ?? "",
-  closingTime: closesAt ? formatTime(closesAt) : "",
+  provinceId: province.id,
+  sellingDate,
+  closingTime: formatTime(closesAt),
   items,
 });
 
-/** Whether the sale has all of this. An empty field counts as empty, not as missing. */
-function hasInput(sale: SaleDetail, { name, provinceId, sellingDate, closingTime, items }: DraftInput): boolean {
+/** Whether the sale has all of this. */
+function hasInput(sale: SaleDetail, { name, provinceId, sellingDate, closingTime, items }: DraftChange): boolean {
   const rows = (some: { itemId: string; offeredKg: number }[]) => some.map((one) => `${one.itemId} ${one.offeredKg}`).sort().join();
   return (
     (name === undefined || name.trim() === sale.name) &&
-    (provinceId === undefined || provinceId === (sale.province?.id ?? "")) &&
-    (sellingDate === undefined || sellingDate === (sale.sellingDate ?? "")) &&
-    (closingTime === undefined || closingTime === (sale.closesAt ? formatTime(sale.closesAt) : "")) &&
+    (provinceId === undefined || provinceId === sale.province.id) &&
+    (sellingDate === undefined || sellingDate === sale.sellingDate) &&
+    (closingTime === undefined || closingTime === formatTime(sale.closesAt)) &&
     (items === undefined || rows(items) === rows(sale.items))
   );
 }
 
-/** POST /staff/sales. After a lost answer nobody can tell whether there is a new draft, so look in the list first. */
+/**
+ * The server takes a change to a draft without looking at its version, so this looks first. Then nobody undoes or
+ * deletes work they have not seen. A change in the moment in between still gets lost, until the server checks it.
+ */
+async function requireSameVersion(api: StaffApi, sale: SaleDetail): Promise<void> {
+  const now = await api.getSale(sale.number);
+  if (now.status === "draft" && now.version !== sale.version) throw new ApiError(409, "CHANGED");
+}
+
+/**
+ * POST /staff/sales. The server needs every field, also of a draft.
+ * After a lost answer nobody can tell whether there is a new draft, so look in the list first.
+ */
 export function useCreateDraft() {
   const api = useApi();
   return useActionMutation("sales.create", {}, {
@@ -138,26 +162,25 @@ export function useCreateDraft() {
   });
 }
 
-/** PATCH /staff/sales/:number, with the version of the sale. After CHANGED, `sale` is the new version: fill the form again. */
+/** PATCH /staff/sales/:number. After CHANGED, `sale` is the new version: fill the form again. */
 export function useSaveDraft(sale: SaleDetail) {
   const api = useApi();
   return useActionMutation("sales.edit", { status: sale.status }, {
     ...useAfterChange(sale.number),
-    mutationFn: (input: DraftInput) =>
-      sendAndCheck(
-        () => api.updateDraft(sale.number, { ...input, version: sale.version }),
+    mutationFn: async (input: DraftChange) => {
+      await requireSameVersion(api, sale);
+      return sendAndCheck(
+        () => api.updateDraft(sale.number, input),
         () => api.getSale(sale.number),
         // One version later, with this change and no other. Otherwise it is the change of someone else, and the next step
         // of the form would undo it.
         (now) => now.status === "draft" && now.version === sale.version + 1 && hasInput(now, { ...toInput(sale), ...input }),
-      ),
+      );
+    },
   });
 }
 
-/**
- * DELETE /staff/sales/:number. Gives CHANGED when someone else changed the draft, so nobody deletes work they have not seen.
- * A change in the moment between looking and deleting still gets lost, until DELETE takes a version like the other changes.
- */
+/** DELETE /staff/sales/:number. Gives CHANGED when someone else changed the draft. */
 export function useDeleteDraft(sale: SaleDetail) {
   const api = useApi();
   const client = useQueryClient();
@@ -165,8 +188,7 @@ export function useDeleteDraft(sale: SaleDetail) {
     ...useAfterChange(sale.number),
     mutationFn: async () => {
       try {
-        const now = await api.getSale(sale.number);
-        if (now.status === "draft" && now.version !== sale.version) throw new ApiError(409, "CHANGED");
+        await requireSameVersion(api, sale);
         await api.deleteDraft(sale.number);
       } catch (error) {
         // Someone else deleted it, or the first try did and its answer got lost. Gone is what the person wants.
@@ -176,9 +198,9 @@ export function useDeleteDraft(sale: SaleDetail) {
     onSuccess: () => {
       // The screen that shows the draft keeps it until it closes. Opening it again gives NOT_FOUND.
       client.removeQueries({ queryKey: keys.sale(sale.number) });
-      client.setQueriesData<InfiniteData<Page<SaleSummary>>>({ queryKey: keys.sales }, (list) => list && {
+      client.setQueriesData<InfiniteData<SalePage>>({ queryKey: keys.sales }, (list) => list && {
         ...list,
-        pages: list.pages.map((page) => ({ ...page, items: page.items.filter(({ number }) => number !== sale.number) })),
+        pages: list.pages.map((page) => ({ ...page, sales: page.sales.filter(({ number }) => number !== sale.number) })),
       });
     },
   });
@@ -212,7 +234,7 @@ export function useSetClosingTime(sale: SaleDetail) {
       sendAndCheck(
         () => api.setClosingTime(sale.number, { closingTime }),
         () => api.getSale(sale.number),
-        (now) => now.closesAt !== null && formatTime(now.closesAt) === closingTime,
+        (now) => formatTime(now.closesAt) === closingTime,
       ),
   });
 }

@@ -13,7 +13,7 @@ export interface ClientOptions {
   onSignedOut: (error: ApiError) => void;
   /** After a 403. The error is still thrown. */
   onForbidden: (error: ApiError) => void;
-  /** Gets X-Server-Time from every answer. Connect it to the clock in @agri/shared. */
+  /** Gets the server's time from every answer. Connect it to the clock in @agri/shared. */
   onServerTime?: (iso: string) => void;
   baseUrl?: string;
 }
@@ -29,9 +29,12 @@ interface Call extends RequestOptions {
   /** Fills the ":name" parts of the path. */
   params?: Params;
   query?: Query;
+  /** Sent as JSON, except a form with a file. */
   body?: unknown;
   /** Sent as Idempotency-Key, so sending the same thing twice counts once. */
   key?: string;
+  /** Instead of 30 seconds, for something large. */
+  timeout?: number;
 }
 
 export interface DownloadedFile {
@@ -62,18 +65,21 @@ export function createClient({
     try {
       return await withNetworkErrors(signal, async () => {
         const token = await getToken();
+        // The browser itself describes a form, because only it knows where each part ends.
+        const isForm = body instanceof FormData;
         const response = await fetch(url, {
           method,
           headers: {
             "Accept-Language": getLocale(),
             ...(token && { Authorization: `Bearer ${token}` }),
-            ...(body !== undefined && { "Content-Type": "application/json" }),
+            ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
             ...(key !== undefined && { "Idempotency-Key": key }),
           },
-          body: body === undefined ? undefined : JSON.stringify(body),
+          body: isForm || body === undefined ? body : JSON.stringify(body),
           signal: limit.signal,
         });
-        const serverTime = response.headers.get("X-Server-Time");
+        // The mock plays another day, and says so in X-Server-Time. The real server has only the usual header, in whole seconds.
+        const serverTime = response.headers.get("X-Server-Time") ?? response.headers.get("Date");
         if (serverTime) onServerTime?.(serverTime);
         if (!response.ok) throw await toApiError(response);
         return await read(response);
@@ -90,7 +96,7 @@ export function createClient({
   return {
     /** For an endpoint that returns data. */
     json: <T>(method: Method, path: string, call: Call = {}) =>
-      send(method, path, call, (response) => readJson<T>(response), TIMEOUT),
+      send(method, path, call, (response) => readJson<T>(response), call.timeout ?? TIMEOUT),
 
     /** For an endpoint that returns nothing: a 204, or any other success with no body. */
     nothing: (method: Method, path: string, call: Call = {}) =>

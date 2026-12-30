@@ -24,43 +24,44 @@ const pages = Object.entries(files)
   .map(([file, { default: Page }]) => ({ path: file.replace(/^.*\(staff\)|\/page\.tsx$/g, ""), Page }))
   // The first page only sends people on.
   .filter(({ path }) => path !== "");
-const SALE = ["draft", "open", "closed", "completed"] as const;
+const SALE = ["draft", "open", "closed", "ready_for_pickup", "completed"] as const;
 const DELIVERY = ["waiting_goods", "ready_for_pickup", "finished"] as const;
 
 const TIME = "2026-12-28T08:00:00Z";
 const point = { id: "sen_sok", name: "Sen Sok" };
 const province = { id: "kampong_thom", name: "Kampong Thom" };
-const item = { id: "it_1", code: "VEG-001", name: "Morning glory", photoUrl: null, pricePerKg: 3000, usualKg: 60, hidden: false };
+const item = { id: "it_1", code: "VEG-001", nameKm: "ត្រកួន", nameEn: "Morning glory", photoKey: null, photoUrl: null, pricePerKg: 3000, usualKg: 60, hidden: false };
 const handover = { orderNumber: "0147", buyerName: "Dara", amount: 0, packs: 0, parts: [], laterParts: [] };
-const page = (...items: unknown[]) => ({ pages: [{ items, nextCursor: null }], pageParams: [null] });
+const page = (list: object) => ({ pages: [{ ...list, nextCursor: null }], pageParams: [null] });
 
 const saleWith = (status: SaleDetail["status"]): SaleDetail => ({
-  number: "SO-0031", name: "Mixed vegetables", province, status, shownStatus: status,
+  number: "SO-0031", name: "Mixed vegetables", province, status,
   sellingDate: "2026-12-28", pickupDate: "2026-12-29", closesAt: TIME,
-  offeredKg: 60, orderedKg: 20, buyers: 1, totalAmount: 60_000, ordersPaid: 0, ordersNotCollected: 0,
-  version: 1, channelPost: "posted",
-  items: [{ id: "si_1", itemId: "it_1", name: item.name, photoUrl: null, pricePerKg: 3000, offeredKg: 60, orderedKg: 20 }],
-  points: [{ point, status: "waiting_goods", buyers: 1, packs: 20 }],
+  itemCount: 1, offeredKg: 60, orderedKg: 20, buyerCount: 1, totalAmount: 60_000, orderCount: 1, collectedCount: 0,
+  version: 1, channelPost: "sent",
+  items: [{ id: "si_1", itemId: "it_1", nameKm: item.nameKm, nameEn: item.nameEn, photoUrl: null, pricePerKg: 3000, offeredKg: 60, orderedKg: 20, hidden: false }],
+  points: [{ ...point, buyerCount: 1, orderedKg: 20 }],
 });
 const deliveryWith = (status: DeliveryDetail["status"]): DeliveryDetail => ({
-  saleNumber: "SO-0031", saleName: "Mixed vegetables", province, pickupDate: "2026-12-29", point, status,
-  expectedPacks: 20, receivedPacks: null, orders: 1, ordersPaid: 0, items: [], arrivedAt: null, arrivedBy: null,
+  saleNumber: "SO-0031", saleName: "Mixed vegetables", pickupDate: "2026-12-29", point, status,
+  expectedPacks: 20, receivedPacks: null, orders: 1, ordersCollected: 0, buyers: 1, items: [], arrivedAt: null, arrivedBy: null, finishedAt: null, finishedBy: null,
 });
 
 /** What the server would answer, by the first part of the key in queries/keys.ts. A new key needs a line here. */
 const answersFor = (sale: SaleDetail, delivery: DeliveryDetail): Record<string, unknown> => ({
   me: { name: "Test", username: "test", role: { key: "test", name: "Test" }, points: [point], permissions: {} } satisfies StaffMe,
   items: [item],
-  sales: page(sale),
+  sales: page({ sales: [sale] }),
   sale,
   provinces: [province],
-  orderTotals: [],
-  saleOrders: page(),
-  sortingList: [],
+  postPreview: { html: "<b>Mixed vegetables</b>", button: "Order" },
+  orderTotals: { final: true, offeredKg: 60, orderedKg: 20, items: [] },
+  saleOrders: page({ orders: [] }),
+  sortingList: { points: [] },
   deliveries: [delivery],
   delivery,
   pickupList: [],
-  pickupSummary: { orders: 1, ordersPaid: 0, packsHandedOver: 0, cash: 0, khqr: 0, total: 0, remaining: [] },
+  pickupSummary: { ordersCollected: 0, money: { cash: 0, khqr: 0, total: 0 }, ordersLeft: [] },
   handover,
 });
 

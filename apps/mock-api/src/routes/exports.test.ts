@@ -17,9 +17,9 @@ const { staff: khmer } = as("distributor", "km");
 const SORTING = { type: "SORTING_LIST", pointId: "sen_sok" } as const;
 
 async function download(input: ExportInput, sale = "SO-0031", api = staff) {
-  const { downloadUrl } = await api.createExport(sale, input);
+  const { url } = await api.createExport(sale, input);
   // No token and another cookie, like a phone that opens the link in another app.
-  const answer = await request(downloadUrl, {}, "another");
+  const answer = await request(url, {}, "another");
   expect(answer.status).toBe(200);
   return { headers: answer.headers, body: Buffer.from(await answer.arrayBuffer()) };
 }
@@ -83,15 +83,14 @@ describe("the link", () => {
   it("cannot be guessed, and works for 10 minutes", async () => {
     const make = () => staff.createExport("SO-0031", { type: "ORDERS", format: "PDF" });
     const [first, second] = [await make(), await make()];
-    expect(first.downloadUrl).not.toBe(second.downloadUrl);
+    expect(first.url).not.toBe(second.url);
     expect(first.expiresAt).toBe("2026-12-28T09:15:00.000Z");
     const status = async (url: string) => (await request(url)).status;
-    expect(await status(first.downloadUrl.replace(/exports\/[^/]+/, `exports/${crypto.randomUUID()}`))).toBe(404);
-    expect(await status(first.downloadUrl.replace("orders", "sorting"))).toBe(404);
+    expect(await status(first.url.replace(/exports\/[^/]+/, `exports/${crypto.randomUUID()}`))).toBe(404);
     // Opening it twice works, because some phones ask twice.
-    expect([await status(first.downloadUrl), await status(first.downloadUrl)]).toEqual([200, 200]);
+    expect([await status(first.url), await status(first.url)]).toEqual([200, 200]);
     vi.setSystemTime(Date.parse("2026-12-28T09:10:00+07:00"));
-    expect(await status(first.downloadUrl)).toBe(404);
+    expect(await status(first.url)).toBe(404);
   });
 
   it("is refused for a draft, and for a wrong request", async () => {
@@ -108,7 +107,7 @@ describe("the link", () => {
 describe("the Excel file", () => {
   it("has the total of each item for the province, and no buyers", async () => {
     const rows = await excel({ type: "PROVINCE_TOTAL" });
-    const totals = await staff.getOrderTotals("SO-0031");
+    const { items: totals } = await staff.getOrderTotals("SO-0031");
     expect(rows.slice(-7)).toEqual([["Item", "Kg"], ...totals.map(({ name, orderedKg }) => [name, orderedKg]), ["Total", 212]]);
     expect(JSON.stringify(rows)).not.toContain("Dara");
   });
@@ -129,7 +128,7 @@ describe("the Excel file", () => {
 
   it("has the packs of each buyer at one point", async () => {
     const rows = await excel(SORTING);
-    const list = await staff.getSortingList("SO-0031", { pointId: "sen_sok" });
+    const { points: [{ buyers: list }] } = await staff.getSortingList("SO-0031", { pointId: "sen_sok" });
     expect(rows.slice(-30, -1).map(([number, , , packs]) => [number, packs])).toEqual(list.map(({ orderNumber, packs }) => [orderNumber, packs]));
     expect(rows.at(-1)).toEqual(["Total", "29", 121]);
     expect(rows).toContainEqual(["Drop-off point: Sen Sok"]);
@@ -147,7 +146,7 @@ describe("the Excel file", () => {
     const headers = { Authorization: "Bearer distributor", "Content-Type": "application/json" };
     const body = JSON.stringify({ type: "ORDERS", format: "XLSX" });
     const link = await (await request("/api/v1/staff/sales/SO-0031/exports", { method: "POST", headers, body }, "names")).json();
-    const files = unzip(Buffer.from(await (await request(link.downloadUrl)).arrayBuffer()));
+    const files = unzip(Buffer.from(await (await request(link.url)).arrayBuffer()));
     expect(files["xl/sharedStrings.xml"]).toContain("SO-0031, &lt;b&gt;&quot;R&amp;D&quot;&lt;/b&gt; </t>");
   });
 });
@@ -180,7 +179,7 @@ describe("the PDF file", () => {
     const headers = { Authorization: "Bearer distributor", "Content-Type": "application/json" };
     const body = JSON.stringify({ type: "PROVINCE_TOTAL", format: "PDF" });
     const link = await (await request("/api/v1/staff/sales/SO-0031/exports", { method: "POST", headers, body }, "khmer")).json();
-    const file = await (await request(link.downloadUrl)).text();
+    const file = await (await request(link.url)).text();
     expect(file).toContain("(VEG-001 ");
   });
 });

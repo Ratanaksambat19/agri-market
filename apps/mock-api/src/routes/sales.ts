@@ -1,9 +1,9 @@
-import type { DraftInput, Ref, SaleSummary } from "@agri/api";
+import type { DraftChange, DraftInput, PublishInput, Ref, SortingList } from "@agri/api";
 import { Hono } from "hono";
 import { requires } from "../auth";
 import { isoDate } from "../clock";
 import { Failure } from "../errors";
-import { page, readBody, type Env, type View } from "../request";
+import { page, pageByNumber, readBody, type Env, type View } from "../request";
 import {
   findPoint,
   findSale,
@@ -16,7 +16,7 @@ import {
   type StoredSale,
   type StoredSaleItem,
 } from "../state";
-import { closesAt, orderTotals, saleDetail, saleOrders, saleSummary, sortingList } from "../views/sales";
+import { closesAt, orderTotals, postPreview, saleDetail, saleOrders, saleSummary, sortingPoint } from "../views/sales";
 
 // ---------- Closing (SRS 8.3) ----------
 
@@ -27,8 +27,8 @@ import { closesAt, orderTotals, saleDetail, saleOrders, saleSummary, sortingList
 export function closeDueSales(state: State): void {
   const now = state.clock.now();
   for (const sale of state.sales) {
-    if (sale.channelPost === "pending") sale.channelPost = "posted";
-    if (sale.status === "open" && closesAt(sale)! <= now) closeSale(state, sale);
+    if (sale.channelPost === "pending") sale.channelPost = "sent";
+    if (sale.status === "open" && closesAt(sale) <= now) closeSale(state, sale);
   }
 }
 
@@ -66,46 +66,45 @@ function isDate(value: unknown): boolean {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
 
-function areItems(state: State, value: unknown): boolean {
-  if (!Array.isArray(value)) return false;
-  const rows = value as Partial<NonNullable<DraftInput["items"]>[number] | null>[];
-  const known = rows.every((row) => state.items.some(({ id }) => id === row?.itemId));
+function areItems(state: State, value: unknown, known: string[]): boolean {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 100) return false;
+  const rows = value as Partial<DraftInput["items"][number] | null>[];
+  // A hidden item cannot come into a sale. One that was already there may stay while the draft is changed.
+  const exist = rows.every((row) => state.items.some(({ id, hidden }) => id === row?.itemId && (!hidden || known.includes(id))));
   const amounts = rows.every((row) => Number.isSafeInteger(row?.offeredKg) && row!.offeredKg! > 0);
-  return known && amounts && new Set(rows.map((row) => row?.itemId)).size === rows.length;
+  return exist && amounts && new Set(rows.map((row) => row?.itemId)).size === rows.length;
 }
 
-/** A field may be missing or empty in a draft. What is there must be right. */
-function checkDraft(state: State, input: DraftInput) {
-  const rules: Record<Exclude<keyof DraftInput, "version">, (value: unknown) => boolean> = {
-    name: (value) => typeof value === "string",
-    provinceId: (value) => value === "" || state.provinces.some(({ id }) => id === value),
-    sellingDate: (value) => value === "" || isDate(value),
-    closingTime: (value) => value === "" || isTime(value),
-    items: (value) => areItems(state, value),
+const FIELDS = ["name", "provinceId", "sellingDate", "closingTime", "items"] as const satisfies (keyof DraftInput)[];
+
+/** Every wrong field is in details.fields. A new draft needs all of them, and a change only has some. */
+function checkDraft(state: State, input: DraftChange, sale?: StoredSale) {
+  const rules: Record<keyof DraftInput, (value: unknown) => boolean> = {
+    name: (value) => typeof value === "string" && value.trim() !== "" && value.length <= 100,
+    provinceId: (value) => state.provinces.some(({ id }) => id === value),
+    sellingDate: isDate,
+    closingTime: isTime,
+    items: (value) => areItems(state, value, sale?.items.map(({ itemId }) => itemId) ?? []),
   };
-  const fields = (Object.keys(rules) as (keyof typeof rules)[]).filter(
-    (field) => input[field] !== undefined && !rules[field](input[field]),
-  );
+  const fields = FIELDS.filter((field) => (input[field] === undefined ? !sale : !rules[field](input[field])));
   if (fields.length > 0) throw new Failure("INVALID_INPUT", { fields });
 }
 
 /** A copy of the item as it is now. The copy in a draft is made again when the sale opens. */
-function toSaleItem(state: State, sale: StoredSale, itemId: string, offeredKg: number): StoredSaleItem {
-  const { name, photoUrl, pricePerKg } = state.items.find(({ id }) => id === itemId)!;
+function toSaleItem(state: State, sale: Pick<StoredSale, "number" | "items">, itemId: string, offeredKg: number): StoredSaleItem {
+  const { name, photoKey, pricePerKg } = state.items.find(({ id }) => id === itemId)!;
   const id = sale.items.find((one) => one.itemId === itemId)?.id ?? `si_${sale.number}_${itemId}`;
-  return { id, itemId, name, photoUrl, pricePerKg, offeredKg, orderedKg: 0 };
+  return { id, itemId, name, photoKey, pricePerKg, offeredKg, orderedKg: 0 };
 }
 
-/** Leaving a field out keeps it. Sending "" empties it. */
-function changeDraft({ state, text }: View, sale: StoredSale, input: DraftInput) {
-  checkDraft(state, input);
+/** Leaving a field out keeps it. */
+function changeDraft({ state, text }: View, sale: StoredSale, input: DraftChange) {
+  checkDraft(state, input, sale);
   const { provinceId = sale.provinceId, sellingDate = sale.sellingDate, closingTime = sale.closingTime, items } = input;
   const name = input.name?.trim();
-  // The form sends the name back in one language. When it is still the same, the other language stays too.
+  // The form sends the name back as it was shown. When it is still the same, the other language stays too.
   if (name !== undefined && name !== text(sale.name)) sale.name = { km: name, en: name };
-  sale.provinceId = provinceId || null;
-  sale.sellingDate = sellingDate || null;
-  sale.closingTime = closingTime || null;
+  Object.assign(sale, { provinceId, sellingDate, closingTime });
   if (items) sale.items = items.map(({ itemId, offeredKg }) => toSaleItem(state, sale, itemId, offeredKg));
 }
 
@@ -118,17 +117,14 @@ function requireVersion(sale: StoredSale, version: unknown) {
 /** Everything that stops a draft from opening, by the name of its field in DraftInput. */
 function problems(state: State, sale: StoredSale): (keyof DraftInput)[] {
   const now = state.clock.now();
-  const { name, provinceId, sellingDate, closingTime, items } = sale;
-  const closing = closesAt(sale);
+  const { sellingDate, items } = sale;
   const isToday = sellingDate === isoDate(now);
   const wrong = {
-    name: !name.km,
-    provinceId: !provinceId,
     // A sale opens only on its selling day (PRD question 6).
     sellingDate: !isToday,
     // On another day the time itself can be fine, so then only the day is wrong.
-    closingTime: !closingTime || (isToday && closing! <= now),
-    items: items.length === 0,
+    closingTime: isToday && closesAt(sale) <= now,
+    items: items.some(({ itemId }) => state.items.find(({ id }) => id === itemId)!.hidden),
   };
   return (Object.keys(wrong) as (keyof typeof wrong)[]).filter((field) => wrong[field]);
 }
@@ -137,30 +133,21 @@ function problems(state: State, sale: StoredSale): (keyof DraftInput)[] {
 
 const saleNumber = (count: number) => `SO-${String(count).padStart(4, "0")}`;
 
-/** True for every number a sale has or had, also a deleted draft. */
-const wasUsed = (state: State, number: string) =>
-  /^SO-\d{4,}$/.test(number) && Number(number.slice(3)) < state.next.sale;
+const numberOf = ({ number }: StoredSale) => Number(number.slice(3));
 
-const GROUPS: Record<string, SaleSummary["status"][]> = {
-  active: ["draft", "open", "closed"],
+const TABS: Record<string, StoredSale["status"][]> = {
+  in_progress: ["draft", "open", "closed"],
   completed: ["completed"],
 };
 
 export const sales = new Hono<Env>()
-  // A05. Newest first. The last row of a page may be gone when the next page is asked for: a draft can be deleted, and
-  // a sale can complete. So its number stays in the list while the page is worked out, and scrolling goes on after it.
+  // A05. Newest first.
   .get("/sales", requires("SALES.VIEW"), (c) => {
-    const group = c.req.query("group") ?? "active";
-    if (!Object.hasOwn(GROUPS, group)) throw new Failure("INVALID_INPUT", { fields: ["group"] });
-    const statuses = GROUPS[group];
-    const { state } = c.var;
-    const cursor = c.req.query("cursor");
-    const numbers = state.sales
-      .filter(({ status, number }) => statuses.includes(status) && number !== cursor)
-      .map(({ number }) => number);
-    if (cursor !== undefined && wasUsed(state, cursor)) numbers.push(cursor);
-    const { items, nextCursor } = page(c, numbers.sort().reverse(), (number) => number);
-    return c.json({ items: items.map((number) => saleSummary(c.var, findSale(state, number))), nextCursor });
+    const tab = c.req.query("tab") ?? "in_progress";
+    if (!Object.hasOwn(TABS, tab)) throw new Failure("INVALID_INPUT", { fields: ["tab"] });
+    const some = c.var.state.sales.filter(({ status }) => TABS[tab].includes(status)).sort((a, b) => numberOf(b) - numberOf(a));
+    const { rows, nextCursor } = pageByNumber(c, some, numberOf);
+    return c.json({ sales: rows.map((sale) => saleSummary(c.var, sale)), nextCursor });
   })
   // A06
   .get("/sales/:number", requires("SALES.VIEW"), (c) =>
@@ -170,28 +157,29 @@ export const sales = new Hono<Env>()
   .post("/sales", requires("SALES.CREATE"), async (c) => {
     const { state } = c.var;
     const input = await readBody<DraftInput>(c);
+    checkDraft(state, input);
+    const number = saleNumber(state.next.sale);
+    const name = input.name.trim();
     const draft: StoredSale = {
-      number: saleNumber(state.next.sale),
-      name: { km: "", en: "" },
-      provinceId: null,
+      number,
+      name: { km: name, en: name },
+      provinceId: input.provinceId,
       status: "draft",
-      sellingDate: null,
-      closingTime: null,
+      sellingDate: input.sellingDate,
+      closingTime: input.closingTime,
       version: 1,
-      channelPost: "none",
-      items: [],
+      channelPost: null,
+      items: input.items.map(({ itemId, offeredKg }) => toSaleItem(state, { number, items: [] }, itemId, offeredKg)),
     };
-    changeDraft(c.var, draft, input);
     state.next.sale++;
     state.sales.push(draft);
     return c.json(saleDetail(c.var, draft), 201);
   })
-  // A08
+  // A08. Without a version, so the last change wins. The app looks for other changes itself before it saves.
   .patch("/sales/:number", requires("SALES.EDIT"), async (c) => {
-    const input = await readBody<DraftInput>(c);
+    const input = await readBody<DraftChange>(c);
     const sale = findSale(c.var.state, c.req.param("number"));
     requireStatus(sale, "draft");
-    requireVersion(sale, input.version);
     changeDraft(c.var, sale, input);
     sale.version++;
     return c.json(saleDetail(c.var, sale));
@@ -207,7 +195,7 @@ export const sales = new Hono<Env>()
   // A10
   .post("/sales/:number/publish", requires("SALES.PUBLISH"), async (c) => {
     const { state } = c.var;
-    const { version } = await readBody<{ version: number }>(c, ["version"]);
+    const { version } = await readBody<PublishInput>(c, ["version"]);
     const sale = findSale(state, c.req.param("number"));
     requireStatus(sale, "draft");
     requireVersion(sale, version);
@@ -226,7 +214,7 @@ export const sales = new Hono<Env>()
     const { closingTime } = await readBody<{ closingTime: string }>(c, ["closingTime"]);
     const sale = findSale(state, c.req.param("number"));
     requireStatus(sale, "open");
-    if (!isTime(closingTime) || closesAt({ ...sale, closingTime })! <= state.clock.now()) {
+    if (!isTime(closingTime) || closesAt({ ...sale, closingTime }) <= state.clock.now()) {
       throw new Failure("INVALID_INPUT", { fields: ["closingTime"] });
     }
     sale.closingTime = closingTime;
@@ -243,18 +231,23 @@ export const sales = new Hono<Env>()
   .get("/sales/:number/orders", requires("ORDERS.VIEW"), (c) => {
     const sale = findSale(c.var.state, c.req.param("number"));
     requireStatus(sale, "open", "closed", "completed");
-    return c.json(page(c, saleOrders(c.var, sale), ({ orderNumber }) => orderNumber));
+    const { rows, nextCursor } = page(c, saleOrders(c.var, sale), ({ orderNumber }) => Number(orderNumber));
+    return c.json({ orders: rows, nextCursor });
   })
-  // A14
+  // A14. Without a point it gives all of them.
   .get("/sales/:number/sorting-list", requires("ORDERS.VIEW"), (c) => {
-    const sale = findSale(c.var.state, c.req.param("number"));
+    const { state } = c.var;
+    const sale = findSale(state, c.req.param("number"));
     const pointId = c.req.query("pointId");
-    if (!pointId) throw new Failure("INVALID_INPUT", { fields: ["pointId"] });
-    findPoint(c.var.state, pointId);
+    if (pointId !== undefined) findPoint(state, pointId);
     requireStatus(sale, "closed", "completed");
-    return c.json(sortingList(c.var, sale, pointId));
+    const points = state.points.filter(({ id }) => (pointId ?? id) === id).map(({ id }) => sortingPoint(c.var, sale, id));
+    const list: SortingList = { points: points.filter(({ packs }) => packs > 0) };
+    return c.json(list);
   })
-  // A25
+  .get("/sales/:number/post-preview", requires("SALES.VIEW"), (c) =>
+    c.json(postPreview(c.var, findSale(c.var.state, c.req.param("number")))),
+  )
   .get("/provinces", requires("SALES.CREATE"), (c) =>
     c.json(c.var.state.provinces.map(({ id, name }): Ref => ({ id, name: c.var.text(name) }))),
   );

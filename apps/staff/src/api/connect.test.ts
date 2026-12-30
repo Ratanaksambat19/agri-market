@@ -47,6 +47,15 @@ it("signs out after a 401", async () => {
   expect(useSession.getState()).toMatchObject({ signedIn: false, comeBack: true });
 });
 
+it("stays on the sign-in page after a wrong password", async () => {
+  signOut();
+  const { visit } = useSession.getState();
+  answers.mockResolvedValueOnce(json(401, { code: "NOT_SIGNED_IN" }));
+  await expect(connect().api.signIn({ username: "vichea", password: "no" })).rejects.toMatchObject({ status: 401 });
+  // A new visit would draw the form again, without what the person typed.
+  expect(useSession.getState().visit).toBe(visit);
+});
+
 it("keeps the next person signed in when a 401 for the last one comes late", async () => {
   const answer = hold();
   const late = watch(connect().api.getItems());
@@ -72,7 +81,7 @@ it("never sends a request of the last person with the token of the next one", as
 
 // Otherwise a file with orders is downloaded, or a message is shown, on the phone of the next person.
 it.each([
-  ["a success", () => json(200, { downloadUrl: "/orders.xlsx", expiresAt: "2026-12-28T08:00:00Z" })],
+  ["a success", () => json(200, { url: "/orders.xlsx", expiresAt: "2026-12-28T08:00:00Z" })],
   ["a refusal", () => json(409, { code: "INVALID_STATUS" })],
   ["a broken server", () => json(502, "")],
 ])("gives nobody %s that comes after the person has left", async (_, response) => {
@@ -90,8 +99,8 @@ it.each([
 
 it("still gives every answer during the visit", async () => {
   const { api } = connect();
-  answers.mockResolvedValueOnce(json(200, [{ id: "it_1" }]));
-  await expect(api.getItems()).resolves.toEqual([{ id: "it_1" }]);
+  answers.mockResolvedValueOnce(json(200, { items: [], nextCursor: null }));
+  await expect(api.getItems()).resolves.toEqual({ items: [], nextCursor: null });
   answers.mockResolvedValueOnce(json(409, { code: "INVALID_STATUS" }));
   await expect(api.createExport("SO-0031", { type: "ORDERS", format: "XLSX" })).rejects.toMatchObject({ code: "INVALID_STATUS" });
 });

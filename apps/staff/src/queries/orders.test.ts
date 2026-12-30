@@ -13,12 +13,13 @@ import { useExport, useOrderTotals, useSaleOrders, useSortingList } from "./orde
 // The real hooks, cache and API client, with a server that has 45 orders and gives 20 at a time.
 
 const saleWith = (status: SaleSummary["status"]): SaleSummary => ({
-  number: "SO-0031", name: "Mixed vegetables", province: null, status, shownStatus: status, sellingDate: null, pickupDate: null,
-  closesAt: null, offeredKg: 0, orderedKg: 0, buyers: 0, totalAmount: 0, ordersPaid: 0, ordersNotCollected: 0,
+  number: "SO-0031", name: "Mixed vegetables", province: { id: "kandal", name: "Kandal" }, status, sellingDate: "2026-12-28",
+  pickupDate: "2026-12-29", closesAt: "2026-12-28T08:00:00Z", itemCount: 0, offeredKg: 0, orderedKg: 0, buyerCount: 0,
+  totalAmount: 0, orderCount: 0, collectedCount: 0,
 });
 const SALE = "/staff/sales/SO-0031";
 const EXPORT = `POST ${SALE}/exports`;
-const FILE = "/api/v1/mock-files/exports/SO-0031-ORDERS.xlsx";
+const FILE = "/api/v1/staff/exports/abc";
 const excel = { type: "ORDERS", format: "XLSX" } as const;
 
 let orders: number[];
@@ -30,14 +31,14 @@ const page = { href: "/start" };
 const openWindow = vi.fn();
 
 function answer(request: string): Response {
-  if (request === EXPORT) return Response.json({ downloadUrl: FILE, expiresAt: "2026-12-28T08:10:00Z" }, { status: 201 });
+  if (request === EXPORT) return Response.json({ url: FILE, expiresAt: "2026-12-28T08:10:00Z" }, { status: 201 });
   if (!request.startsWith(`GET ${SALE}/orders`)) return Response.json([{ from: request }]);
   const cursor = /cursor=(\d+)/.exec(request)?.[1];
   const start = cursor ? orders.indexOf(Number(cursor)) + 1 : 0;
-  const items = orders.slice(start, start + 20);
+  const some = orders.slice(start, start + 20);
   return Response.json({
-    items: items.map((orderNumber) => ({ orderNumber })),
-    nextCursor: start + 20 < orders.length ? String(items[19]) : null,
+    orders: some.map((orderNumber) => ({ orderNumber })),
+    nextCursor: start + 20 < orders.length ? some[19] : null,
   });
 }
 
@@ -140,10 +141,10 @@ it("keeps the orders when a refresh fails half way", async () => {
 it("asks only for what the status of the sale allows", async () => {
   const reads = (status: SaleSummary["status"]) => () => {
     const sale = saleWith(status);
-    return [useOrderTotals(sale), useSaleOrders(sale), useSortingList(sale, "sen_sok")];
+    return [useOrderTotals(sale), useSaleOrders(sale), useSortingList(sale)];
   };
-  const [totals, list, sorting] = [`GET ${SALE}/order-totals`, `GET ${SALE}/orders`, `GET ${SALE}/sorting-list?pointId=sen_sok`];
-  for (const [status, expected] of [["draft", []], ["open", [totals, list]], ["closed", [totals, list, sorting]]] as const) {
+  const [totals, list, sorting] = [`GET ${SALE}/order-totals`, `GET ${SALE}/orders`, `GET ${SALE}/sorting-list`];
+  for (const [status, expected] of [["draft", []], ["open", [totals, list]], ["closed", [totals, list, sorting]], ["packing", [totals, list, sorting]], ["completed", [totals, list, sorting]]] as const) {
     requests = [];
     await open(reads(status));
     expect(requests).toEqual(expected);

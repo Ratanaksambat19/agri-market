@@ -1,4 +1,4 @@
-import { queryOptions, useQuery, useQueryClient, type QueryClient, type QueryState } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useQuery, useQueryClient, type QueryClient, type QueryState } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { BuyerOrder, PickupCode, PlaceOrderInput } from "@agri/api";
 import { now, safeStorage } from "@agri/shared";
@@ -95,11 +95,11 @@ const copies = (client: QueryClient) =>
       .map(({ queryKey, state }) => [queryKey[1] as string, state as QueryState<BuyerOrder>]),
   );
 
-export const ordersQuery = queryOptions({
+export const ordersQuery = infiniteQueryOptions({
   queryKey: ["orders"],
-  queryFn: async ({ client, signal }) => {
+  queryFn: async ({ client, pageParam: cursor, signal }) => {
     const before = copies(client);
-    const answer = await api.getOrders({ signal });
+    const { orders: answer, nextCursor } = await api.getOrders({ cursor }, { signal });
     const after = copies(client);
     // On a slow connection a copy can be newer than this list. Then "paid" must not become "ready" again.
     const orders = answer.map((order) => {
@@ -107,20 +107,41 @@ export const ordersQuery = queryOptions({
       const isNewer = copy !== undefined && copy.dataUpdateCount > (before.get(order.number)?.dataUpdateCount ?? 0);
       return (isNewer && copy.data) || order;
     });
-    const ready = orders.filter(hasCode).map(({ number }) => number);
-    forgetCodes(client, (number) => !ready.includes(number));
+    // A code of an order that is on another page stays. Only when this page is the whole list, it belongs to somebody else.
+    const isWhole = cursor === null && nextCursor === null;
+    const found = new Map(orders.map((order) => [order.number, order]));
+    forgetCodes(client, (number) => {
+      const order = found.get(number);
+      return order ? !hasCode(order) : isWhole;
+    });
     getCodesEarly(client, orders);
     // The other way round the copy must not be older than the list, above all offline.
     for (const order of orders) client.setQueryData<BuyerOrder>(orderKey(order.number), (copy) => copy && order);
-    return orders;
+    return { orders, nextCursor };
   },
+  initialPageParam: null as number | null,
+  getNextPageParam: ({ nextCursor }) => nextCursor,
   gcTime: KEEP,
 });
 
-/** B07 */
+/** Every order that the list has loaded so far. */
+const listed = (client: QueryClient) => client.getQueryData(ordersQuery.queryKey)?.pages.flatMap(({ orders }) => orders);
+
+/**
+ * B07. Newest first. `data` holds the orders of every page so far, so the result fits QueryState.
+ *
+ * At the end of the list: if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage().
+ * Without the last part, a page that fails is asked for again at once, without end. Then the orders stay.
+ * Show "Try again" below them, which calls fetchNextPage().
+ */
 export function useOrders() {
   const { can } = useAccess();
-  return useQuery({ ...ordersQuery, refetchInterval: LIVE, enabled: can("order.view") });
+  return useInfiniteQuery({
+    ...ordersQuery,
+    select: ({ pages }) => pages.flatMap(({ orders }) => orders),
+    refetchInterval: LIVE,
+    enabled: can("order.view"),
+  });
 }
 
 /**
@@ -138,7 +159,7 @@ export function useOrder(number: string) {
       else forgetCodes(client, (one) => one === number);
       return order;
     },
-    initialData: () => client.getQueryData(ordersQuery.queryKey)?.find((order) => order.number === number),
+    initialData: () => listed(client)?.find((order) => order.number === number),
     // As old as the list, so the newest version is asked for at once.
     initialDataUpdatedAt: () => client.getQueryState(ordersQuery.queryKey)?.dataUpdatedAt,
     refetchInterval: LIVE,
@@ -156,7 +177,7 @@ export function useOrder(number: string) {
  *
  * That press can give the order of an earlier one. The result then has `placedEarlier: true`, and `notAsSent` names
  * what the buyer changed since, which is not in that order. Open the order, and say so, such as "You already placed
- * this order at 14:05" with `placedAt`. When only `notAsSent` is filled, it is not certain that the change was sent.
+ * this order at 14:05" with `placedAt`.
  *
  * After a success this form makes no other order. After it has gone away, the next press makes a new one.
  */
@@ -181,15 +202,21 @@ export function usePlaceOrder() {
     mutationFn: (input: PlaceOrderInput) => {
       const press = { input, at: now() };
       return inTurn(async () => {
-        if (done.current?.who === who) return alreadyPlaced(client, who, done.current.result, input);
-        const result = await placeOrder(client, who, press);
+        if (done.current?.who === who) return alreadyPlaced(done.current.result, input);
+        const result = await placeOrder(who, press);
         if (isOnScreen.current) done.current = { who, result };
         return result.order;
       });
     },
     onSuccess: (order) => {
       client.setQueryData(orderKey(order.number), order);
-      client.setQueryData(ordersQuery.queryKey, (orders) => orders && [order, ...orders.filter(({ number }) => number !== order.number)]);
+      client.setQueryData(ordersQuery.queryKey, (list) => list && {
+        ...list,
+        pages: list.pages.map(({ orders, nextCursor }, index) => {
+          const others = orders.filter(({ number }) => number !== order.number);
+          return { orders: index === 0 ? [order, ...others] : others, nextCursor };
+        }),
+      });
     },
     // Also after a failure: the kg left has changed, or was out of date.
     onSettled: () => {

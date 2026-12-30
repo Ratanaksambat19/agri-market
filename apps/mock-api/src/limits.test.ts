@@ -70,7 +70,7 @@ it("orders of the same millisecond come newest first in the staff app too", asyn
   const headers = { Authorization: "Bearer distributor" };
   const numbers = async () => {
     const answer = await request("/api/v1/staff/sales/SO-0031/orders?limit=50", { headers }, "ties");
-    return (await answer.json()).items.map(({ orderNumber }: { orderNumber: string }) => orderNumber);
+    return (await answer.json()).orders.map(({ orderNumber }: { orderNumber: string }) => orderNumber);
   };
   const before = await numbers();
   for (const order of getSession("ties").state.orders) order.placedAt = 0;

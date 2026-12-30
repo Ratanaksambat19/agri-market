@@ -1,4 +1,4 @@
-import type { BuyerMeInput, Session } from "@agri/api";
+import type { BuyerMeInput, BuyerSignInInput, Session } from "@agri/api";
 import { Hono } from "hono";
 import { isoTime } from "../clock";
 import { Failure } from "../errors";
@@ -12,7 +12,7 @@ const TWELVE_HOURS = 12 * 60 * 60_000;
 /** B01. The only buyer endpoint that works before signing in. */
 export const buyerSession = new Hono<Env>().post("/session", async (c) => {
   const { state } = c.var;
-  const { initData } = await readBody<{ initData: string }>(c, ["initData"]);
+  const { initData } = await readBody<BuyerSignInInput>(c, ["initData"]);
   // Outside Telegram, "mock:dara" signs in as Dara, and any other buyer in the sample data works too.
   // Real Telegram data is always Dara. The mock has no bot token, so it cannot check the signature.
   const id = /^mock:(\w+)$/.exec(initData)?.[1] ?? (new URLSearchParams(initData).has("hash") ? "dara" : "");
@@ -45,9 +45,9 @@ export const buyer = new Hono<Env>()
   .get("/sales", (c) => {
     const now = c.var.state.clock.now();
     const open = c.var.state.sales
-      .filter((sale) => sale.status === "open" && now < closesAt(sale)!)
-      .sort((a, b) => closesAt(a)! - closesAt(b)!);
-    return c.json(open.map((sale) => buyerSale(c.var, sale)));
+      .filter((sale) => sale.status === "open" && now < closesAt(sale))
+      .sort((a, b) => closesAt(a) - closesAt(b));
+    return c.json({ sales: open.map((sale) => buyerSale(c.var, sale)) });
   })
   // B04
   .get("/sales/:number", (c) => {
@@ -56,4 +56,4 @@ export const buyer = new Hono<Env>()
     return c.json(buyerSale(c.var, sale));
   })
   // B05
-  .get("/dropoff-points", (c) => c.json(c.var.state.points.map((point) => dropoffPoint(c.var, point))));
+  .get("/dropoff-points", (c) => c.json({ points: c.var.state.points.map((point) => dropoffPoint(c.var, point)) }));

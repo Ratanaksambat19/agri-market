@@ -16,7 +16,9 @@ const both = { "no point": true, sen_sok: true, phnom_penh: true, new_point: fal
 type Answer = typeof yes;
 const POINTS = Object.keys(yes) as (keyof Answer)[];
 
-const SALE: SaleStatus[] = ["draft", "open", "closed", "completed"];
+/** A closed sale has the step of its deliveries as its status. */
+const CLOSED: SaleStatus[] = ["closed", "packing", "on_the_way", "arrived", "ready_for_pickup"];
+const SALE: SaleStatus[] = ["draft", "open", ...CLOSED, "completed"];
 const DELIVERY: DeliveryStatus[] = ["waiting_goods", "packing", "on_the_way", "arrived", "ready_for_pickup", "finished", "skipped"];
 const ORDER: OrderStatus[] = ["ordered", "partly_ready", "ready_for_pickup", "paid", "past"];
 const STATUSES = [...new Set([...SALE, ...DELIVERY, ...ORDER])];
@@ -25,6 +27,7 @@ const any: string[] = STATUSES;
 type StaffRow = [action: keyof typeof STAFF_ACTIONS, status: string[], ...Answer[]];
 const STAFF_TABLE: StaffRow[] = [
   // action              allowed status                       distributor  +sen sok  dropoff  both  viewer
+  ["session.start",      any,                                  yes,         yes,      yes,     yes,  yes],
   ["items.view",         any,                                  yes,         yes,      no,      no,   yes],
   ["items.create",       any,                                  yes,         yes,      no,      no,   no],
   ["items.edit",         any,                                  yes,         yes,      no,      no,   no],
@@ -35,9 +38,9 @@ const STAFF_TABLE: StaffRow[] = [
   ["sales.delete",       ["draft"],                            yes,         yes,      no,      no,   no],
   ["sales.publish",      ["draft"],                            yes,         yes,      no,      no,   no],
   ["sales.setClosing",   ["open"],                             yes,         yes,      no,      no,   no],
-  ["orders.view",        ["open", "closed", "completed"],      yes,         yes,      no,      no,   yes],
-  ["orders.sort",        ["closed", "completed"],              yes,         yes,      no,      no,   yes],
-  ["orders.export",      ["open", "closed", "completed"],      yes,         yes,      no,      no,   no],
+  ["orders.view",        ["open", ...CLOSED, "completed"],     yes,         yes,      no,      no,   yes],
+  ["orders.sort",        [...CLOSED, "completed"],             yes,         yes,      no,      no,   yes],
+  ["orders.export",      ["open", ...CLOSED, "completed"],     yes,         yes,      no,      no,   no],
   ["delivery.view",      any,                                  yes,         yes,      senSok,  both, yes],
   ["delivery.arrive",    ["waiting_goods"],                    no,          senSok,   senSok,  both, no],
   ["pickup.list",        ["ready_for_pickup"],                 no,          senSok,   senSok,  both, no],
@@ -79,13 +82,13 @@ function check(people: Record<string, Grant>, rule: ActionRule, allowedStatus: s
 
 describe("staff actions", () => {
   it("are all in the table", () => {
-    expect(STAFF_TABLE).toHaveLength(19);
+    expect(STAFF_TABLE).toHaveLength(20);
     expect(STAFF_TABLE.map(([action]) => action)).toEqual(Object.keys(STAFF_ACTIONS));
   });
 
   it.each(STAFF_TABLE)("%s", (action, status, ...expected) => check(STAFF, STAFF_ACTIONS[action], status, expected));
 
-  it.each(STAFF_TABLE)("%s is refused when signed out", (action) => {
+  it.each(STAFF_TABLE.filter(([action]) => action !== "session.start"))("%s is refused when signed out", (action) => {
     const signedOut = { ...STAFF["dropoff-both"], permissions: STAFF["distributor-sen-sok"].permissions, signedIn: false };
     expect(isAllowed(signedOut, STAFF_ACTIONS[action])).toBe(false);
   });
@@ -107,7 +110,7 @@ describe("permissions", () => {
     // The backend may add permissions before the app is updated.
     const permissions = { "REPORTS.VIEW": "ALL", "ITEMS.VIEW": "ALL" } as Grant["permissions"];
     const allowed = Object.entries(STAFF_ACTIONS).filter(([, rule]) => isAllowed({ ...signedIn, permissions }, rule));
-    expect(allowed.map(([action]) => action)).toEqual(["items.view"]);
+    expect(allowed.map(([action]) => action)).toEqual(["session.start", "items.view"]);
   });
 
   it("for the full delivery steps are in no action", () => {
@@ -117,7 +120,12 @@ describe("permissions", () => {
       "DELIVERY.DISPATCH": "ALL",
       "DELIVERY.READY": "ALL",
     } as const;
-    for (const rule of Object.values(STAFF_ACTIONS)) expect(isAllowed({ ...signedIn, permissions }, rule)).toBe(false);
+    const rules = Object.entries(STAFF_ACTIONS).filter(([action]) => action !== "session.start");
+    for (const [, rule] of rules) expect(isAllowed({ ...signedIn, permissions }, rule)).toBe(false);
+  });
+
+  it("are not needed to sign in", () => {
+    expect(isAllowed({ signedIn: false, permissions: {}, pointIds: [] }, STAFF_ACTIONS["session.start"])).toBe(true);
   });
 
   it.each(["ITEMS.CREATE", "ITEMS.EDIT"] as const)("%s alone is enough to upload a photo", (permission) => {

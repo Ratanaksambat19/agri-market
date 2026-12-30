@@ -60,15 +60,14 @@ export const exports = new Hono<Env>()
       clock: state.clock,
     });
     if (files.size > MAX_FILES) files.delete(files.keys().next().value!);
-    // The name is also in the address, because some phones take it from there.
-    const link: ExportLink = { downloadUrl: `/api/v1/mock-files/exports/${key}/${name}`, expiresAt: isoTime(expiresAt) };
+    const link: ExportLink = { url: `/api/v1/staff/exports/${key}`, expiresAt: isoTime(expiresAt) };
     return c.json(link, 201);
   });
 
-export const exportFiles = new Hono<Env>().get("/exports/:key/:name", (c) => {
+export const exportFiles = new Hono<Env>().get("/exports/:key", (c) => {
   const key = c.req.param("key");
   const file = files.get(key);
-  if (!file || file.name !== c.req.param("name")) throw new Failure("NOT_FOUND");
+  if (!file) throw new Failure("NOT_FOUND");
   if (file.expiresAt <= file.clock.now()) {
     files.delete(key);
     throw new Failure("NOT_FOUND");

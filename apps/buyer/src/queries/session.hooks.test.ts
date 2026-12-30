@@ -7,7 +7,7 @@ import type { BuyerMe, BuyerMeInput } from "@agri/api";
 import { AccessProvider } from "@/access";
 import { startSession, useBuyer, useDropoffPoints, useSaveBuyer, useSession, useStartSession } from "./session";
 
-const dara: BuyerMe = { name: "Dara", username: "dara", photoUrl: null, phone: "011 111 111", defaultPointId: null, locale: "km", canMessage: true };
+const dara: BuyerMe = { name: "Dara", username: "dara", phone: "011 111 111", defaultPointId: null, locale: "km", canMessage: true };
 
 /** What the server has. */
 let saved: BuyerMe;
@@ -25,7 +25,7 @@ async function server(url: string, init: RequestInit): Promise<Response> {
   // What it had when the request came in, as with a slow answer.
   const answers: Record<string, unknown> = {
     "POST /session": { token: "token", expiresAt: "2026-12-28T20:00:00Z", buyer: saved },
-    "GET /dropoff-points": [],
+    "GET /dropoff-points": { points: [] },
   };
   const answer = answers[call] ?? saved;
   await waits[call];

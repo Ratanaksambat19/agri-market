@@ -13,7 +13,7 @@ let started = false;
 function start(onChange: () => void) {
   if (!started) {
     startLocale();
-    void startSession();
+    startSession();
     started = true;
     onChange();
   }

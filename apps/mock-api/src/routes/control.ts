@@ -4,7 +4,8 @@ import { getCookie } from "hono/cookie";
 import { isoTime } from "../clock";
 import { Failure, isErrorCode } from "../errors";
 import { SCENARIOS, type Scenario } from "../fixtures";
-import { readBody, type View } from "../request";
+import { itemName, readBody, type View } from "../request";
+import { photoUrl } from "../photos";
 import { getSession, resetSession, type PlannedFailure } from "../sessions";
 import {
   findBuyer,
@@ -92,8 +93,8 @@ function botMessage(view: View, { key, type, orderNumber, buyerId, at }: StoredM
     amount: partAmount(part),
     kg: partKg(part),
     lines: part.lines.map(({ saleItemId, kg }) => {
-      const { name, photoUrl } = sale.items.find((item) => item.id === saleItemId)!;
-      return { name: text(name), photoUrl, kg };
+      const { name, photoKey } = sale.items.find((item) => item.id === saleItemId)!;
+      return { name: itemName(view, name), photoUrl: photoUrl(photoKey), kg };
     }),
   };
 }
@@ -163,7 +164,7 @@ export const control = new Hono()
   /** The posts in the channel, newest first. A closed sale keeps its post, with isOpen false. */
   .get("/channel", (c) => {
     const view = viewOf(c);
-    const posted = view.state.sales.filter(({ channelPost }) => channelPost === "posted");
+    const posted = view.state.sales.filter(({ channelPost }) => channelPost === "sent");
     const posts: BuyerSale[] = posted.sort((a, b) => b.number.localeCompare(a.number)).map((sale) => buyerSale(view, sale));
     return c.json(posts);
   })
@@ -210,7 +211,7 @@ export const control = new Hono()
     // Nothing is left to sell out.
     if (!item) return c.json(null);
     sellOut(view.state, sale, item.id);
-    return c.json({ saleItemId: item.id, name: view.text(item.name) });
+    return c.json({ saleItemId: item.id, name: itemName(view, item.name) });
   })
   /** Presses Arrived with every pack there, at one drop-off point or at every one that still waits. */
   .post("/arrive", async (c) => {

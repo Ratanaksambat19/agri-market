@@ -1,16 +1,43 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, type ArriveInput, type ArriveResult, type DeliveryDetail } from "@agri/api";
+import { ApiError, type ArriveInput, type ArriveResult, type DeliveryDetail, type SaleDeliveries } from "@agri/api";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
+import { allPages } from "./allPages";
 import { keys, LIVE } from "./keys";
 
-/** GET /staff/deliveries. The server only gives the points this person may see. */
+/** One sale at one drop-off point. */
+export type DeliveryRow = Omit<DeliveryDetail, "items">;
+
+const toRows = (pages: { sales: SaleDeliveries[] }[]): DeliveryRow[] =>
+  pages.flatMap(({ sales }) => sales.flatMap(({ deliveries, ...sale }) => deliveries.map((delivery) => ({ ...sale, ...delivery }))));
+
+/** The earliest pickup day first. Then the finished ones, newest first. */
+function inOrder(rows: DeliveryRow[]): DeliveryRow[] {
+  const byDay = (a: DeliveryRow, b: DeliveryRow) => a.pickupDate.localeCompare(b.pickupDate) || a.saleNumber.localeCompare(b.saleNumber);
+  const isFinished = ({ status }: DeliveryRow) => status === "finished";
+  // A point without orders has nothing to deliver.
+  const some = rows.filter(({ status }) => status !== "skipped").sort(byDay);
+  return [...some.filter((row) => !isFinished(row)), ...some.filter(isFinished).reverse()];
+}
+
+/**
+ * GET /staff/deliveries, one row for each sale at each point that this person may see.
+ * It has everything that is not finished, but only the newest page of what is.
+ */
 export function useDeliveries() {
   const api = useApi();
   const { can } = useAccess();
   return useQuery({
     queryKey: keys.deliveries,
-    queryFn: ({ signal }) => api.getDeliveries({ signal }),
+    queryFn: async ({ signal }) => {
+      const [open, finished] = await Promise.all([
+        allPages((cursor) => api.getDeliveries({ finished: false, cursor }, { signal })),
+        api.getDeliveries({ finished: true }, { signal }),
+      ]);
+      // A point that finishes between the two answers is in both. The second one has it as it is now.
+      const rows = new Map(toRows([...open, finished]).map((row) => [`${row.saleNumber} ${row.point.id}`, row]));
+      return inOrder([...rows.values()]);
+    },
     enabled: can("delivery.view"),
     refetchInterval: LIVE,
   });
@@ -32,6 +59,7 @@ export function useDelivery(saleNumber: string, pointId: string) {
 const NAME_LIMIT = 5000;
 
 export interface Arrived extends ArriveResult {
+  receivedPacks: number;
   /** Who confirmed first. Null when that could not be loaded. */
   arrivedBy: string | null;
   /**
@@ -67,10 +95,10 @@ export function useArrive(delivery: DeliveryDetail) {
         if (!mayHaveWorked(error)) throw error;
         const now = await load();
         if (now?.status !== "ready_for_pickup") throw error;
-        const { status, expectedPacks, receivedPacks, orders, arrivedBy } = now;
+        const { status, expectedPacks, receivedPacks, buyers, arrivedBy } = now;
         const saved = receivedPacks ?? input.receivedPacks;
         return {
-          status, expectedPacks, receivedPacks: saved, buyersNotified: orders, arrivedBy, savedAsSent: saved === input.receivedPacks,
+          status, expectedPacks, receivedPacks: saved, buyersNotified: buyers, arrivedBy, savedAsSent: saved === input.receivedPacks,
         };
       }
       // The answer is the same for the first person and for the second. Only the delivery has the name.
@@ -78,7 +106,8 @@ export function useArrive(delivery: DeliveryDetail) {
       const timer = setTimeout(() => controller.abort(), NAME_LIMIT);
       const now = await load(controller.signal);
       clearTimeout(timer);
-      return { ...result, arrivedBy: now?.arrivedBy ?? null, savedAsSent: result.receivedPacks === input.receivedPacks };
+      const receivedPacks = result.receivedPacks ?? input.receivedPacks;
+      return { ...result, receivedPacks, arrivedBy: now?.arrivedBy ?? null, savedAsSent: receivedPacks === input.receivedPacks };
     },
     // Also after an error, which often means that the delivery is not what the screen shows.
     onSettled: () => {

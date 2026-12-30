@@ -2,12 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { AccessProvider } from "@/access";
 import { useSession } from "@/auth";
 import { SignInScreen } from "@/features/auth/SignInScreen";
 import { Redirect } from "./Redirect";
 import { safeNext } from "./safeNext";
 import { ScreenSkeleton } from "./ScreenSkeleton";
 
+const NOBODY = { signedIn: false, permissions: {}, pointIds: [] };
 const TABS = ["/", "/sales", "/items", "/deliveries", "/account"];
 
 /** Leaves as soon as someone is signed in, for the page they wanted. So the screen only has to sign in. */
@@ -22,5 +24,6 @@ export function SignInRoute() {
   }, [router, next]);
 
   if (signedIn === null) return <ScreenSkeleton />;
-  return signedIn ? <Redirect to={next} /> : <SignInScreen />;
+  if (signedIn) return <Redirect to={next} />;
+  return <AccessProvider grant={NOBODY}><SignInScreen /></AccessProvider>;
 }

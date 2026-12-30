@@ -10,11 +10,12 @@ import { LIVE } from "./live";
 import { ordersQuery, useOrder, useOrders, usePickupCode } from "./orders";
 
 const MINUTE = 60_000;
+const PAGE = 3;
 const CODES = "agri-pickup-codes";
 
-const point = { id: "sen_sok", name: "Sen Sok", address: "", hours: "", mapUrl: "" };
+const point = { id: "sen_sok", name: "Sen Sok", address: "", hours: "", mapUrl: null };
 const order = (number: string, status: OrderStatus, readyAmount = 0): BuyerOrder => ({
-  number, status, dropoffPoint: point, placedAt: "2026-12-28T04:40:00Z", totalKg: 8, totalAmount: 22_300, readyKg: 0, readyAmount, parts: [],
+  number, status, dropoffPoint: point, phone: "+85512345678", placedAt: "2026-12-28T04:40:00Z", totalKg: 8, totalAmount: 22_300, readyKg: 0, readyAmount, parts: [],
 });
 
 /** What the server has for the buyer who is signed in. */
@@ -27,7 +28,12 @@ async function server(url: string): Promise<Response> {
   const path = url.replace("/api/v1/buyer/", "");
   calls.push(path);
   if (!onlineManager.isOnline()) return lost();
-  if (path === "orders") return Response.json(orders);
+  if (path === "orders" || path.startsWith("orders?")) {
+    const cursor = /cursor=(\d+)/.exec(path)?.[1];
+    const start = cursor ? orders.findIndex((one) => Number(one.number) === Number(cursor)) + 1 : 0;
+    const some = orders.slice(start, start + PAGE);
+    return Response.json({ orders: some, nextCursor: start + PAGE < orders.length ? Number(some[PAGE - 1].number) : null });
+  }
   const [, number, code] = path.split("/");
   const found = orders.find((one) => one.number === number);
   if (!found) return failure(404, "NOT_FOUND");
@@ -104,7 +110,7 @@ describe("the pickup code", () => {
   });
 
   it("is on the phone before the buyer opens it, when only the list was loaded", async () => {
-    await client.fetchQuery(ordersQuery);
+    await client.fetchInfiniteQuery(ordersQuery);
     await pass();
     setOnline(false);
     expect(open(h(Pickup))).toBe("token-0147, 6800");
@@ -115,7 +121,7 @@ describe("the pickup code", () => {
   it("stays on a weak signal, when the phone says that it is online and every request fails", async () => {
     // As in the app, which tries again before it calls it an error.
     client.setDefaultOptions({ queries: { retry: 2 } });
-    await client.fetchQuery(ordersQuery);
+    await client.fetchInfiniteQuery(ordersQuery);
     await pass();
     vi.stubGlobal("fetch", lost);
     expect(open(h(Pickup))).toBe("token-0147, 6800");
@@ -182,7 +188,7 @@ describe("the pickup code", () => {
     open(h(Pickup));
     await pass();
     expect(text()).toBe("error");
-    await client.fetchQuery(ordersQuery);
+    await client.fetchInfiniteQuery(ordersQuery);
     expect(localStorage.getItem(CODES)).toBe("{}");
   });
 
@@ -191,7 +197,7 @@ describe("the pickup code", () => {
     open(h(Pickup));
     await pass();
     expect(text()).toBe("token-0147, 6800");
-    await client.fetchQuery(ordersQuery);
+    await client.fetchInfiniteQuery(ordersQuery);
   });
 
   it("works when storage is blocked", async () => {
@@ -237,9 +243,43 @@ it("a slow list does not turn a paid order back into a ready one", async () => {
 });
 
 it("an order from the list is brought up to date at once", async () => {
-  await client.fetchQuery(ordersQuery);
+  await client.fetchInfiniteQuery(ordersQuery);
   orders = [order("0147", "ready_for_pickup", 22_300)];
   expect(open(h(Order))).toBe("partly_ready");
   await pass();
   expect(text()).toBe("ready_for_pickup");
+});
+
+describe("a long list", () => {
+  let list: ReturnType<typeof useOrders>;
+  const keep = (value: typeof list) => void (list = value);
+  const Long = () => {
+    const query = useOrders();
+    keep(query);
+    return query.data?.map(({ number }) => number).join(" ") ?? "loading";
+  };
+  beforeEach(() => {
+    orders = ["0205", "0204", "0203", "0202", "0147"].map((number) => order(number, number === "0147" ? "ready_for_pickup" : "paid", 5));
+  });
+
+  it("comes page by page, and a refresh keeps every page", async () => {
+    open(h(Long));
+    await pass();
+    expect(text()).toBe("0205 0204 0203");
+    act(() => void list.fetchNextPage());
+    await pass();
+    expect(text()).toBe("0205 0204 0203 0202 0147");
+    expect(list.hasNextPage).toBe(false);
+    orders = [order("0206", "ordered"), ...orders];
+    await pass(LIVE);
+    expect(text()).toBe("0206 0205 0204 0203 0202 0147");
+  });
+
+  it("keeps the code of an older order that the first page does not have", async () => {
+    open(h(Pickup));
+    await pass();
+    reload();
+    await client.fetchInfiniteQuery(ordersQuery);
+    expect(localStorage.getItem(CODES)).toContain("token-0147");
+  });
 });

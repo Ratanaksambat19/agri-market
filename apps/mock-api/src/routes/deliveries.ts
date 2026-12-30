@@ -1,10 +1,12 @@
-import type { ArriveInput, ArriveResult } from "@agri/api";
+import type { ArriveInput, ArriveResult, FinishResult, SaleDeliveries } from "@agri/api";
 import { Hono } from "hono";
 import { can, requires } from "../auth";
 import { Failure } from "../errors";
-import { readBody, type Env } from "../request";
+import { pageByNumber, readBody, readFlag, type Env, type View } from "../request";
 import { addMessage, findDelivery, findSale, move, partsOfSale, requireStatus, type State, type StoredDelivery } from "../state";
-import { deliveryDetail, deliverySummary } from "../views/deliveries";
+import { countBuyers, deliveryDetail, deliveryView } from "../views/deliveries";
+import { pickupSummary } from "../views/pickup";
+import { pickupDate } from "../views/sales";
 
 /** Everything Arrived does today (DELIVERY_MODE=SIMPLE). Staff press only one of them, and the others follow. */
 const STEPS = ["packing", "on_the_way", "arrived", "ready_for_pickup"] as const;
@@ -40,15 +42,17 @@ export function arrive(state: State, delivery: StoredDelivery, receivedPacks: nu
     status: delivery.status,
     expectedPacks,
     receivedPacks: delivery.receivedPacks ?? receivedPacks,
-    // One message for each order, also when Telegram could not deliver it.
-    buyersNotified: rows.length,
+    // Also the ones that Telegram could not reach.
+    buyersNotified: countBuyers(state, saleNumber, pointId),
   };
 }
 
-/** A24. What nobody collected stays uncollected, and the last point to finish completes the sale (SRS 8.6). */
+/** What nobody collected stays uncollected, and the last point to finish completes the sale (SRS 8.6). */
 function finish(state: State, delivery: StoredDelivery, by: string): void {
   const { saleNumber, pointId } = delivery;
-  requireStatus(delivery, "ready_for_pickup");
+  // Pressing Finish twice is not an error, and nothing happens again.
+  requireStatus(delivery, "ready_for_pickup", "finished");
+  if (delivery.status === "finished") return;
   for (const { part } of partsOfSale(state, saleNumber, pointId)) {
     if (part.status === "ready_for_pickup") move("part", part, "not_collected");
   }
@@ -65,20 +69,38 @@ function finish(state: State, delivery: StoredDelivery, by: string): void {
   }
 }
 
+function finishResult(view: View, delivery: StoredDelivery): FinishResult {
+  const { state } = view;
+  const { ordersCollected, money } = pickupSummary(view, delivery);
+  const parts = partsOfSale(state, delivery.saleNumber, delivery.pointId);
+  return {
+    status: delivery.status,
+    ordersCollected,
+    ordersNotCollected: parts.filter(({ part }) => part.status === "not_collected").length,
+    money,
+    saleCompleted: findSale(state, delivery.saleNumber).status === "completed",
+  };
+}
+
+const numberOf = ({ saleNumber }: SaleDeliveries) => Number(saleNumber.slice(3));
+
 export const deliveries = new Hono<Env>()
-  // A16. Finished ones last, then the earliest pickup day first. A point with no orders has nothing to deliver.
+  // A16. Newest sale first. A point with no orders has nothing to deliver.
   .get("/deliveries", requires("DELIVERY.VIEW"), (c) => {
-    const { state, staff } = c.var;
-    const rows = state.deliveries
-      .filter(({ pointId, status }) => status !== "skipped" && can(state, staff, "DELIVERY.VIEW", pointId))
-      .map((delivery) => deliverySummary(c.var, delivery))
-      .sort(
-        (a, b) =>
-          Number(a.status === "finished") - Number(b.status === "finished") ||
-          a.pickupDate.localeCompare(b.pickupDate) ||
-          a.saleNumber.localeCompare(b.saleNumber),
-      );
-    return c.json(rows);
+    const { state, staff, text } = c.var;
+    const finished = readFlag(c, "finished");
+    const all = state.sales.map((sale): SaleDeliveries => ({
+      saleNumber: sale.number,
+      saleName: text(sale.name),
+      pickupDate: pickupDate(sale),
+      deliveries: state.deliveries
+        .filter(({ saleNumber, pointId }) => saleNumber === sale.number && can(state, staff, "DELIVERY.VIEW", pointId))
+        .filter(({ status }) => status !== "skipped" && (finished ?? status === "finished") === (status === "finished"))
+        .map((delivery) => deliveryView(c.var, delivery)),
+    }));
+    const some = all.filter((sale) => sale.deliveries.length > 0).sort((a, b) => numberOf(b) - numberOf(a));
+    const { rows, nextCursor } = pageByNumber(c, some, numberOf);
+    return c.json({ sales: rows, nextCursor });
   })
   // A17
   .get("/deliveries/:saleNumber/:pointId", requires("DELIVERY.VIEW", { point: true }), (c) => {
@@ -99,5 +121,5 @@ export const deliveries = new Hono<Env>()
     const { state, staff } = c.var;
     const delivery = findClosedDelivery(state, saleNumber, pointId);
     finish(state, delivery, staff.name);
-    return c.json(deliveryDetail(c.var, delivery));
+    return c.json(finishResult(c.var, delivery));
   });

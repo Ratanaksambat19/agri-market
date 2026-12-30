@@ -10,7 +10,8 @@ interface Props {
   error?: string;
   help?: string;
   placeholder?: string;
-  type?: "text" | "tel";
+  /** The last two are for signing in, so the phone can fill in what it saved. */
+  type?: "text" | "tel" | "username" | "password";
   /** The field, such as to move there with ref.current?.focus(). */
   ref?: Ref<HTMLElement>;
 }
@@ -51,6 +52,13 @@ function useHeight(ref: RefObject<HTMLElement | null>, value: string) {
   }, [ref, value]);
 }
 
+/** Everything but ordinary text. Khmer is not used in these, so an <input> cuts nothing off. */
+const INPUTS = {
+  tel: { type: "tel", autoComplete: "tel" },
+  username: { type: "text", autoComplete: "username", autoCapitalize: "none", autoCorrect: "off", spellCheck: false },
+  password: { type: "password", autoComplete: "current-password" },
+} as const;
+
 export function TextField({ label, value, onChange, error, help, placeholder, type = "text", ref }: Props) {
   const id = useId();
   const inner = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -66,8 +74,8 @@ export function TextField({ label, value, onChange, error, help, placeholder, ty
   };
   return (
     <FieldFrame id={id} label={label} error={error} help={help}>
-      {type === "tel" ? (
-        <input {...field} type="tel" autoComplete="tel" onChange={(event) => onChange(event.target.value)} className={`h-12 ${fieldBox}`} />
+      {type !== "text" ? (
+        <input {...field} {...INPUTS[type]} onChange={(event) => onChange(event.target.value)} className={`h-12 ${fieldBox}`} />
       ) : (
         // One line of text, but Chrome cuts off the lower Khmer vowels in an <input>.
         <textarea

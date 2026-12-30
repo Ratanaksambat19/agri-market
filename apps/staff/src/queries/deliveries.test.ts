@@ -2,8 +2,8 @@
 import { QueryClientProvider, useQueries } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ArriveResult, DeliveryDetail, DeliveryStatus } from "@agri/api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ArriveResult, Delivery, DeliveryDetail, DeliveryPage, DeliveryStatus, SaleDeliveries } from "@agri/api";
 import { AccessProvider } from "@/access";
 import { ApiContext, connect } from "@/api";
 import { signIn } from "@/auth";
@@ -41,9 +41,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   delivery = {
-    saleNumber: "SO-0031", saleName: "Mixed vegetables", province: { id: "kampong_thom", name: "Kampong Thom" },
+    saleNumber: "SO-0031", saleName: "Mixed vegetables",
     pickupDate: "2026-12-29", point: { id: "sen_sok", name: "Sen Sok" }, status: "waiting_goods", expectedPacks: 121,
-    receivedPacks: null, orders: 29, ordersPaid: 0, items: [], arrivedAt: null, arrivedBy: null,
+    receivedPacks: null, orders: 31, ordersCollected: 0, buyers: 29, items: [], arrivedAt: null, arrivedBy: null, finishedAt: null, finishedBy: null,
   };
   messaged = 0;
   requests = [];
@@ -57,7 +57,7 @@ beforeEach(() => {
     });
     if (instead[request]) return instead[request](init.signal);
     if (request === ARRIVE) return arrive(JSON.parse(String(init.body)).receivedPacks);
-    return Response.json(request === "GET /staff/deliveries" ? [delivery] : request === `GET ${PAGE}` ? delivery : []);
+    return Response.json(delivery);
   });
   signIn("dropoff-sen-sok");
   root = createRoot(document.body);
@@ -271,8 +271,29 @@ it("shows the delivery as it is when the server refuses", async () => {
   expect(count(`GET ${PAGE}`)).toBe(1);
 });
 
-it("refreshes the lists while the screen is open", async () => {
-  await open({ useBeside: () => void useDeliveries().data });
-  await pass(LIVE);
-  expect(requests.sort()).toEqual(["GET /staff/deliveries", `GET ${PAGE}`]);
+describe("the list", () => {
+  const at = (id: string, status: DeliveryStatus): Delivery => ({
+    point: { id, name: id }, status, expectedPacks: 1, receivedPacks: null, arrivedAt: null, arrivedBy: null,
+    finishedAt: null, finishedBy: null, orders: 1, ordersCollected: 0, buyers: 1,
+  });
+  const sale = (saleNumber: string, pickupDate: string, ...deliveries: Delivery[]): SaleDeliveries => ({ saleNumber, saleName: "", pickupDate, deliveries });
+  const pages: Record<string, DeliveryPage> = {
+    "GET /staff/deliveries?finished=false": { sales: [sale("SO-0032", "2026-12-29", at("pp", "ready_for_pickup"), at("ss", "skipped"))], nextCursor: 32 },
+    "GET /staff/deliveries?finished=false&cursor=32": { sales: [sale("SO-0031", "2026-12-29", at("pp", "waiting_goods")), sale("SO-0030", "2026-12-28", at("ss", "ready_for_pickup"))], nextCursor: null },
+    // SO-0030 finished just after the answer above. There is more, but the older ones do not matter any more.
+    "GET /staff/deliveries?finished=true": { sales: [sale("SO-0030", "2026-12-28", at("ss", "finished")), sale("SO-0029", "2026-12-27", at("ss", "finished"))], nextCursor: 29 },
+  };
+
+  it("has what is not finished first, the earliest day on top, and then the newest that is finished", async () => {
+    for (const [request, page] of Object.entries(pages)) instead[request] = () => Response.json(page);
+    let latest: ReturnType<typeof useDeliveries>["data"];
+    const keep = (value: typeof latest) => void (latest = value);
+    await open({ useBeside: () => keep(useDeliveries().data) });
+    expect(latest?.map(({ saleNumber, point, status }) => `${saleNumber} ${point.id} ${status}`)).toEqual([
+      "SO-0031 pp waiting_goods", "SO-0032 pp ready_for_pickup", "SO-0030 ss finished", "SO-0029 ss finished",
+    ]);
+    // And again while the screen is open.
+    await pass(LIVE);
+    expect(requests.sort()).toEqual([`GET ${PAGE}`, ...Object.keys(pages)].sort());
+  });
 });

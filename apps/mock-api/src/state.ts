@@ -7,7 +7,7 @@ import type {
   PaymentMethod,
   Permission,
   Riel,
-  SaleStatus,
+  SaleDetail,
   Scope,
 } from "@agri/api";
 import type { Clock } from "./clock";
@@ -63,16 +63,26 @@ export interface StoredPoint {
   mapUrl: string;
 }
 
-export interface StoredItem extends Omit<Item, "name"> {
-  name: Text;
+/** Only the Khmer name is needed. */
+export interface ItemName {
+  km: string;
+  en: string | null;
 }
+
+/** The address of the photo comes from its key, see photos.ts. */
+export interface StoredItem extends Omit<Item, "nameKm" | "nameEn" | "photoUrl"> {
+  name: ItemName;
+}
+
+/** The sale's own status. While it is closed, the API shows the step of its deliveries instead: see shownStatus(). */
+export type SaleStep = "draft" | "open" | "closed" | "completed";
 
 /** Name, photo and price are copied when the sale opens, so editing an item never changes a sale. */
 export interface StoredSaleItem {
   id: string;
   itemId: string;
-  name: Text;
-  photoUrl: string | null;
+  name: ItemName;
+  photoKey: string | null;
   pricePerKg: Riel;
   offeredKg: Kg;
   /** Never more than offeredKg. */
@@ -83,15 +93,15 @@ export interface StoredSaleItem {
 
 export interface StoredSale {
   number: string;
-  /** Empty while a draft has no name. */
   name: Text;
-  provinceId: string | null;
-  readonly status: SaleStatus;
-  sellingDate: IsoDate | null;
+  provinceId: string;
+  readonly status: SaleStep;
+  sellingDate: IsoDate;
   /** In Cambodia, such as "15:00". */
-  closingTime: string | null;
+  closingTime: string;
   version: number;
-  channelPost: "none" | "pending" | "posted" | "failed";
+  /** Null for a draft. */
+  channelPost: SaleDetail["channelPost"];
   items: StoredSaleItem[];
 }
 
@@ -160,7 +170,7 @@ export interface StoredMessage {
 export interface State {
   clock: Clock;
   roles: Record<string, Role>;
-  /** By token. */
+  /** By token. The mock's token is also easy to read, such as "dropoff-sen-sok". */
   staff: Record<string, StoredStaff>;
   /** The id is also the token. */
   buyers: StoredBuyer[];
@@ -184,7 +194,7 @@ const NEXT = {
     open: ["closed"],
     closed: ["completed"],
     completed: [],
-  } satisfies Record<SaleStatus, SaleStatus[]>,
+  } satisfies Record<SaleStep, SaleStep[]>,
   delivery: {
     waiting_goods: ["packing"],
     packing: ["on_the_way"],
@@ -203,7 +213,7 @@ const NEXT = {
 };
 
 interface Statuses {
-  sale: SaleStatus;
+  sale: SaleStep;
   delivery: DeliveryStatus;
   part: PartStatus;
 }

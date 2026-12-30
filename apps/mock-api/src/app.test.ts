@@ -1,4 +1,3 @@
-import { uploadFile } from "@agri/api";
 import { describe, expect, it } from "vitest";
 import { as, control, load, outcome, request, withMockServer } from "./testing";
 
@@ -67,7 +66,7 @@ describe("test controls", () => {
     await control("next", { status: 500, path: "/api/v1/staff/items" });
     expect(await outcome(staff.getMe())).toBe("ok");
     // What comes after the "?" does not count.
-    expect(await outcome(staff.getItems({ includeHidden: true }))).toBe("500 UNKNOWN");
+    expect(await outcome(staff.getItems({ hidden: true }))).toBe("500 UNKNOWN");
     await control("next", { status: 500, method: "PATCH" });
     expect(await outcome(staff.getItems())).toBe("ok");
     expect(await outcome(staff.updateItem("it_1", {}))).toBe("500 UNKNOWN");
@@ -93,7 +92,7 @@ describe("test controls", () => {
     ["next", { status: 409, code: "CHANGD" }],
     // Each of these would never fail anything.
     ["next", { status: 500, path: "/staff/items" }],
-    ["next", { status: 500, path: "/api/v1/staff/items?includeHidden=true" }],
+    ["next", { status: 500, path: "/api/v1/staff/items?hidden=true" }],
     ["next", { status: 500, path: "/api/v1/mock-files/products/pumpkin.webp" }],
     ["next", { status: 500, method: "patch" }],
     ["delay", { ms: -1 }],
@@ -125,29 +124,26 @@ describe("photos", () => {
   const photo = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
 
   it("can be sent, used for an item and shown", async () => {
-    const { uploadUrl, photoKey } = await staff.createUpload({ contentType: "image/png", size: photo.size });
-    // An item cannot use a photo that never arrived.
-    expect(await outcome(staff.updateItem("it_6", { photoKey }))).toBe("400 INVALID_INPUT");
-    await uploadFile(uploadUrl, photo);
-    const { photoUrl } = await staff.updateItem("it_6", { photoKey });
+    const { photoKey, photoUrl } = await staff.uploadPhoto(photo);
+    expect(await staff.updateItem("it_6", { photoKey })).toMatchObject({ photoKey, photoUrl });
     // Another session can show it too, because an image request may come without the cookie.
-    const shown = await request(photoUrl!, {}, "another");
+    const shown = await request(photoUrl, {}, "another");
     expect(shown.headers.get("Content-Type")).toBe("image/png");
     expect(new Uint8Array(await shown.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
     expect((await staff.updateItem("it_1", { photoKey: null })).photoUrl).toBeNull();
   });
 
-  it("are refused when they are not what was asked for", async () => {
-    expect(await outcome(staff.createUpload({ contentType: "image/svg+xml" as "image/png", size: 9 }))).toBe("400 INVALID_INPUT");
-    expect(await outcome(staff.createUpload({ contentType: "image/png", size: 5 * 1024 * 1024 + 1 }))).toBe("400 INVALID_INPUT");
-    expect(await outcome(staff.createUpload({ contentType: "image/png", size: 5 * 1024 * 1024 }))).toBe("ok");
-    const { uploadUrl } = await staff.createUpload({ contentType: "image/png", size: 3 });
-    expect(await outcome(uploadFile(uploadUrl, new Blob(["<html>"], { type: "text/html" })))).toBe("400 INVALID_INPUT");
-    expect(await outcome(uploadFile("/api/v1/mock-files/photos/unknown", photo))).toBe("404 NOT_FOUND");
+  it("are refused when they are not a photo, or too large", async () => {
+    const send = (size: number, type = "image/png") => outcome(staff.uploadPhoto(new Blob([new Uint8Array(size)], { type })));
+    expect(await send(9, "image/svg+xml")).toBe("400 INVALID_INPUT");
+    expect(await send(0)).toBe("400 INVALID_INPUT");
+    expect(await send(5 * 1024 * 1024 + 1)).toBe("400 INVALID_INPUT");
+    expect(await send(5 * 1024 * 1024)).toBe("ok");
+    expect((await request("/api/v1/mock-files/photos/unknown")).status).toBe(404);
   });
 
   it("of the sample items all exist", async () => {
-    for (const { photoUrl } of await staff.getItems()) {
+    for (const { photoUrl } of (await staff.getItems()).items) {
       if (photoUrl) expect((await request(photoUrl)).status).toBe(200);
     }
     expect((await request("/api/v1/mock-files/products/..%2f..%2fpackage.json")).status).toBe(404);
@@ -157,13 +153,13 @@ describe("photos", () => {
 describe("lists", () => {
   it("give one page at a time, with no row twice", async () => {
     await load("day1-closed");
-    const first = await staff.getSaleOrders("SO-0031");
+    const first = await staff.getSaleOrders("SO-0031", { limit: 20 });
     const second = await staff.getSaleOrders("SO-0031", { cursor: first.nextCursor, limit: 50 });
-    expect([first.items.length, second.items.length, second.nextCursor]).toEqual([20, 32, null]);
-    const numbers = [...first.items, ...second.items].map(({ orderNumber }) => orderNumber);
+    expect([first.orders.length, second.orders.length, second.nextCursor]).toEqual([20, 32, null]);
+    const numbers = [...first.orders, ...second.orders].map(({ orderNumber }) => orderNumber);
     expect(new Set(numbers).size).toBe(52);
     expect(numbers).toEqual([...numbers].sort().reverse());
-    expect(await outcome(staff.getSaleOrders("SO-0031", { cursor: "9999" }))).toBe("400 INVALID_INPUT");
+    expect(await outcome(staff.getSaleOrders("SO-0031", { cursor: 9999 }))).toBe("400 INVALID_INPUT");
   });
 });
 

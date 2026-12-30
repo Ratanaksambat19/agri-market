@@ -38,7 +38,7 @@ function fromCopies(client: QueryClient, numbers: string[]) {
 
 export const openSalesQuery = queryOptions({
   queryKey: ["sales"],
-  queryFn: async ({ client, signal }) => updateCopies(client, await api.getSales({ signal })),
+  queryFn: async ({ client, signal }) => updateCopies(client, (await api.getSales({ signal })).sales),
 });
 
 /** B03 */

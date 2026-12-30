@@ -6,7 +6,7 @@ const NAME = "agri-basket-v3";
 
 // Two sales of Appendix C, with their own prices.
 const vegetables: BuyerSale = {
-  number: "SO-0031", name: "Mixed vegetables", province: "Kampong Thom", closesAt: "2026-12-28T08:00:00Z", pickupDate: "2026-12-29", isOpen: true,
+  number: "SO-0031", name: "Mixed vegetables", province: "Kampong Thom", sellingDate: "2026-12-28", pickupDate: "2026-12-29", closesAt: "2026-12-28T08:00:00Z", isOpen: true,
   items: [
     { id: "si_1", name: "Morning glory", photoUrl: null, pricePerKg: 3_000, offeredKg: 60, leftKg: 34 },
     { id: "si_2", name: "Long beans", photoUrl: null, pricePerKg: 4_500, offeredKg: 40, leftKg: 18 },
@@ -14,7 +14,7 @@ const vegetables: BuyerSale = {
   ],
 };
 const cucumbers: BuyerSale = {
-  number: "SO-0032", name: "Cucumber and pumpkin", province: "Battambang", closesAt: "2026-12-28T09:00:00Z", pickupDate: "2026-12-29", isOpen: true,
+  number: "SO-0032", name: "Cucumber and pumpkin", province: "Battambang", sellingDate: "2026-12-28", pickupDate: "2026-12-29", closesAt: "2026-12-28T09:00:00Z", isOpen: true,
   items: [
     { id: "si_7", name: "Cucumber", photoUrl: null, pricePerKg: 2_600, offeredKg: 90, leftKg: 40 },
     { id: "si_8", name: "Pumpkin", photoUrl: null, pricePerKg: 2_100, offeredKg: 70, leftKg: 30 },

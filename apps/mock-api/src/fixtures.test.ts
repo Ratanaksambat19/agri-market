@@ -26,13 +26,16 @@ describe("day1", () => {
       status: "open",
       offeredKg: 300,
       orderedKg: 130,
-      buyers: 34,
+      itemCount: 5,
+      buyerCount: 34,
+      orderCount: 34,
+      collectedCount: 0,
       totalAmount: 399_000,
       sellingDate: "2026-12-28",
       pickupDate: "2026-12-29",
       closesAt: "2026-12-28T08:00:00.000Z",
     });
-    expect(sale.points.map(({ buyers }) => buyers)).toEqual([19, 15]);
+    expect(sale.points.map(({ name, buyerCount }) => [name, buyerCount])).toEqual([["Sen Sok", 19], ["Phnom Penh branch", 15]]);
     expect(await staff.getSale("SO-0032")).toMatchObject({
       name: "Cucumber and pumpkin",
       province: { name: "Battambang" },
@@ -41,40 +44,47 @@ describe("day1", () => {
       orderedKg: 90,
       closesAt: "2026-12-28T09:00:00.000Z",
     });
-    expect((await staff.getOrderTotals("SO-0031"))[0]).toMatchObject({ name: "Morning glory", offeredKg: 60, orderedKg: 38 });
+    expect(await staff.getOrderTotals("SO-0031")).toMatchObject({
+      final: false,
+      offeredKg: 300,
+      orderedKg: 130,
+      items: [{ name: "Morning glory", offeredKg: 60, orderedKg: 38 }, {}, {}, {}, {}],
+    });
   });
 
   it("has a sale at pickup, a draft and two completed sales", async () => {
-    const active = await staff.getSales({ group: "active" });
-    expect(active.items.map(({ number, shownStatus }) => [number, shownStatus])).toEqual([
+    const active = await staff.getSales({ tab: "in_progress" });
+    expect(active.sales.map(({ number, status }) => [number, status])).toEqual([
       ["SO-0033", "draft"],
       ["SO-0032", "open"],
       ["SO-0031", "open"],
       ["SO-0030", "ready_for_pickup"],
     ]);
-    expect(active.items[0]).toMatchObject({ name: "Long beans", offeredKg: 40 });
-    expect(active.items[3]).toMatchObject({ ordersPaid: 31, buyers: 41 });
-    const completed = await staff.getSales({ group: "completed" });
-    expect(completed.items.map(({ number }) => number)).toEqual(["SO-0029", "SO-0027"]);
-    expect(completed.items.every(({ ordersNotCollected }) => ordersNotCollected > 0)).toBe(true);
+    expect(active.sales[0]).toMatchObject({ name: "Long beans", offeredKg: 40 });
+    expect(active.sales[3]).toMatchObject({ collectedCount: 31, orderCount: 41 });
+    const completed = await staff.getSales({ tab: "completed" });
+    expect(completed.sales.map(({ number }) => number)).toEqual(["SO-0029", "SO-0027"]);
+    expect(completed.sales.every(({ orderCount, collectedCount }) => orderCount > collectedCount)).toBe(true);
   });
 
   it("has the six items", async () => {
-    const items = await staff.getItems();
-    expect(items.map(({ code, name, pricePerKg, usualKg }) => [code, name, pricePerKg, usualKg])).toEqual([
-      ["VEG-001", "Morning glory", 3_000, 60],
-      ["VEG-002", "Long beans", 4_500, 40],
-      ["VEG-003", "Cucumber", 2_500, 80],
-      ["VEG-004", "Eggplant", 3_500, 50],
-      ["VEG-005", "Pumpkin", 2_000, 70],
+    const { items, nextCursor } = await staff.getItems();
+    expect(items.map(({ code, nameEn, pricePerKg, usualKg }) => [code, nameEn, pricePerKg, usualKg])).toEqual([
       ["VEG-006", "Tomato", 4_000, 45],
+      ["VEG-005", "Pumpkin", 2_000, 70],
+      ["VEG-004", "Eggplant", 3_500, 50],
+      ["VEG-003", "Cucumber", 2_500, 80],
+      ["VEG-002", "Long beans", 4_500, 40],
+      ["VEG-001", "Morning glory", 3_000, 60],
     ]);
-    expect(items[5].photoUrl).toBeNull();
-    expect((await as("viewer", "km").staff.getItems())[0].name).toBe("ត្រកួន");
+    expect(nextCursor).toBeNull();
+    expect(items[0].photoUrl).toBeNull();
+    // Both names are always there, whatever language the caller asks for.
+    expect(items[5].nameKm).toBe("ត្រកួន");
   });
 
   it("gives Dara the next order number", async () => {
-    expect((await dara.getOrders()).map(({ number, status }) => [number, status])).toEqual([
+    expect((await dara.getOrders()).orders.map(({ number, status }) => [number, status])).toEqual([
       ["0072", "ready_for_pickup"],
       ["0031", "paid"],
       ["0012", "past"],
@@ -98,16 +108,16 @@ describe("day1", () => {
 it("day1-closed", async () => {
   await load("day1-closed");
   const sale = await staff.getSale("SO-0031");
-  expect(sale).toMatchObject({ status: "closed", shownStatus: "closed", orderedKg: 212, buyers: 52, totalAmount: 652_500 });
+  expect(sale).toMatchObject({ status: "closed", orderedKg: 212, buyerCount: 52, orderCount: 52, totalAmount: 652_500 });
   expect(sale.points).toEqual([
-    { point: { id: "sen_sok", name: "Sen Sok" }, status: "waiting_goods", buyers: 29, packs: 121 },
-    { point: { id: "phnom_penh", name: "Phnom Penh branch" }, status: "waiting_goods", buyers: 23, packs: 91 },
+    { id: "sen_sok", name: "Sen Sok", buyerCount: 29, orderedKg: 121 },
+    { id: "phnom_penh", name: "Phnom Penh branch", buyerCount: 23, orderedKg: 91 },
   ]);
 });
 
 const collected = async (sale: string, point: string) => {
-  const { status, ordersPaid, orders } = await both.getDelivery(sale, point);
-  return [status, ordersPaid, orders];
+  const { status, ordersCollected, orders } = await both.getDelivery(sale, point);
+  return [status, ordersCollected, orders];
 };
 
 it("day2", async () => {
@@ -139,7 +149,7 @@ it("day2-pickup", async () => {
     ["Morning glory 2", "Long beans 1", "Cucumber 2"],
     ["Cucumber 1", "Pumpkin 2"],
   ]);
-  const rows = await both.getPickupList("SO-0031", "sen_sok");
+  const { orders: rows } = await both.getPickupList("SO-0031", "sen_sok");
   expect(rows.filter(({ messageFailed }) => messageFailed)).toMatchObject([{ orderNumber: "0136", phone: expect.any(String) }]);
   // Orders to collect come first, then the newest payment.
   expect(rows.map(({ status }) => status)).toEqual([...Array(17).fill("ready_for_pickup"), ...Array(12).fill("paid")]);
@@ -148,24 +158,20 @@ it("day2-pickup", async () => {
 it("day2-finish", async () => {
   await load("day2-finish");
   expect(await both.getPickupSummary("SO-0031", "sen_sok")).toMatchObject({
-    orders: 29,
-    ordersPaid: 28,
-    packsHandedOver: 117,
-    cash: 214_000,
-    khqr: 147_500,
-    total: 361_500,
-    remaining: [{ orderNumber: "0136", buyerName: "Mealea", packs: 4, amount: 10_000 }],
+    ordersCollected: 28,
+    money: { cash: 214_000, khqr: 147_500, total: 361_500 },
+    ordersLeft: [{ orderNumber: "0136", buyerName: "Mealea", packs: 4, amount: 10_000 }],
   });
 });
 
 it("empty", async () => {
   await load("empty");
-  expect(await staff.getItems({ includeHidden: true })).toEqual([]);
-  expect(await staff.getDeliveries()).toEqual([]);
-  expect((await staff.getSales({ group: "active" })).items).toEqual([]);
-  expect((await staff.getSales({ group: "completed" })).items).toEqual([]);
-  expect(await dara.getSales()).toEqual([]);
-  expect(await dara.getOrders()).toEqual([]);
+  expect(await staff.getItems()).toEqual({ items: [], nextCursor: null });
+  expect(await staff.getDeliveries()).toEqual({ sales: [], nextCursor: null });
+  expect(await staff.getSales({ tab: "in_progress" })).toEqual({ sales: [], nextCursor: null });
+  expect(await staff.getSales({ tab: "completed" })).toEqual({ sales: [], nextCursor: null });
+  expect(await dara.getSales()).toEqual({ sales: [] });
+  expect(await dara.getOrders()).toEqual({ orders: [], nextCursor: null });
   expect(await dara.getMe()).toMatchObject({ phone: null, defaultPointId: null });
 });
 
@@ -216,7 +222,7 @@ describe.each(Object.keys(SCENARIOS) as Scenario[])("%s adds up", (scenario) => 
 it("dates move with today", async () => {
   vi.setSystemTime(Date.parse("2027-03-01T01:00:00+07:00"));
   await load("day2");
-  expect(await staff.getSale("SO-0032")).toMatchObject({ sellingDate: "2027-03-01", pickupDate: "2027-03-02", status: "closed" });
+  expect(await staff.getSale("SO-0032")).toMatchObject({ sellingDate: "2027-03-01", pickupDate: "2027-03-02", status: "ready_for_pickup" });
 });
 
 it("a session nobody used for hours starts again, so its sales are never old", async () => {

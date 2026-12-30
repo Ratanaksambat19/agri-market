@@ -3,7 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement, useEffect, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Permission, SaleDetail } from "@agri/api";
+import type { DraftInput, Permission, SaleDetail } from "@agri/api";
 import { AccessProvider } from "@/access";
 import { ApiContext, connect } from "@/api";
 import { signIn } from "@/auth";
@@ -14,13 +14,16 @@ import { useCreateDraft, useDeleteDraft, usePublishSale, useSale, useSales, useS
 
 const numberOf = (index: number) => `SO-${String(index).padStart(4, "0")}`;
 const sale = (number: string, status: SaleDetail["status"] = "draft"): SaleDetail => ({
-  number, name: `Sale ${number}`, province: null, status, shownStatus: status, sellingDate: null, pickupDate: null,
-  closesAt: null, offeredKg: 0, orderedKg: 0, buyers: 0, totalAmount: 0, ordersPaid: 0, ordersNotCollected: 0,
-  version: 1, items: [], points: [], channelPost: "none",
+  number, name: `Sale ${number}`, province: { id: "kandal", name: "Kandal" }, status, sellingDate: "2026-12-28",
+  pickupDate: "2026-12-29", closesAt: inCambodia("15:00"), itemCount: 0, offeredKg: 0, orderedKg: 0, buyerCount: 0,
+  totalAmount: 0, orderCount: 0, collectedCount: 0, version: 1, items: [], points: [], channelPost: null,
 });
+const NEW: DraftInput = { name: "New", provinceId: "kandal", sellingDate: "2026-12-28", closingTime: "15:00", items: [] };
 
 const inCambodia = (time: string) => new Date(`2026-12-28T${time}:00+07:00`).toISOString();
 
+/** The server gives the number of the last row, without its letters. */
+const cursorOf = (number: string) => String(Number(number.slice(3)));
 const PAGE = 20;
 let sales: SaleDetail[];
 let requests: string[];
@@ -42,16 +45,16 @@ function answer(request: string, body: Record<string, string | number>): Respons
   const { pathname, searchParams } = new URL(address, "http://localhost");
   const [, , , number, action] = pathname.split("/");
   if (!number && method === "POST") {
-    const draft = { ...sale(numberOf(sales.length + 1)), ...body };
+    const draft = { ...sale(numberOf(sales.length + 1)), name: String(body.name) };
     sales = [draft, ...sales];
     return Response.json(draft, { status: 201 });
   }
   if (!number) {
     const cursor = searchParams.get("cursor");
-    const start = cursor ? sales.findIndex((one) => one.number === cursor) + 1 : 0;
+    const start = cursor ? sales.findIndex((one) => cursorOf(one.number) === cursor) + 1 : 0;
     if (cursor && start === 0) return refuse(400, "INVALID_INPUT");
-    const items = sales.slice(start, start + PAGE);
-    return Response.json({ items, nextCursor: start + PAGE < sales.length ? items[PAGE - 1].number : null });
+    const some = sales.slice(start, start + PAGE);
+    return Response.json({ sales: some, nextCursor: start + PAGE < sales.length ? Number(cursorOf(some[PAGE - 1].number)) : null });
   }
   const old = sales.find((one) => one.number === number);
   if (!old) return refuse(404, "NOT_FOUND");
@@ -62,8 +65,9 @@ function answer(request: string, body: Record<string, string | number>): Respons
     sales = sales.filter((one) => one !== old);
     return new Response(null, { status: 204 });
   }
-  if (body.version !== old.version) return refuse(409, "CHANGED");
-  return Response.json(change(number, action === "publish" ? { status: "open" } : { name: String(body.name) }));
+  if (action === "publish") return body.version === old.version ? Response.json(change(number, { status: "open" })) : refuse(409, "CHANGED");
+  // Like the real one, a change has no version, so the last one wins.
+  return "version" in body ? refuse(400, "INVALID_INPUT") : Response.json(change(number, { name: String(body.name) }));
 }
 
 beforeEach(() => {
@@ -135,7 +139,7 @@ const rows = (list: { data?: { number: string }[] }) => list.data?.map(({ number
 const count = (request: string) => requests.filter((one) => one === request).length;
 
 describe("the list", () => {
-  const { Probe, now, draws } = probe(() => ({ ...useSales("active") }));
+  const { Probe, now, draws } = probe(() => ({ ...useSales("in_progress") }));
   const page = createElement(Probe);
   const many = Array.from({ length: 45 }, (_, index) => numberOf(45 - index));
   beforeEach(() => {
@@ -171,7 +175,7 @@ describe("the list", () => {
 
   it("loads the next page also when a refresh is on its way, and the other way round", async () => {
     await visit()(page);
-    instead["GET /staff/sales?group=active"] = () => new Promise(() => {}); // A slow refresh.
+    instead["GET /staff/sales?tab=in_progress"] = () => new Promise(() => {}); // A slow refresh.
     await pass(LIVE);
     expect(now().isRefetching).toBe(true);
     act(() => void now().fetchNextPage());
@@ -180,7 +184,7 @@ describe("the list", () => {
 
     instead = {};
     let arrive = () => {};
-    const last = "GET /staff/sales?group=active&cursor=SO-0006";
+    const last = "GET /staff/sales?tab=in_progress&cursor=6";
     instead[last] = () => new Promise((resolve) => (arrive = () => resolve(answer(last, {}))));
     act(() => void now().fetchNextPage());
     await pass(LIVE); // The refresh waits its turn.
@@ -191,10 +195,10 @@ describe("the list", () => {
   });
 
   it("asks once for a page that fails, with the condition for the end of the list", async () => {
-    const next = "GET /staff/sales?group=active&cursor=SO-0026";
+    const next = "GET /staff/sales?tab=in_progress&cursor=26";
     instead[next] = () => refuse(429, "TOO_MANY_REQUESTS");
     const list = probe(() => {
-      const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useSales("active");
+      const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useSales("in_progress");
       // As in the comment of the hook.
       useEffect(() => {
         if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
@@ -213,11 +217,11 @@ describe("the list", () => {
 
   it("keeps the rows when a refresh or the next page fails", async () => {
     await visit()(page);
-    instead["GET /staff/sales?group=active"] = lost;
+    instead["GET /staff/sales?tab=in_progress"] = lost;
     await pass(LIVE + 10_000);
     expect(now().isRefetchError).toBe(true);
     expect(rows(now())).toEqual(many.slice(0, 20));
-    instead = { "GET /staff/sales?group=active&cursor=SO-0026": () => refuse(400, "INVALID_INPUT") };
+    instead = { "GET /staff/sales?tab=in_progress&cursor=26": () => refuse(400, "INVALID_INPUT") };
     act(() => void now().fetchNextPage());
     await pass();
     expect(now().isFetchNextPageError).toBe(true);
@@ -241,7 +245,7 @@ describe("the list", () => {
 
 describe("changing a sale", () => {
   it("keeps the answer, and refreshes the lists", async () => {
-    const list = probe(() => ({ ...useSales("active") }));
+    const list = probe(() => ({ ...useSales("in_progress") }));
     const { page, now } = saleRoute((data) => ({ save: useSaveDraft(data) }));
     await visit()([createElement(list.Probe, { key: "list" }), createElement("div", { key: "page" }, page)]);
     requests = [];
@@ -249,7 +253,8 @@ describe("changing a sale", () => {
     await pass();
     expect(now().sale).toMatchObject({ name: "Cabbage", version: 2 });
     expect(list.now().data?.[0].name).toBe("Cabbage");
-    expect(requests).toEqual(["PATCH /staff/sales/SO-0002", "GET /staff/sales?group=active"]);
+    // It looks for the change of someone else first.
+    expect(requests).toEqual(["GET /staff/sales/SO-0002", "PATCH /staff/sales/SO-0002", "GET /staff/sales?tab=in_progress"]);
     // The next save has the new version.
     act(() => now().save.mutate({ name: "Pumpkin" }));
     await pass();
@@ -275,7 +280,7 @@ describe("changing a sale", () => {
     const show = visit();
     await show(createElement(Probe));
     const done = vi.fn();
-    act(() => now().mutate({ name: "New" }, { onSuccess: done }));
+    act(() => now().mutate(NEW, { onSuccess: done }));
     await pass();
     expect(done.mock.lastCall?.[0]).toMatchObject({ number: "SO-0003" });
     const next = saleRoute(() => ({}), "SO-0003");
@@ -308,7 +313,7 @@ describe("changing a sale", () => {
     answer(PUBLISH, { version: 1 });
     return new Response("Bad gateway", { status: 502 });
   }]])("counts as opened when the sale is open but the answer %s", async (_, fail) => {
-    const list = probe(() => ({ ...useSales("active") }));
+    const list = probe(() => ({ ...useSales("in_progress") }));
     const { page, now } = saleRoute((data) => ({ publish: usePublishSale(data) }));
     await visit()([createElement(list.Probe, { key: "list" }), createElement("div", { key: "page" }, page)]);
     instead[PUBLISH] = fail;
@@ -348,7 +353,7 @@ describe("changing a sale", () => {
 
     const draft = saleRoute((data) => ({ save: useSaveDraft(data) }));
     await visit()(draft.page);
-    instead[PATCH] = cut(PATCH, { name: "Cabbage", version: 1 });
+    instead[PATCH] = cut(PATCH, { name: "Cabbage" });
     act(() => draft.now().save.mutate({ name: "Cabbage " }));
     await pass();
     expect(draft.now().save.isSuccess).toBe(true);
@@ -387,8 +392,8 @@ describe("changing a sale", () => {
     ["other values", [{ name: "Theirs" }], { name: "Mine" }],
     ["the same name but more changes", [{ name: "Theirs" }, { name: "Mine" }], { name: "Mine" }],
     ["another province", [{ name: "Mine", province: { id: "battambang", name: "Battambang" } }], { name: "Mine", provinceId: "kampong_thom" }],
-    ["another day", [{ sellingDate: "2026-12-29" }], { sellingDate: "2026-12-28" }],
-    ["another closing time", [{ closesAt: inCambodia("15:00") }], { closingTime: "16:00" }],
+    ["another day", [{ sellingDate: "2026-12-29" }], { sellingDate: "2026-12-30" }],
+    ["another closing time", [{ closesAt: inCambodia("14:00") }], { closingTime: "16:00" }],
     ["a new name beside items that nobody changed", [{ name: "Theirs" }], { items: [] }],
     ["no items", [{ items: [] }], { items: [{ itemId: "it_1", offeredKg: 60 }] }],
   ])("does not count as saved when the draft has %s from someone else", async (_, theirs, mine) => {
@@ -422,14 +427,25 @@ describe("when someone else was first", () => {
     expect(sales[0].name).toBe("Theirs");
   });
 
-  it("still gives CHANGED when the new version cannot be loaded", async () => {
+  it("saves nothing when it cannot look first", async () => {
     const { page, now } = saleRoute((data) => ({ save: useSaveDraft(data) }));
     await visit()(page);
     change("SO-0002", { name: "Theirs" });
     instead["GET /staff/sales/SO-0002"] = lost;
     act(() => now().save.mutate({ name: "Mine" }));
     await pass(10_000);
-    expect(now().save.error).toMatchObject({ code: "CHANGED" });
+    expect(now().save.error).toMatchObject({ code: "NETWORK" });
+    expect(count("PATCH /staff/sales/SO-0002")).toBe(0);
+  });
+
+  it("still gives CHANGED when the new version cannot be loaded", async () => {
+    const { page, now } = saleRoute((data) => ({ publish: usePublishSale(data) }));
+    await visit()(page);
+    change("SO-0002", { name: "Theirs" });
+    instead["GET /staff/sales/SO-0002"] = lost;
+    act(() => now().publish.mutate());
+    await pass(10_000);
+    expect(now().publish.error).toMatchObject({ code: "CHANGED" });
   });
 
   // With a silent new version, saving would undo the other person's change.
@@ -480,9 +496,9 @@ describe("when someone else was first", () => {
   it("an open sale refreshes by itself", async () => {
     const { page, now } = saleRoute(() => ({}), "SO-0001");
     await visit()(page);
-    change("SO-0001", { buyers: 5 });
+    change("SO-0001", { orderCount: 5 });
     await pass(LIVE);
-    expect(now().sale.buyers).toBe(5);
+    expect(now().sale.orderCount).toBe(5);
   });
 
   it("tells the screen about INVALID_STATUS before the new status takes it away", async () => {
@@ -525,7 +541,7 @@ describe("deleting a draft", () => {
   });
 
   it("takes it out of the list, and the screen stays until it closes", async () => {
-    const list = probe(() => ({ ...useSales("active") }));
+    const list = probe(() => ({ ...useSales("in_progress") }));
     // The button is below the route, like DraftMenu.
     const { page, now } = saleRoute((data) => ({ remove: useDeleteDraft(data) }));
     const show = visit();
@@ -537,7 +553,7 @@ describe("deleting a draft", () => {
     expect(done).toHaveBeenCalledOnce();
     expect(document.body.textContent).not.toContain("Loading");
 
-    instead["GET /staff/sales?group=active"] = () => new Promise(() => {});
+    instead["GET /staff/sales?tab=in_progress"] = () => new Promise(() => {});
     await show(createElement(list.Probe));
     expect(rows(list.now())).toEqual(["SO-0001"]);
     const again = probe(() => useSale("SO-0002"));
@@ -574,7 +590,7 @@ describe("deleting a draft", () => {
 it("asks and sends nothing without the permission", async () => {
   const { Probe, now } = probe(() => {
     const [draft] = useState(() => sale("SO-0002"));
-    return { list: useSales("active"), sale: useSale("SO-0002"), save: useSaveDraft(draft) };
+    return { list: useSales("in_progress"), sale: useSale("SO-0002"), save: useSaveDraft(draft) };
   });
   await visit(["ITEMS.VIEW"])(createElement(Probe));
   act(() => now().save.mutate({}));
