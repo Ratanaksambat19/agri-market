@@ -99,14 +99,14 @@ export function PhotoPicker({ photoUrl, onPick, onBusy, disabled = false }: Prop
     <div className="flex flex-col gap-2.5">
       <label
         className={`relative flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-card text-center font-semibold has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
-          photoUrl ? "min-h-42.5 bg-produce" : "min-h-37.5 border-2 border-dashed border-control bg-neutral-bg"
+          photoUrl ? "h-55 bg-produce" : "min-h-37.5 border-2 border-dashed border-control bg-neutral-bg"
         }`}
       >
         {photoUrl ? (
           <>
-            {/* The photos have a white background. Multiply lets the colour of the box show through it. */}
+            {/* It fills the box as on the other screens. Many photos have a white background. Multiply lets the colour of the box show through it. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- From the API's own storage, or a photo of this phone. */}
-            <img src={photoUrl} alt="" width={150} height={150} className="size-37.5 object-contain mix-blend-multiply" />
+            <img src={photoUrl} alt="" width={220} height={220} className="absolute inset-0 size-full object-cover mix-blend-multiply" />
             <span className="absolute right-2.5 bottom-2.5 flex min-h-11 items-center rounded-button border-2 border-primary bg-white px-3.5 text-primary">
               {text}
             </span>
