@@ -2,8 +2,11 @@
   "title": "ការបញ្ជាទិញរបស់ខ្ញុំ",
   "current": "បច្ចុប្បន្ន",
   "past": "កន្លងមក",
-  "line": "លេខ {{number}}, {{point}}, {{date}}",
+  "line": "លេខ {{number}}, {{point}}, {{days}}",
+  "twoDays": "{{first}} និង {{last}}",
+  "toPay": "{{kg}}, បង់ពេលមកយក {{total}}",
   "amounts": "{{kg}}, {{total}}",
+  "moreFailed": "Older orders did not load.",
   "emptyTitle": "មិនទាន់មានការបញ្ជាទិញទេ",
   "emptyText": "ការបញ្ជាទិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះ បន្ទាប់ពីអ្នកបញ្ជាទិញ។",
   "seeSales": "មើលការលក់ដែលកំពុងបើក"

@@ -41,7 +41,7 @@ test("BUYER-6: after ordering it says so, with a close button instead of back", 
   // Later it is an order like any other.
   const number = new URL(page.url()).pathname.split("/").at(-1);
   await page.getByRole("link", { name: "View my orders" }).click();
-  await page.getByRole("link", { name: new RegExp(`^${number}`) }).click();
+  await page.getByRole("link", { name: new RegExp(`Order ${number},`) }).click();
   await expect(page).toHaveURL(new RegExp(`/orders/${number}$`));
   await expect(page.getByRole("heading", { name: `Order ${number}` })).toBeVisible();
   await expect(placed).toBeHidden();
