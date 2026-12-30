@@ -1,3 +1,10 @@
 {
-  "title": "Items"
+  "title": "Items",
+  "subtitle": "Use them again in any sale",
+  "search": "Search items",
+  "add": "Add an item",
+  "usual": "Usually {{amount}}",
+  "hidden": "Hidden",
+  "empty": "No items yet",
+  "noMatch": "No items match your search"
 }
