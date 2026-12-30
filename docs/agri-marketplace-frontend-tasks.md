@@ -1540,7 +1540,7 @@ Applies to every staff task:
 **Build**
 
 - Preview of the Telegram post, then a summary: items, kg, selling day, pickup day, closing time.
-- Warning: the sale cannot be deleted once a buyer has ordered.
+- Warning: the sale cannot be deleted after it opens. The sheet that asks says it too.
 - "Open and post to Telegram" opens a `ConfirmSheet` first, because buyers see the sale at once.
 - If the selling day is not today, replace the button with a notice: "You can open this sale on 29 December."
 - Errors:

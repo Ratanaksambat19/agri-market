@@ -15,7 +15,7 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 | `closing` | `justClosed` | This sale has just closed | |
 | `closing` | `passed` | This time has passed. Choose a later one. | |
 | `draftCheck` | `askTitle` | Open this sale now? | |
-| `draftCheck` | `askText` | It will be posted to Telegram, and buyers can order at once. | |
+| `draftCheck` | `askText` | It will be posted to Telegram, and buyers can order at once. After that, it cannot be deleted. | |
 | `draftCheck` | `confirm` | Yes, open the sale | |
 | `draftCheck` | `cancel` | Not yet | |
 | `draftCheck` | `opened` | The sale is open | |
@@ -85,6 +85,7 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 
 | File | Key | English | Khmer now |
 |---|---|---|---|
+| `draftCheck` | `warning` | After it opens, this sale cannot be deleted. | ពេលបើកលក់ហើយ មិនអាចលុបការលក់នេះបានទេ។ |
 | `itemForm` | `nameKm` | Name in Khmer | ឈ្មោះទំនិញជាភាសាខ្មែរ |
 | `itemForm` | `nameEn` | Name in English (optional) | ឈ្មោះជាភាសាអង់គ្លេស (មិនចាំបាច់) |
 | `itemForm` | `nameEnExample` | Example: Morning glory | ឧទាហរណ៍៖ Morning glory |
