@@ -124,16 +124,16 @@ test("a photo that did not upload can be sent again, or chosen again", async ({ 
   for (let time = 0; time < 2; time++) {
     await choose(page, "logo.png", photo, 2);
     await expect(page.getByRole("status").filter({ hasText: "Loading" })).toBeVisible();
-    await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "The photo was not sent" })).toBeVisible();
   }
 });
 
 test("a file that is not a photo asks for another one", async ({ page }) => {
   await choose(page, "IMG_0002.heic", Buffer.from("\0\0\0\x18ftypheic\0\0\0\0mif1heic", "latin1"));
-  await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "not a photo" })).toBeVisible();
   await expect(button(page, "Try again")).toHaveCount(0);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("alert").getByRole("button", { name: "Choose a photo" }).click()]);
   await chooser.setFiles({ name: "logo.png", mimeType: "image/png", buffer: await draw(page, 200, 100, "image/png") });
   await sent(page);
-  await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: "not a photo" })).toHaveCount(0);
 });

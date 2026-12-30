@@ -30,10 +30,10 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 | `draftCheck` | `alreadyOpen` | This sale is already open. | |
 | `draftCheck` | `deleted` | This draft was deleted. | |
 | `draftDetails` | `saved` | Draft saved | |
-| `draftDetails` | `nameMissing` | Enter a name. | |
+| `draftDetails` | `nameMissing` | Enter a name | |
 | `draftDetails` | `nameLong` | This name is too long. Use at most {{most}} letters. | |
-| `draftDetails` | `provinceMissing` | Choose a province. | |
-| `draftDetails` | `dayMissing` | Choose a day. | |
+| `draftDetails` | `provinceMissing` | Choose a province | |
+| `draftDetails` | `dayMissing` | Choose a day | |
 | `draftDetails` | `dayPassed` | This day has passed. Choose another day. | |
 | `draftDetails` | `timePassed` | This time has passed. Choose a later time or another day. | |
 | `draftDetails` | `changed` | Someone else changed this draft. This is the new version. Check it again. | |
@@ -78,6 +78,8 @@ The texts are in `apps/staff/src/locales/km/<file>.json`. Keep every `{{…}}` a
 | `saleOpen` | `orderedBar` | Kg ordered | |
 | `saleOpen` | `closing` | Closing now | |
 | `saleOpen` | `noOrders` | No orders yet | |
+| `packages/shared/locales/km/common.json` | `photoNotSent` | The photo was not sent. Check your connection. | |
+| `packages/shared/locales/km/common.json` | `photoUnreadable` | This file is not a photo that can be used. Choose another one. | |
 
 ## Written by Claude, for a native speaker to check
 

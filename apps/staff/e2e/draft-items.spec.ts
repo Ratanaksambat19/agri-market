@@ -119,7 +119,7 @@ test("searching hides rows, but keeps their ticks and numbers", async ({ page })
   await expect(box(page, "Cucumber")).toBeChecked();
   await expect(kg(page, "Cucumber")).toHaveValue("25");
   await search(page).fill("nothing like this");
-  await expect(page.getByText("This item cannot be found.")).toBeVisible();
+  await expect(page.getByText("No items match your search")).toBeVisible();
   await button(page, "Clear search").click();
   await expect(page.getByRole("checkbox")).toHaveCount(6);
   await expect(button(page, "Continue, 2 items, 65 kg")).toBeEnabled();
@@ -131,7 +131,7 @@ for (const path of ["/sales/new", DRAFT]) {
     await kg(page, "Pumpkin").fill("33");
     await kg(page, "Tomato").fill("21");
     await box(page, "Tomato").uncheck();
-    await page.getByRole("link", { name: "Add item" }).click();
+    await page.getByRole("link", { name: "Add an item" }).click();
     await expect(page).toHaveURL(`${baseURL}/items/new?return=${path}`);
     await page.goBack();
     await expect(page).toHaveURL(`${baseURL}${path}`);
@@ -158,7 +158,7 @@ test("without items it offers to add one", async ({ page }) => {
   await load(page, "empty");
   await page.goto("/sales/new");
   await expect(page.getByRole("heading", { name: "No items yet" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add item" })).toHaveAttribute("href", "/items/new?return=/sales/new");
+  await expect(page.getByRole("link", { name: "Add an item" })).toHaveAttribute("href", "/items/new?return=/sales/new");
   await expect(button(page, /Continue|Choose/)).toHaveCount(0);
 });
 
@@ -302,6 +302,6 @@ test.describe("someone who may not add items", () => {
     });
     await page.goto("/sales/new");
     await expect(box(page, "Tomato")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Add item" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Add an item" })).toHaveCount(0);
   });
 });

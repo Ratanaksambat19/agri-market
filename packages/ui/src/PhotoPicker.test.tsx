@@ -102,7 +102,7 @@ it("sends the same photo again after a failure", async () => {
   onPick.mockRejectedValueOnce(new Error("No connection"));
   picker();
   await choose();
-  expect(text()).toContain("Something went wrong");
+  expect(text()).toContain("The photo was not sent");
   expect(buttons()).toEqual(["Try again"]);
   await act(async () => document.querySelector("button")!.click());
   expect(onPick.mock.calls[1][0]).toBe(onPick.mock.calls[0][0]);

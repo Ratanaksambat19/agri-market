@@ -58,13 +58,13 @@ for (const press of ["Continue", "Save as draft"]) {
     await openNew(page);
     await button(page, press).click();
     await expect(name(page)).toBeFocused();
-    await expect(name(page)).toHaveAccessibleDescription("Enter a name.");
-    await expect(field(page, "Goods from province")).toHaveAccessibleDescription("Choose a province.");
+    await expect(name(page)).toHaveAccessibleDescription("Enter a name");
+    await expect(field(page, "Goods from province")).toHaveAccessibleDescription("Choose a province");
     await name(page).fill("   ");
-    await expect(name(page)).toHaveAccessibleDescription("Enter a name.");
+    await expect(name(page)).toHaveAccessibleDescription("Enter a name");
     // Each error goes away when its field is right.
     await name(page).fill("Mixed vegetables");
-    await expect(page.getByText("Enter a name.")).toHaveCount(0);
+    await expect(page.getByText("Enter a name")).toHaveCount(0);
     await button(page, press).click();
     await expect(field(page, "Goods from province")).toBeFocused();
     await expect(page).toHaveURL(baseURL + NEW);
@@ -256,7 +256,7 @@ test.describe("in a draft", () => {
     await page.goto(DRAFT);
     await name(page).fill("");
     await button(page, "Save as draft").click();
-    await expect(page.getByText("Enter a name.")).toBeVisible();
+    await expect(page.getByText("Enter a name")).toBeVisible();
     await expect(page).toHaveURL(baseURL + DRAFT);
     await name(page).fill("Beans");
     await button(page, "Save as draft").click();

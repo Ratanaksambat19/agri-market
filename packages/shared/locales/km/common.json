@@ -8,5 +8,7 @@
   "clearSearch": "លុបការស្វែងរក",
   "choosePhoto": "ជ្រើសរើសរូបថត",
   "addPhoto": "បន្ថែមរូបភាព",
-  "changePhoto": "ប្ដូររូបភាព"
+  "changePhoto": "ប្ដូររូបភាព",
+  "photoNotSent": "The photo was not sent. Check your connection.",
+  "photoUnreadable": "This file is not a photo that can be used. Choose another one."
 }

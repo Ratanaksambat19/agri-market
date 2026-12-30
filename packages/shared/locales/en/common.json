@@ -8,5 +8,7 @@
   "clearSearch": "Clear search",
   "choosePhoto": "Choose a photo",
   "addPhoto": "Add a photo",
-  "changePhoto": "Change photo"
+  "changePhoto": "Change photo",
+  "photoNotSent": "The photo was not sent. Check your connection.",
+  "photoUnreadable": "This file is not a photo that can be used. Choose another one."
 }
