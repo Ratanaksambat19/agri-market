@@ -3,6 +3,7 @@
 import { Card, QueryState, ScreenLayout } from "@agri/ui";
 import { ActionLink, Can } from "@/access";
 import { t } from "@/lib/i18n";
+import { itemName } from "@/lib/itemName";
 import { useItems } from "@/queries/items";
 import { StaffTabs } from "@/shell/StaffTabs";
 import { StubNote } from "@/shell/StubNote";
@@ -15,9 +16,9 @@ export function ItemsScreen() {
         <ActionLink action="items.create" href="/items/new">{t("itemForm.titleNew")}</ActionLink>
         <QueryState query={items}>
           {(rows) =>
-            rows.map(({ id, name }) => (
-              <Can key={id} action="items.edit" fallback={<Card>{name}</Card>}>
-                <ActionLink action="items.edit" href={`/items/${id}`} variant="secondary">{name}</ActionLink>
+            rows.map((item) => (
+              <Can key={item.id} action="items.edit" fallback={<Card>{itemName(item)}</Card>}>
+                <ActionLink action="items.edit" href={`/items/${item.id}`} variant="secondary">{itemName(item)}</ActionLink>
               </Can>
             ))
           }

@@ -41,11 +41,11 @@ const dist = mkdtempSync(join(tmpdir(), "staff-build-"));
 afterEach(() => rmSync(dist, { recursive: true, force: true }));
 
 it.each([
-  ["", "distributor-sen-sok agri-staff-person", "without NEXT_PUBLIC_AUTH=mock, but static/app.js has the tokens of the test people"],
-  ["keycloak", "agri-staff-person", "without NEXT_PUBLIC_AUTH=mock, but static/app.js has the mock's way to sign in"],
+  ["", "distributor-sen-sok", "without NEXT_PUBLIC_AUTH=mock, but static/app.js has the tokens of the test people"],
+  ["real", "dropoff-both", "without NEXT_PUBLIC_AUTH=mock, but static/app.js has the tokens of the test people"],
   ["mock", "", "the tokens of the test people cannot be found"],
   ["", "", null],
-  ["mock", "distributor-sen-sok agri-staff-person", null],
+  ["mock", "distributor-sen-sok", null],
 ])("checks the build: NEXT_PUBLIC_AUTH=%s with the code '%s'", async (NEXT_PUBLIC_AUTH, code, problem) => {
   mkdirSync(join(dist, "static"), { recursive: true });
   writeFileSync(join(dist, "static/app.js"), code);

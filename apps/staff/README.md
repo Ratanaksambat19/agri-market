@@ -8,7 +8,9 @@ For distributors and drop-off staff. One app, where each person sees only what t
 
 ## Sign in
 
-With `NEXT_PUBLIC_AUTH=mock`, the sign-in page lists the test people. Each browser tab can be someone else. `.env.development` sets it for `pnpm dev`. A production build leaves the list out unless you [set it there too](../../README.md#settings-for-a-build). Then the page says "Sign-in is not set up yet" until Keycloak is connected (INT-2), which only changes `src/auth` and the patterns in `next.config.ts`.
+Staff sign in with a username and password. The token stays in session storage: a reload keeps it, and closing the tab ends it. So each browser tab can be someone else.
+
+With `NEXT_PUBLIC_AUTH=mock`, the page also lists the test people of the mock API, who need no password. In the form, use a name such as `vichea` and the password `mock`. `.env.development` sets it for `pnpm dev`. A production build leaves the list out unless you [set it there too](../../README.md#settings-for-a-build).
 
 ## Where things are
 

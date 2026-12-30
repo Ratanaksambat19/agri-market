@@ -4,7 +4,7 @@ import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
 import { keys, LIVE } from "./keys";
 
-/** GET /staff/sales/:number/order-totals */
+/** GET /staff/sales/:number/order-totals. The photo of an item is in the sale: its id is the saleItemId. */
 export function useOrderTotals(sale: SaleSummary) {
   const api = useApi();
   const { can } = useAccess();
@@ -30,21 +30,21 @@ export function useSaleOrders(sale: SaleSummary) {
   return useInfiniteQuery({
     queryKey: keys.saleOrders(sale.number),
     queryFn: ({ pageParam, signal }) => api.getSaleOrders(sale.number, { cursor: pageParam }, { signal }),
-    initialPageParam: null as string | null,
+    initialPageParam: null as number | null,
     getNextPageParam: (page) => page.nextCursor,
-    select: ({ pages }) => pages.flatMap(({ items }) => items),
+    select: ({ pages }) => pages.flatMap(({ orders }) => orders),
     enabled: can("orders.view", { status: sale.status }),
     refetchInterval: LIVE,
   });
 }
 
-/** GET /staff/sales/:number/sorting-list?pointId= */
-export function useSortingList(sale: SaleSummary, pointId: string) {
+/** GET /staff/sales/:number/sorting-list. It has every drop-off point with orders, so changing the point asks for nothing. */
+export function useSortingList(sale: SaleSummary) {
   const api = useApi();
   const { can } = useAccess();
   return useQuery({
-    queryKey: keys.sortingList(sale.number, pointId),
-    queryFn: ({ signal }) => api.getSortingList(sale.number, { pointId }, { signal }),
+    queryKey: keys.sortingList(sale.number),
+    queryFn: ({ signal }) => api.getSortingList(sale.number, {}, { signal }),
     enabled: can("orders.sort", { status: sale.status }),
     refetchInterval: LIVE,
   });
@@ -58,9 +58,9 @@ export function useExport(sale: SaleSummary) {
   const api = useApi();
   return useActionMutation("orders.export", { status: sale.status }, {
     mutationFn: (input: ExportInput) => api.createExport(sale.number, input),
-    onSuccess: ({ downloadUrl }) => {
+    onSuccess: ({ url }) => {
       // Not window.open: phones block a window that opens this late.
-      window.location.href = downloadUrl;
+      window.location.href = url;
     },
   });
 }

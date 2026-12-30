@@ -59,6 +59,8 @@ export function connect(): { api: StaffApi; queryClient: QueryClient } {
     queryClient,
     api: onlyWhile((error) => isCurrent() || (error !== undefined && error === ending), {
       ...staffApi(createClient(options)),
+      // A 401 here means a wrong password. Nobody is signed in, so there is no visit to end, and the form must stay.
+      signIn: staffApi(createClient({ ...options, onSignedOut: () => {} })).signIn,
       // A 403 on the grant itself must not ask for the grant again, or it never stops.
       getMe: staffApi(createClient({ ...options, onForbidden: () => {} })).getMe,
     }),

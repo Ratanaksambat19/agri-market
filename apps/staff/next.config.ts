@@ -27,7 +27,6 @@ const nextConfig: NextConfig = {
       checkBuild(distDir, { setting: "NEXT_PUBLIC_AUTH=mock", on: hasTestPeople }, {
         // Not "distributor" and "viewer", which are ordinary words. They are in the same list as these.
         "the tokens of the test people": /distributor-sen-sok|dropoff-sen-sok|dropoff-both/,
-        "the mock's way to sign in": /agri-staff-person/,
       }),
   },
   // The browser only talks to this app, so there is no CORS, and cookies pass through.

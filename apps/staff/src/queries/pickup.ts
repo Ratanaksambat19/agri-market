@@ -1,18 +1,25 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, newKey, type DeliverySummary, type Handover, type HandoverResult, type PaymentMethod, type StaffMe } from "@agri/api";
+import { ApiError, newKey, type DeliveryDetail, type Handover, type HandoverResult, type PaymentMethod, type PickupRow, type PickupSummary, type StaffApi, type StaffMe } from "@agri/api";
 import { useAccess, useActionMutation } from "@/access";
 import { useApi } from "@/api";
 import { useSession } from "@/auth";
+import { allPages } from "./allPages";
+import type { DeliveryRow } from "./deliveries";
 import { keys, LIVE } from "./keys";
 
-/** GET /staff/deliveries/:saleNumber/:pointId/orders */
-export function usePickupList(delivery: DeliverySummary) {
+async function loadPickupList(api: StaffApi, saleNumber: string, pointId: string, signal: AbortSignal): Promise<PickupRow[]> {
+  const pages = await allPages((cursor) => api.getPickupList(saleNumber, pointId, { cursor }, { signal }));
+  return pages.flatMap(({ orders }) => orders);
+}
+
+/** GET /staff/deliveries/:saleNumber/:pointId/orders. Loads all of them, because the screen searches in them and counts them. */
+export function usePickupList(delivery: DeliveryRow) {
   const api = useApi();
   const { can } = useAccess();
   const { saleNumber, point, status } = delivery;
   return useQuery({
     queryKey: keys.pickupList(saleNumber, point.id),
-    queryFn: ({ signal }) => api.getPickupList(saleNumber, point.id, { signal }),
+    queryFn: ({ signal }) => loadPickupList(api, saleNumber, point.id, signal),
     enabled: can("pickup.list", { pointId: point.id, status }),
     refetchInterval: LIVE,
   });
@@ -226,7 +233,7 @@ export function useTakePayment(pointId: string, handover: Handover) {
         send: (key, signal) => api.handover(pointId, orderNumber, { method, partIds, expectedAmount: amount }, key, { signal }),
         // An order has one part for each sale, so the row of the order in a sale's list is that part.
         isPaid: async (signal) => {
-          const lists = await Promise.all(parts.map(({ saleNumber }) => api.getPickupList(saleNumber, pointId, { signal })));
+          const lists = await Promise.all(parts.map(({ saleNumber }) => loadPickupList(api, saleNumber, pointId, signal)));
           return parts.every((part, index) => {
             const row = lists[index].find((one) => one.orderNumber === orderNumber);
             return row?.status === "paid" && row.amount === part.amount;
@@ -248,14 +255,22 @@ export function useTakePayment(pointId: string, handover: Handover) {
   });
 }
 
+/** The server gives what is left. All the packs of the delivery that are not left were handed over. */
+const withTotals = (summary: PickupSummary, expectedPacks: number) => ({
+  ...summary,
+  orders: summary.ordersCollected + summary.ordersLeft.length,
+  packsHandedOver: expectedPacks - summary.ordersLeft.reduce((total, { packs }) => total + packs, 0),
+});
+
 /** GET /staff/deliveries/:saleNumber/:pointId/summary */
-export function usePickupSummary(delivery: DeliverySummary) {
+export function usePickupSummary(delivery: DeliveryRow) {
   const api = useApi();
   const { can } = useAccess();
   const { saleNumber, point, status } = delivery;
   return useQuery({
     queryKey: keys.pickupSummary(saleNumber, point.id),
     queryFn: ({ signal }) => api.getPickupSummary(saleNumber, point.id, { signal }),
+    select: (summary) => withTotals(summary, delivery.expectedPacks),
     enabled: can("pickup.finish", { pointId: point.id, status }),
   });
 }
@@ -264,22 +279,21 @@ export function usePickupSummary(delivery: DeliverySummary) {
  * POST /staff/deliveries/:saleNumber/:pointId/finish. After a success the page shows the finished delivery,
  * so show the message from the callbacks of mutate(). Those still come when this screen is about to go.
  */
-export function useFinishPickup(delivery: DeliverySummary) {
+export function useFinishPickup(delivery: DeliveryRow) {
   const api = useApi();
   const client = useQueryClient();
   const { saleNumber, point, status } = delivery;
   const queryKey = keys.delivery(saleNumber, point.id);
   return useActionMutation("pickup.finish", { pointId: point.id, status }, {
     mutationFn: () => api.finishPickup(saleNumber, point.id),
-    onSuccess: (finished) => {
+    onSuccess: ({ status }) => {
       // An answer that is still on its way has the old status.
       void client.cancelQueries({ queryKey });
-      client.setQueryData(queryKey, finished);
+      client.setQueryData<DeliveryDetail>(queryKey, (known) => known && { ...known, status });
     },
-    // It may have worked, or someone else finished it.
-    onError: () => void client.invalidateQueries({ queryKey }),
+    // Also after an error. It may have worked, or someone else finished it.
     onSettled: () => {
-      const changed = [keys.deliveries, keys.sales, keys.sale(saleNumber), keys.saleOrders(saleNumber)];
+      const changed = [queryKey, keys.deliveries, keys.sales, keys.sale(saleNumber), keys.saleOrders(saleNumber)];
       for (const each of changed) void client.invalidateQueries({ queryKey: each });
     },
   });

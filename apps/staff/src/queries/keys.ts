@@ -8,13 +8,14 @@ export const keys = {
   me: ["me"],
   /** Add { includeHidden }. */
   items: ["items"],
-  /** Add the group. */
+  /** Add the tab. */
   sales: ["sales"],
   sale: (number?: string) => compact("sale", number),
   provinces: ["provinces"],
+  postPreview: (number?: string) => compact("postPreview", number),
   orderTotals: (saleNumber?: string) => compact("orderTotals", saleNumber),
   saleOrders: (saleNumber?: string) => compact("saleOrders", saleNumber),
-  sortingList: (saleNumber?: string, pointId?: string) => compact("sortingList", saleNumber, pointId),
+  sortingList: (saleNumber?: string) => compact("sortingList", saleNumber),
   deliveries: ["deliveries"],
   delivery: (saleNumber?: string, pointId?: string) => compact("delivery", saleNumber, pointId),
   pickupList: (saleNumber?: string, pointId?: string) => compact("pickupList", saleNumber, pointId),

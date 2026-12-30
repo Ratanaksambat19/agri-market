@@ -8,7 +8,7 @@ import { StaffTabs } from "@/shell/StaffTabs";
 import { StubLinks, StubNote } from "@/shell/StubNote";
 
 export function SalesScreen() {
-  const active = useSales("active");
+  const active = useSales("in_progress");
   const completed = useSales("completed");
   const { can } = useAccess();
   // A draft opens at its first step, which needs all three.

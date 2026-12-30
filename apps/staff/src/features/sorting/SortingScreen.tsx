@@ -7,7 +7,7 @@ import { useSortingList } from "@/queries/orders";
 import { StubNote } from "@/shell/StubNote";
 
 export function SortingScreen({ sale }: { sale: SaleDetail }) {
-  const rows = useSortingList(sale, sale.points[0]?.point.id ?? "");
+  const rows = useSortingList(sale);
   return (
     <ScreenLayout title={t("sorting.title")} subtitle={sale.number} back={`/sales/${sale.number}`}>
       <QueryState query={rows}>{() => <StubNote task="STAFF-11" />}</QueryState>

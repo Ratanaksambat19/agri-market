@@ -1,16 +1,11 @@
 import { create } from "zustand";
 import { forgetTabs, showToast } from "@agri/ui";
-import { mockAuth, TEST_PEOPLE } from "./mock";
-import type { Auth } from "./types";
+import type { IsoTime } from "@agri/api";
+import { TEST_PEOPLE } from "./testPeople";
+import { getToken, saveToken } from "./token";
 
-const isMock = process.env.NEXT_PUBLIC_AUTH === "mock";
-
-/** Until INT-2 there is no other way to sign in, so without the mock everybody stays signed out. */
-const noAuth: Auth = { getToken: () => null, signIn: () => {}, signOut: () => {} };
-const auth = isMock ? mockAuth : noAuth;
-
-/** For the list on the sign-in screen. Empty without the mock. */
-export const testPeople = isMock ? TEST_PEOPLE : [];
+/** For the list on the sign-in screen, which only works with the mock API. Empty in a real build. */
+export const testPeople = process.env.NEXT_PUBLIC_AUTH === "mock" ? TEST_PEOPLE : [];
 
 interface Session {
   /** Null until the first check. */
@@ -23,16 +18,16 @@ interface Session {
 
 export const useSession = create<Session>(() => ({ signedIn: null, visit: 0, comeBack: true }));
 
-export const getToken = auth.getToken;
+export { getToken };
 
 /** Looks for a person who signed in earlier. */
-export async function startSession(): Promise<void> {
-  const token = await auth.getToken();
-  useSession.setState({ signedIn: token !== null });
+export function startSession(): void {
+  useSession.setState({ signedIn: getToken() !== null });
 }
 
-export function signIn(person?: string): void {
-  auth.signIn(person);
+/** With the token from POST /staff/session, or the id of a test person. */
+export function signIn(token: string, expiresAt: IsoTime | null = null): void {
+  saveToken({ token, expiresAt });
   useSession.setState(({ visit }) => ({ signedIn: true, visit: visit + 1, comeBack: true }));
 }
 
@@ -43,7 +38,7 @@ export const signOut = () => leave(false);
 export const endSession = () => leave(true);
 
 function leave(comeBack: boolean): void {
-  auth.signOut();
+  saveToken(null);
   forgetTabs();
   showToast(""); // The last message can name an order. An empty one hides it.
   useSession.setState(({ visit }) => ({ signedIn: false, visit: visit + 1, comeBack }));
