@@ -1,3 +1,18 @@
 {
-  "title": "Pickup list"
+  "title": "Pickup list",
+  "collected": "{{collected}} of {{total}} collected",
+  "search": "Number or name",
+  "scan": "Scan",
+  "packs_one": "{{count}} pack",
+  "packs_other": "{{count}} packs",
+  "packsAndAmount": "{{packs}}, {{amount}}",
+  "packsAmountMethod": "{{packs}}, {{amount}}, {{method}}",
+  "cash": "Cash",
+  "khqr": "KHQR",
+  "handOver": "Hand over",
+  "messageFailed": "Message not delivered",
+  "call": "Call",
+  "finish": "Finish pickup",
+  "noMatch": "No orders match your search",
+  "empty": "No orders"
 }

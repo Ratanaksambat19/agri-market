@@ -1,3 +1,18 @@
 {
-  "title": "បញ្ជីទទួលទំនិញ"
+  "title": "បញ្ជីទទួលទំនិញ",
+  "collected": "បានមកយក {{collected}} ក្នុង {{total}}",
+  "search": "លេខ ឬឈ្មោះ",
+  "scan": "ស្កេន",
+  "packs_one": "{{count}} កញ្ចប់",
+  "packs_other": "{{count}} កញ្ចប់",
+  "packsAndAmount": "{{packs}}, {{amount}}",
+  "packsAmountMethod": "{{packs}}, {{amount}}, {{method}}",
+  "cash": "សាច់ប្រាក់",
+  "khqr": "KHQR",
+  "handOver": "ប្រគល់",
+  "messageFailed": "Message not delivered",
+  "call": "Call",
+  "finish": "បញ្ចប់ការប្រគល់",
+  "noMatch": "No orders match your search",
+  "empty": "គ្មានការបញ្ជាទិញ"
 }
