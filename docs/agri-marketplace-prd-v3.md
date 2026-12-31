@@ -1,5 +1,7 @@
 # PRD: Agri marketplace V3
 
+> **Replaced on 31 December 2026** by `agri-marketplace-prd-v4.md`: buyers now pay first. Kept to look things up.
+
 | | |
 |---|---|
 | **Status** | Draft for team review |
