@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { BuyerSale } from "@agri/api";
-import { daysBetween, formatShortDay, formatTime } from "@agri/shared";
+import { daysBetween, formatDate, formatTime } from "@agri/shared";
 import { ClockIcon, Message, Notice, Skeleton } from "@agri/ui";
 import { useBasket } from "@/features/basket/store";
 import { SaleCard, stillOpen } from "@/features/sales/SaleCard";
@@ -24,7 +24,7 @@ export function ClosedSale({ sale, now, hadChosen }: { sale: BuyerSale; now: num
 
   const time = formatTime(closesAt);
   const text = [
-    daysBetween(closesAt, now) === 0 ? t("sale.closedToday", { time }) : t("sale.closedEarlier", { day: formatShortDay(closesAt), time }),
+    daysBetween(closesAt, now) === 0 ? t("sale.closedToday", { time }) : t("sale.closedEarlier", { day: formatDate(closesAt), time }),
     // Nothing about other sales while that is not known.
     others && (others.length > 0 ? t("sale.othersOpen") : t("sale.noOthers")),
   ];

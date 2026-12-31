@@ -9,7 +9,7 @@ export function ChipGallery() {
         <Chip tone="ready">ready</Chip>
         <Chip tone="waiting">waiting</Chip>
         <Chip tone="neutral">neutral</Chip>
-        <Chip tone="ready">អាចមកយកបាន</Chip>
+        <Chip tone="ready">អាចមកទទួលបាន</Chip>
       </div>
     </Example>
   );

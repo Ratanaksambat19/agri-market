@@ -1,7 +1,7 @@
 "use client";
 
 import type { BuyerOrder } from "@agri/api";
-import { formatLongDay } from "@agri/shared";
+import { formatDate } from "@agri/shared";
 import { Card, PinIcon } from "@agri/ui";
 import { t } from "@/lib/i18n";
 import { openLink } from "@/lib/telegram";
@@ -18,7 +18,7 @@ export function PointCard({ order: { dropoffPoint, parts }, withMap = true }: { 
         {/* Without a map, the address is all there is to find it. */}
         {!mapUrl && <p className="text-sm/normal text-muted">{address}</p>}
         {days.map((day) => (
-          <p key={day} className="text-sm/normal text-muted">{t("order.pickupTime", { day: formatLongDay(day), hours })}</p>
+          <p key={day} className="text-sm/normal text-muted">{t("order.pickupTime", { day: formatDate(day), hours })}</p>
         ))}
         {withMap && mapUrl && (
           <button

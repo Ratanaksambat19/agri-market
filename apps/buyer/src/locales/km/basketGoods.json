@@ -1,7 +1,7 @@
 {
   "title": "កន្ត្រករបស់អ្នក",
   "fromSales": "ពីការលក់ {{count}}",
-  "from": "មកពី{{province}}, មកយក {{day}}",
+  "from": "មកពី{{province}}, ទទួល {{day}}",
   "closes": "បិទម៉ោង {{time}}",
   "closesOn": "បិទ {{time}}",
   "unit": "/គីឡូ",

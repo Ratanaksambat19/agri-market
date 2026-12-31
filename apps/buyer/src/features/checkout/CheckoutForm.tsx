@@ -22,6 +22,9 @@ interface Props {
   onSending: (sending: boolean) => void;
 }
 
+/** As long as a first and last name in Telegram can be together. */
+const LONGEST_NAME = 128;
+
 /** Why there is no order yet. "phone" stands at the field, the others above the button. */
 type Problem = "network" | "wait" | "refused" | "phone";
 
@@ -30,21 +33,26 @@ export function CheckoutForm({ groups, onSending }: Props) {
   const { data: buyer } = useBuyer();
   const points = useDropoffPoints();
   const savePoint = useSaveBuyer();
+  const saveName = useSaveBuyer();
   const savePhone = useSaveBuyer();
   const placeOrder = usePlaceOrder();
 
   // Null means what the profile has. After saving it is null again, so a later change in the profile shows here too.
   const [chosenPoint, setChosenPoint] = useState<string | null>(null);
+  const [typedName, setTypedName] = useState<string | null>(null);
   const [typedPhone, setTypedPhone] = useState<string | null>(null);
   /** The fields that may show an error: not before the buyer had a chance to fill them in. */
-  const [checked, setChecked] = useState({ point: false, phone: false });
+  const [checked, setChecked] = useState({ point: false, name: false, phone: false });
   const [problem, setProblem] = useState<Problem | null>(null);
   const [opening, setOpening] = useState(false);
   const pointBox = useRef<HTMLDivElement>(null);
+  const nameField = useRef<HTMLElement>(null);
   const phoneField = useRef<HTMLElement>(null);
 
   // A point can be gone since the profile was saved. Then the buyer chooses again.
   const point = points.data?.find(({ id }) => id === (chosenPoint ?? buyer?.defaultPointId));
+  // First the name from Telegram. The staff call it out at the counter.
+  const name = typedName ?? buyer?.name ?? "";
   const phone = typedPhone ?? buyer?.phone ?? "";
   const phoneIsWrong = !isPhone(phone) || problem === "phone";
 
@@ -78,6 +86,17 @@ export function CheckoutForm({ groups, onSending }: Props) {
     savePoint.mutate({ defaultPointId: id }, { onSuccess: () => setChosenPoint((now) => (now === id ? null : now)) });
   }
 
+  function leaveName() {
+    if (typedName === null) return;
+    const sent = typedName.trim();
+    setChecked((before) => ({ ...before, name: true }));
+    if (sent === "") return;
+    // A server that does not keep the name gives the old one back. Then what the buyer typed stays on screen.
+    saveName.mutate({ name: sent }, {
+      onSuccess: (saved) => saved.name === sent && setTypedName((now) => (now === typedName ? null : now)),
+    });
+  }
+
   function leavePhone() {
     if (typedPhone === null) return;
     if (typedPhone.trim() !== "") setChecked((before) => ({ ...before, phone: true }));
@@ -89,11 +108,14 @@ export function CheckoutForm({ groups, onSending }: Props) {
   }
 
   function order() {
-    setChecked({ point: true, phone: true });
+    setChecked({ point: true, name: true, phone: true });
     if (!point) return goTo(pointBox.current, pointBox.current?.querySelector("input"));
+    if (name.trim() === "") return goTo(nameField.current, nameField.current);
     if (!isPhone(phone)) return goTo(phoneField.current, phoneField.current);
     const goods = orderable.map(({ sale, lines }) => [sale.number, Object.fromEntries(lines.map(({ item, kg }) => [item.id, kg]))]);
     setProblem(null);
+    // An iPhone does not leave the field when the button is tapped. The order does not wait for the name.
+    if (!saveName.isPending) leaveName();
     placeOrder.mutate(toOrderInput(Object.fromEntries(goods), point.id, compactPhone(phone)), { onSuccess: open, onError: explain });
   }
 
@@ -145,6 +167,15 @@ export function CheckoutForm({ groups, onSending }: Props) {
           </div>
         </Card>
         {/* TextField has no onBlur of its own. */}
+        <div onBlur={leaveName}>
+          <TextField
+            ref={nameField}
+            label={t("checkout.name")}
+            value={name}
+            onChange={(text) => setTypedName(text.slice(0, LONGEST_NAME))}
+            error={checked.name && name.trim() === "" ? t("checkout.nameError") : undefined}
+          />
+        </div>
         <div onBlur={leavePhone}>
           <TextField
             ref={phoneField}

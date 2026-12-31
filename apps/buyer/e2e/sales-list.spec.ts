@@ -62,7 +62,7 @@ test("a card shows what a buyer needs to choose a sale", async ({ page }) => {
   await expect(cards(page).first()).toContainText("170 kg");
   await expect(cards(page).first().getByRole("img")).toHaveAccessibleName("Morning glory, Long beans, Cucumber, Eggplant, Pumpkin");
   await expect(cards(page)).toHaveCount(2);
-  await expect(page.getByText("One basket can hold goods from many sales.")).toBeVisible();
+  await expect(page.getByText("You can put many goods in one basket.")).toBeVisible();
 });
 
 test("a tap anywhere on a card opens the sale", async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe("with goods in the basket, on a small phone", () => {
     await expect(basket).toHaveText("1");
     await cards(page).last().waitFor();
     await page.getByRole("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
-    const note = (await page.getByText("One basket can hold").boundingBox())!;
+    const note = (await page.getByText("You can put many goods").boundingBox())!;
     expect(note.y + note.height).toBeLessThanOrEqual((await basket.boundingBox())!.y);
     const width = await page.evaluate(() => [...document.querySelectorAll("main")].map((main) => main.scrollWidth - main.clientWidth));
     expect(Math.max(...width)).toBe(0);

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ApiError, type Ref, type SaleDetail, type SaleSummary } from "@agri/api";
-import { atTime, formatShortDay, useNow } from "@agri/shared";
+import { atTime, formatDate, useNow } from "@agri/shared";
 import { GO_BACK, Notice, QueryState, ScreenLayout, SelectField, showToast, TextField, useBackGuard } from "@agri/ui";
 import { ActionButton } from "@/access";
 import { t } from "@/lib/i18n";
@@ -275,14 +275,14 @@ function Fields({ values, onChange, errors, provinces, now }: FieldsProps) {
             label={t("draftDetails.sellingDate")}
             value={sellingDate}
             onChange={(sellingDate) => onChange({ sellingDate })}
-            options={days.map((day) => ({ value: day, label: formatShortDay(day) }))}
+            options={days.map((day) => ({ value: day, label: formatDate(day) }))}
             error={dayPassed(values, now) ? t("draftDetails.dayPassed") : errors.sellingDate}
           />
         </div>
         {/* Not a field. It is always the day after the selling day. */}
         <div>
           <p className="mb-1.5 text-[15px] font-semibold">{t("draftDetails.pickupDate")}</p>
-          <p className="flex min-h-12 items-center">{days.includes(sellingDate) ? formatShortDay(atTime(sellingDate, 1)) : "–"}</p>
+          <p className="flex min-h-12 items-center">{days.includes(sellingDate) ? formatDate(atTime(sellingDate, 1)) : "–"}</p>
         </div>
       </div>
       <SelectField

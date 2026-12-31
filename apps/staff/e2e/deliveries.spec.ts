@@ -44,7 +44,6 @@ test.describe("staff at Sen Sok", () => {
     expect(await hrefs(page)).toHaveLength(2);
     await expect(main(page)).toContainText("121 packs, 29 orders");
     await expect(main(page)).toContainText("19 of 22 orders collected");
-    await expect(main(page)).toContainText("You only see the goods for your own drop-off point.");
     await expect(main(page)).not.toContainText(/Phnom/);
     await expect(scan(page)).toHaveCount(1);
     await link(page, "/deliveries/SO-0031/sen_sok").click();
@@ -89,7 +88,7 @@ test.describe("a distributor who works at Sen Sok", () => {
     ]);
     await expect(section(page, /^Other/)).not.toContainText("Sen Sok");
     await expect(scan(page)).toHaveCount(1);
-    await expect(main(page)).not.toContainText(/can only look|You only see/);
+    await expect(main(page)).not.toContainText(/can only look/);
   });
 
   test.describe("at the end of the day", () => {

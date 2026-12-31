@@ -1,6 +1,6 @@
 {
   "title": "Check before opening",
-  "step": "Step 3 of 3",
+  "step": "Step 3/3",
   "post": "This will be posted on Telegram",
   "goods": "All goods",
   "goodsTotal_one": "{{count}} item, {{kg}}",

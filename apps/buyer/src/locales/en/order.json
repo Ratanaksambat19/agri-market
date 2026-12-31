@@ -28,7 +28,7 @@
   "line": "{{product}}, {{kg}}",
   "partlyReady": "You can pick up what is ready now and pay only for that. Or wait and pick up everything at once.",
   "showCode": "Show pickup code",
-  "viewOrders": "View my orders",
+  "viewOrders": "View order history",
   "placedEarlier": "You already placed this order at {{time}}.",
   "goodsNotSent": "The goods you changed after that were not ordered.",
   "pointNotSent": "It has the pickup point you chose before.",

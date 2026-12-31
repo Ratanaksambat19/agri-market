@@ -14,8 +14,6 @@
   "collected_one": "{{collected}} of {{count}} order collected",
   "collected_other": "{{collected}} of {{count}} orders collected",
   "collectedBar": "Orders collected",
-  "ownOnly_one": "You only see the goods for your own drop-off point.",
-  "ownOnly_other": "You only see the goods for your own drop-off points.",
   "lookOnly": "This account can only look. The staff at each drop-off point press Arrived.",
   "empty": "No deliveries today"
 }

@@ -6,6 +6,7 @@ import { useAccess, useActionMutation } from "@/access";
 import { BUYER_ACTIONS } from "@/access/actions";
 import { LIVE } from "./live";
 import { alreadyPlaced, finishKey, inTurn, placeOrder, type Result } from "./placeOrder";
+import { getTelegramId } from "@/lib/telegram";
 import { api, useSession } from "./session";
 
 // Orders and pickup codes stay in memory until the app closes. React Query's 5 minutes are too short:
@@ -185,8 +186,8 @@ export function useOrder(number: string) {
 export function usePlaceOrder() {
   const client = useQueryClient();
   const { buyer } = useSession();
-  // A buyer has no id here. A username starts with "@", so it is never another buyer's name.
-  const who = buyer?.username ? `@${buyer.username}` : (buyer?.name ?? "");
+  // The API gives no id. Not the name: the buyer can change it on this very form, and a lost order would lose its key.
+  const who = buyer?.username ? `@${buyer.username}` : `#${getTelegramId() ?? ""}`;
   const isOnScreen = useRef(false);
   const done = useRef<{ who: string; result: Result } | null>(null);
   useEffect(() => {

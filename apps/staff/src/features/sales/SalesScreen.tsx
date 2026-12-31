@@ -20,7 +20,7 @@ export function SalesScreen() {
   const canCreate = can("sales.create") && can("items.view");
   const isCompleted = tab === "completed";
   return (
-    <ScreenLayout title={t("sales.title")} tabs={<StaffTabs current="sales" />}>
+    <ScreenLayout title={t("sales.title")} subtitle={t("sales.subtitle")} tabs={<StaffTabs current="sales" />}>
       <PullToRefresh onRefresh={() => sales.refetch()}>
         <div className="flex flex-col gap-3">
           {canCreate && (

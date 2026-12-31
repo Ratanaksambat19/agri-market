@@ -62,8 +62,8 @@ export function createI18n<Words extends AppWords>(files: {
 /** The same `t`, for packages. It only knows the shared words. */
 export const t: Translate<SharedWords> = translate;
 
-/** The names of days or months. */
-export const dateNames = (key: "weekdays" | "weekdaysShort" | "months") =>
+/** The names of the days. */
+export const dateNames = (key: "weekdaysShort") =>
   i18n.t(`date.${key}`, { returnObjects: true }) as string[];
 
 export const useLocale = create<{ locale: Locale }>(() => ({ locale: "km" }));

@@ -26,10 +26,10 @@ const touch = (cdp: CDPSession, type: "touchStart" | "touchMove" | "touchEnd", .
 test("tabs switch between sales and orders", async ({ page }) => {
   await page.goto("/sales");
   const tabs = page.getByRole("navigation", { name: "Main" });
-  await tabs.getByRole("link", { name: "My orders" }).click();
+  await tabs.getByRole("link", { name: "Orders" }).click();
   await expect(page).toHaveURL(/\/orders$/);
   await expect(page.getByRole("link", { name: /0072/ })).toBeVisible();
-  await expect(tabs.getByRole("link", { name: "My orders" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "Orders" })).toHaveAttribute("aria-current", "page");
   await tabs.getByRole("link", { name: "Open sales" }).click();
   // An order can have the name of a sale too.
   await expect(page).toHaveURL(/\/sales$/);

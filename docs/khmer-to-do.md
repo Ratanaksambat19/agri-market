@@ -34,8 +34,8 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `closing` | `justClosed` | This sale has just closed | ការលក់នេះទើបតែបិទ |
 | `closing` | `passed` | This time has passed. Choose a later one. | ម៉ោងនេះហួសហើយ។ សូមជ្រើសម៉ោងក្រោយ។ |
 | `deliveries` | `otherPoints` | Other drop-off points | ចំណុចទទួលទំនិញផ្សេងទៀត |
-| `deliveries` | `details` | {{number}}, pickup {{day}} | {{number}}, មកយក {{day}} |
-| `deliveries` | `collectedBar` | Orders collected | ការបញ្ជាទិញដែលបានមកយក |
+| `deliveries` | `details` | {{number}}, pickup {{day}} | {{number}}, មកទទួល {{day}} |
+| `deliveries` | `collectedBar` | Orders collected | ការបញ្ជាទិញដែលបានមកទទួល |
 | `draftCheck` | `warning` | After it opens, this sale cannot be deleted. | ពេលបើកលក់ហើយ មិនអាចលុបការលក់នេះបានទេ។ |
 | `draftCheck` | `askTitle` | Open this sale now? | បើកលក់ឥឡូវនេះមែនទេ? |
 | `draftCheck` | `askText` | It will be posted to Telegram, and buyers can order at once. After that, it cannot be deleted. | ការលក់នឹងផុសលើ Telegram ហើយអ្នកទិញអាចបញ្ជាទិញបានភ្លាម។ បន្ទាប់មក មិនអាចលុបបានទេ។ |
@@ -94,9 +94,9 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `finish` | `loadTitle` | The numbers did not load | មិនអាចបង្ហាញចំនួនបានទេ |
 | `finish` | `loadText` | Check your connection and try again. | សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។ |
 | `finish` | `askTitle` | Finish pickup? | បញ្ចប់ការប្រគល់មែនទេ? |
-| `finish` | `askLeft_one` | {{count}} order is left. It will be saved as “Not collected”. | នៅសល់ {{count}} ការបញ្ជាទិញ។ វានឹងកត់ត្រាថា «មិនបានមកយក»។ |
-| `finish` | `askLeft_other` | {{count}} orders are left. They will be saved as “Not collected”. | នៅសល់ {{count}} ការបញ្ជាទិញ។ វានឹងកត់ត្រាថា «មិនបានមកយក»។ |
-| `finish` | `askNoneLeft` | All orders are collected. | អ្នកទិញបានមកយកទាំងអស់ហើយ។ |
+| `finish` | `askLeft_one` | {{count}} order is left. It will be saved as “Not collected”. | នៅសល់ {{count}} ការបញ្ជាទិញ។ វានឹងកត់ត្រាថា «មិនបានមកទទួល»។ |
+| `finish` | `askLeft_other` | {{count}} orders are left. They will be saved as “Not collected”. | នៅសល់ {{count}} ការបញ្ជាទិញ។ វានឹងកត់ត្រាថា «មិនបានមកទទួល»។ |
+| `finish` | `askNoneLeft` | All orders are collected. | អ្នកទិញបានមកទទួលទាំងអស់ហើយ។ |
 | `finish` | `askText` | This cannot be undone. | បញ្ចប់ហើយ មិនអាចត្រឡប់ក្រោយបានទេ។ |
 | `finish` | `confirm` | Yes, finish pickup | បាទ/ចាស បញ្ចប់ |
 | `finish` | `cancel` | Not yet | មិនទាន់ទេ |
@@ -121,7 +121,7 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `handover` | `noAnswer` | Try again, or look in the pickup list. If it was saved, the order is paid there. | សូមព្យាយាមម្ដងទៀត ឬមើលក្នុងបញ្ជីប្រគល់ទំនិញ។ បើបានរក្សាទុកហើយ បញ្ជីនឹងបង្ហាញថាបានបង់ប្រាក់។ |
 | `handover` | `notLoaded` | This order did not load | មិនអាចបង្ហាញការបញ្ជាទិញនេះបានទេ |
 | `handover` | `notLoadedText` | Do not hand over the goods yet. Check your connection and try again. | សូមកុំទាន់ប្រគល់ទំនិញ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។ |
-| `handover` | `alreadyPaid` | Already paid and collected | បានបង់ប្រាក់ និងមកយករួចហើយ |
+| `handover` | `alreadyPaid` | Already paid and collected | បានបង់ប្រាក់ និងមកទទួលរួចហើយ |
 | `handover` | `takenBy` | Payment taken by {{name}} | អ្នកទទួលប្រាក់៖ {{name}} |
 | `handover` | `moreToCome` | The rest of this order has not arrived yet. The buyer pays for it later. | ទំនិញដែលនៅសល់មិនទាន់មកដល់ទេ។ អ្នកទិញនឹងបង់ប្រាក់ពេលក្រោយ។ |
 | `handover` | `otherPoint` | This order is for another drop-off point | ការបញ្ជាទិញនេះសម្រាប់ចំណុចទទួលទំនិញផ្សេង |
@@ -150,7 +150,7 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `pickup` | `messageFailed` | Message not delivered | ផ្ញើសារមិនបាន |
 | `pickup` | `call` | Call | ទូរស័ព្ទ |
 | `pickup` | `noMatch` | No orders match your search | រកមិនឃើញការបញ្ជាទិញដែលអ្នកស្វែងរក |
-| `progress` | `subtitle` | {{number}}, pickup {{day}} | {{number}}, មកយក {{day}} |
+| `progress` | `subtitle` | {{number}}, pickup {{day}} | {{number}}, មកទទួល {{day}} |
 | `progress` | `finished` | Pickup finished | ការប្រគល់បានបញ្ចប់ |
 | `progress` | `finishedBy` | Finished by | អ្នកបញ្ចប់ |
 | `saleClosed` | `totalKg` | Total weight | បរិមាណសរុប |
@@ -161,7 +161,7 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `saleOpen` | `closing` | Closing now | កំពុងបិទ |
 | `saleOpen` | `noOrders` | No orders yet | មិនទាន់មានការបញ្ជាទិញ |
 | `sales` | `openBar` | Kg ordered | បរិមាណបានបញ្ជាទិញ |
-| `sales` | `readyBar` | Orders collected | ការបញ្ជាទិញបានមកយក |
+| `sales` | `readyBar` | Orders collected | ការបញ្ជាទិញបានមកទទួល |
 | `sales` | `noOrders` | No orders | គ្មានការបញ្ជាទិញ |
 | `sales` | `empty` | No sales yet | មិនទាន់មានការលក់ទេ |
 | `sales` | `emptyText` | Press “Create a sale” to start. | ចុច «បង្កើតការលក់» ដើម្បីចាប់ផ្ដើម។ |
@@ -187,12 +187,13 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `basketGoods` | `onlyLeft` | Only {{kg}} left | នៅសល់ {{kg}} |
 | `basketGoods` | `ranOut` | {{product}} from “{{sale}}” is sold out, so we took it out of your basket. | {{product}}ពី «{{sale}}» អស់ហើយ ដូច្នេះយើងបានដកវាចេញ។ |
 | `basketGoods` | `lowered` | {{product}} from “{{sale}}”: only {{left}} left. We lowered your choice from {{wanted}}. | {{product}}ពី «{{sale}}» ឥឡូវនៅសល់ {{left}}។ អ្នកបានជ្រើស {{wanted}} ដូច្នេះយើងបានបន្ថយ។ |
-| `checkout` | `noMessage` | Check My orders to see when your goods are ready. | សូមមើលក្នុង «ការបញ្ជាទិញរបស់ខ្ញុំ» ដើម្បីដឹងថាទំនិញអាចមកយកបានឬនៅ។ |
+| `checkout` | `nameError` | Enter your name | សូមបញ្ចូលឈ្មោះ |
+| `checkout` | `noMessage` | Check your order history to see when your goods are ready. | សូមមើលក្នុង «ប្រវត្តិនៃការបញ្ជាទិញ» ដើម្បីដឹងថាទំនិញអាចមកទទួលបានឬនៅ។ |
 | `checkout` | `network` | No answer from the server. Check your signal, then press Order again. You will not get two orders. | យើងមិនទទួលបានចម្លើយទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចចុច «បញ្ជាទិញ» ម្ដងទៀត។ អ្នកនឹងមិនបញ្ជាទិញពីរដងទេ។ |
 | `checkout` | `wait` | Too many tries. Wait a minute, then press Order again. | អ្នកបានព្យាយាមច្រើនដងពេក។ សូមរង់ចាំមួយនាទី រួចចុច «បញ្ជាទិញ» ម្ដងទៀត។ |
 | `checkout` | `refused` | Your order was not placed. Check your basket, then press Order again. | ការបញ្ជាទិញមិនបានសម្រេចទេ។ សូមពិនិត្យកន្ត្រក រួចចុច «បញ្ជាទិញ» ម្ដងទៀត។ |
 | `order` | `somePaid` | {{count}} of {{all}} sales paid | បានបង់ប្រាក់ {{count}} ក្នុង {{all}} ការលក់ |
-| `order` | `notCollected` | Not collected | មិនបានមកយក |
+| `order` | `notCollected` | Not collected | មិនបានមកទទួល |
 | `order` | `placedEarlier` | You already placed this order at {{time}}. | អ្នកបានបញ្ជាទិញនេះរួចហើយ នៅ{{time}}។ |
 | `order` | `goodsNotSent` | The goods you changed after that were not ordered. | ទំនិញដែលអ្នកបានប្ដូរក្រោយមក មិនបានបញ្ជាទិញទេ។ |
 | `order` | `pointNotSent` | It has the pickup point you chose before. | ការបញ្ជាទិញនេះប្រើចំណុចទទួលទំនិញដែលអ្នកបានជ្រើសពីមុន។ |
@@ -205,7 +206,7 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `pickup` | `paidText` | You paid {{total}} for {{kg}}. | អ្នកបានបង់ {{total}} សម្រាប់ {{kg}}។ |
 | `pickup` | `paidMore` | We are still waiting for your other goods. | ទំនិញផ្សេងទៀតរបស់អ្នកមិនទាន់មកដល់ទេ។ |
 | `profile` | `messagesOn` | Turn on messages | បើកការទទួលសារ |
-| `profile` | `messagesWhy` | We tell you when your goods are ready | យើងនឹងប្រាប់អ្នក ពេលទំនិញអាចមកយកបាន |
+| `profile` | `messagesWhy` | We tell you when your goods are ready | យើងនឹងប្រាប់អ្នក ពេលទំនិញអាចមកទទួលបាន |
 | `profile` | `phoneNotSaved` | Your phone number was not saved. Check your signal, then try again. | លេខទូរស័ព្ទមិនបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។ |
 | `profile` | `pointNotSaved` | Your pickup point was not saved. Check your signal, then try again. | ចំណុចទទួលទំនិញមិនបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។ |
 | `profile` | `messagesNotSaved` | Messages are not on yet. Check your signal, then try again. | មិនទាន់បានបើកការទទួលសារទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។ |

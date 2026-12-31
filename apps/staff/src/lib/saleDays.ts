@@ -2,9 +2,6 @@ import type { SaleSummary } from "@agri/api";
 import { formatDate } from "@agri/shared";
 import { t } from "./i18n";
 
-/** The selling day and the pickup day: "28 to 29 December", or "31 December to 1 January". */
-export function saleDays({ sellingDate, pickupDate }: Pick<SaleSummary, "sellingDate" | "pickupDate">): string {
-  const isSameMonth = sellingDate.slice(0, 7) === pickupDate.slice(0, 7);
-  const from = isSameMonth ? String(Number(sellingDate.slice(8))) : formatDate(sellingDate);
-  return t("parts.days", { from, to: formatDate(pickupDate) });
-}
+/** The selling day and the pickup day: "28/12/2026 to 29/12/2026". */
+export const saleDays = ({ sellingDate, pickupDate }: Pick<SaleSummary, "sellingDate" | "pickupDate">): string =>
+  t("parts.days", { from: formatDate(sellingDate), to: formatDate(pickupDate) });

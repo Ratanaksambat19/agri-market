@@ -36,7 +36,7 @@ test.describe("on the second day", () => {
     await expect(current).toHaveCount(1);
     await expect(current).toContainText("Mixed vegetables");
     await expect(current).toContainText("Cucumber and pumpkin");
-    await expect(current).toContainText(/Order 0147, National Bank of Cambodia \(Sen Sok\), \d+ \w+/);
+    await expect(current).toContainText(/Order 0147, National Bank of Cambodia \(Sen Sok\), \d\d\/\d\d\/\d{4}/);
     await expect(current).toContainText("8 kg, pay on pickup 22,300 ៛");
     await expect(group(page, "Past").getByRole("link")).toHaveCount(3);
   });
@@ -54,7 +54,7 @@ test.describe("on the second day", () => {
       }),
     );
     await page.goto("/orders");
-    await expect(card(page, "0147")).toContainText("29 and 30 December");
+    await expect(card(page, "0147")).toContainText("29/12/2026 and 30/12/2026");
     const title = page.getByText(name).first();
     // Higher than two lines, and inside the screen.
     expect((await title.boundingBox())!.height).toBeGreaterThan(52);

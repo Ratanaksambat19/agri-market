@@ -44,7 +44,7 @@ test.describe("a distributor", () => {
     // 41 packs were expected at one of the points, and one was missing.
     await expect(main(page)).toContainText(/\d+ of \d+ packs\s*1 pack short/);
     await expect(main(page).getByText(/short|extra/)).toHaveCount(1);
-    await expect(main(page)).toContainText(/Pickup finished\s*\d+ \w+, 17:20\s*Finished by\s*Chenda/);
+    await expect(main(page)).toContainText(/Pickup finished\s*\d\d\/\d\d\/\d{4}, 17:20\s*Finished by\s*Chenda/);
     await expect(main(page)).not.toContainText("both drop-off points have finished");
   });
 

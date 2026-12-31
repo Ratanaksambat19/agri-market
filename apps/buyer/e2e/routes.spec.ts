@@ -8,7 +8,7 @@ const routes: Record<string, { open: string; title: string | RegExp; shows?: str
   "/sales": { open: "/sales", title: "Open sales", shows: "Mixed vegetables" },
   "/sales/[number]": { open: "/sales/SO-0031", title: "Mixed vegetables", shows: "Morning glory" },
   "/basket": { open: "/basket", title: "Your basket", shows: "Your basket is empty" },
-  "/orders": { open: "/orders", title: "My orders", shows: /0147/ },
+  "/orders": { open: "/orders", title: "Order history", shows: /0147/ },
   "/orders/[number]": { open: "/orders/0147", title: "Order details", shows: /0147/ },
   "/orders/[number]/pickup": { open: "/orders/0147/pickup", title: "Pickup code", shows: "0147" },
   "/profile": { open: "/profile", title: "Profile", shows: "Dara" },

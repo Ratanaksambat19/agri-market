@@ -178,8 +178,10 @@ export interface BuyerMe {
 }
 /** BuyerSessionDto */
 export interface Session { token: string; expiresAt: IsoTime; buyer: BuyerMe }
+// The real API does not take a buyer's `name` yet (31 December 2026). It must also keep the name that the buyer typed
+// when they sign in again, and not put the one from Telegram back.
 /** UpdateBuyerDto */
-export interface BuyerMeInput { phone?: string | null; defaultPointId?: string | null; locale?: 'km' | 'en'; canMessage?: boolean }
+export interface BuyerMeInput { name?: string; phone?: string | null; defaultPointId?: string | null; locale?: 'km' | 'en'; canMessage?: boolean }
 
 /** BuyerSaleItemDto */
 export interface BuyerSaleItem { id: string; name: string; photoUrl: string | null; pricePerKg: Riel; offeredKg: Kg; leftKg: Kg }

@@ -11,25 +11,14 @@ export const formatKg = (kg: number) => t("common.kg", { kg });
 export const formatTime = (time: Time) =>
   new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(toMs(time));
 
-// Cambodia is UTC+7 all year. Weekday and month names come from the language files,
-// because not every phone has Khmer date names.
-function dateParts(time: Time, weekdays: "weekdays" | "weekdaysShort" = "weekdaysShort") {
-  const local = new Date(toMs(time) + 7 * 60 * 60_000);
-  return {
-    weekday: dateNames(weekdays)[local.getUTCDay()],
-    day: local.getUTCDate(),
-    month: dateNames("months")[local.getUTCMonth()],
-  };
-}
+// Cambodia is UTC+7 all year. The names of the days come from the language files, because not every phone has them in Khmer.
+const inCambodia = (time: Time) => new Date(toMs(time) + 7 * 60 * 60_000);
 
-/** 24 December */
-export const formatDate = (time: Time) => t("date.dayMonth", dateParts(time));
-/** Thu 24 December */
-export const formatShortDay = (time: Time) => t("date.short", dateParts(time));
-/** Thursday 24 December */
-export const formatLongDay = (time: Time) => t("date.long", dateParts(time, "weekdays"));
+/** 24/12/2026, the same in both languages. Every date in the apps looks like this. */
+export const formatDate = (time: Time) => inCambodia(time).toISOString().slice(0, 10).split("-").reverse().join("/");
 /** Thu 14:00 */
-export const formatWeekdayTime = (time: Time) => t("date.weekdayTime", { ...dateParts(time), time: formatTime(time) });
+export const formatWeekdayTime = (time: Time) =>
+  t("date.weekdayTime", { weekday: dateNames("weekdaysShort")[inCambodia(time).getUTCDay()], time: formatTime(time) });
 
 /** Today, Tomorrow, Yesterday or a date. */
 export function formatRelativeDay(time: Time, now: Time): string {
@@ -37,11 +26,8 @@ export function formatRelativeDay(time: Time, now: Time): string {
   if (days === 0) return t("time.today");
   if (days === 1) return t("time.tomorrow");
   if (days === -1) return t("time.yesterday");
-  return formatShortDay(time);
+  return formatDate(time);
 }
-
-/** 29/12/2026, in both languages. */
-export const formatDayNumbers = (date: string): string => date.split("-").reverse().join("/");
 
 /** 3 h 20 min left. Rounds up, so the last minute still reads 1 min. */
 export function formatTimeLeft(ms: number): string {

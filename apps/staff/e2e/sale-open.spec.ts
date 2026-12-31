@@ -12,7 +12,7 @@ const point = (page: Page, name: RegExp) => main(page).getByText(name).locator("
 test("shows the numbers of the sale", async ({ page, baseURL }) => {
   await page.goto("/sales/SO-0031");
   await expect(title(page)).toHaveText("Mixed vegetables");
-  await expect(page.locator("header").getByText(/^SO-0031, \d+.* to \d+ \w+$/)).toBeVisible();
+  await expect(page.locator("header").getByText(/^SO-0031, \d\d\/\d\d\/\d{4} to \d\d\/\d\d\/\d{4}$/)).toBeVisible();
   await expect(main(page)).toContainText("130 kg of 300 kg");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "43");
   await expect(main(page)).toContainText("Today, 15:00");

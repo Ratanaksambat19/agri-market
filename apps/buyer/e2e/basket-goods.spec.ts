@@ -34,7 +34,7 @@ test("BUYER-4: one card for each sale, then the total for everything", async ({ 
   await expect(page.getByRole("main").getByText("22,300 ៛")).toBeVisible();
   await expect(page.getByText("From 2 sales")).toBeVisible();
   await expect(card(page, "Mixed vegetables").getByText("Closes 15:00")).toBeVisible();
-  await expect(card(page, "Mixed vegetables").getByText(/^From Kampong Thom, pickup \d+ \w+$/)).toBeVisible();
+  await expect(card(page, "Mixed vegetables").getByText(/^From Kampong Thom, pickup \d\d\/\d\d\/\d{4}$/)).toBeVisible();
 });
 
 test("BUYER-4: rows change the quantity and remove goods", async ({ page }) => {

@@ -6,7 +6,7 @@
   "pickup": "Pickup",
   "available": "Still available",
   "view": "View goods",
-  "note": "One basket can hold goods from many sales.",
+  "note": "You can put many goods in one basket.",
   "emptyTitle": "No open sales now",
   "emptyText": "New sales open in the morning. Please come back later."
 }

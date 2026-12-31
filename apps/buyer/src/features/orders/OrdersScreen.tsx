@@ -14,7 +14,7 @@ const isPast = ({ status }: BuyerOrder) => status === "paid" || status === "past
 export function OrdersScreen() {
   const query = useOrders();
   return (
-    <Screen title={t("ordersList.title")} subtitle={t("app.miniService")} back="/sales" tab="orders">
+    <Screen title={t("ordersList.title")} back="/sales" tab="orders">
       <PullToRefresh onRefresh={() => query.refetch()}>
         <QueryState query={query} skeleton={["h-6", "h-35", "h-28", "h-28"]}>
           {(orders) =>

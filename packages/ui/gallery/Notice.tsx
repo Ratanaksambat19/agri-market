@@ -9,7 +9,7 @@ export function NoticeGallery() {
   const [shown, setShown] = useState(false);
   return (
     <>
-      <Example name="info, short"><Notice tone="info">អ្នកអាចបង់ប្រាក់នៅពេលមកយក។</Notice></Example>
+      <Example name="info, short"><Notice tone="info">អ្នកអាចបង់ប្រាក់នៅពេលមកទទួល។</Notice></Example>
       <Example name="info with title"><Notice tone="info" title="ចំណាំ">{LONG_KHMER}</Notice></Example>
       <Example name="info, English"><Notice tone="info">{LONG_ENGLISH}</Notice></Example>
       <Example name="warning, short"><Notice tone="warning">ទំនិញខ្លះអស់ហើយ</Notice></Example>

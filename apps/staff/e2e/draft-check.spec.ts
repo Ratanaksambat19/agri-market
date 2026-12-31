@@ -63,7 +63,7 @@ test("asks first, and opens the sale once however quickly it is tapped", async (
 test("a sale for a later day says when it can open", async ({ page }) => {
   await byOther(page, "PATCH", "sales/SO-0033", { sellingDate: await dayFromNow(page, 1) });
   await page.goto(CHECK);
-  await expect(page.getByText(/^You can open this sale on \d+ \w+\.$/)).toBeVisible();
+  await expect(page.getByText(/^You can open this sale on \d\d\/\d\d\/\d{4}\.$/)).toBeVisible();
   await expect(open(page)).toHaveCount(0);
 });
 

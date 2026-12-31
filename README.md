@@ -142,6 +142,8 @@ The real API is at `https://api.vengteu.dev`, with its [documentation](https://a
 
 **With `dev:real`, everything you do is real.** Opening a sale posts to the Telegram channel, and pressing Arrived messages buyers. First make sure that the API uses a test bot and a test channel. The buyer app only works inside Telegram there, because the sample buyer belongs to the mock.
 
+**One thing is missing in the real API.** The basket asks for the buyer's name, and sends it as `name` with `PATCH /buyer/me`. The API does not take that yet, so staff still see the name from Telegram. An order works without it. The API must also keep the typed name when the buyer signs in again. `pnpm check-backend` shows the difference until then.
+
 The apps call `/api/v1/*` on their own address, and Next.js sends that on.
 
 Colours and shapes are at the top of `packages/ui/src/styles/base.css`.

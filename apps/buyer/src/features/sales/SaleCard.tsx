@@ -1,7 +1,7 @@
 "use client";
 
 import type { BuyerSale } from "@agri/api";
-import { formatDayNumbers, formatKg, formatTime, formatTimeLeft, toMs, useNow } from "@agri/shared";
+import { formatDate, formatKg, formatTime, formatTimeLeft, toMs, useNow } from "@agri/shared";
 import { Card, Chip, ProductPicture, Row } from "@agri/ui";
 import { ActionLink } from "@/access";
 import { t } from "@/lib/i18n";
@@ -33,7 +33,7 @@ export function SaleCard({ sale }: { sale: BuyerSale }) {
       <div role="img" aria-label={items.map((item) => item.name).join(", ")} className="flex flex-wrap gap-[7px]">
         {items.map((item) => <ProductPicture key={item.id} photoUrl={item.photoUrl} />)}
       </div>
-      <Row label={t("salesList.pickup")} value={formatDayNumbers(sale.pickupDate)} />
+      <Row label={t("salesList.pickup")} value={formatDate(sale.pickupDate)} />
       <Row label={t("salesList.available")} value={formatKg(items.reduce((sum, { leftKg }) => sum + leftKg, 0))} />
       {/* The name tells the links apart for a screen reader. */}
       <ActionLink action="sales.view" href={`/sales/${number}`} aria-label={`${t("salesList.view")}, ${name}`}>

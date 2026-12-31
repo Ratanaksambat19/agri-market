@@ -28,7 +28,7 @@ type Tab = "sales" | "orders";
 
 interface ScreenProps {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   /** Where the back or close button goes. Leave out for no button. */
   back?: string;
   /** Called first by every way back, Telegram's button too. After false the buyer stays. See ScreenLayout. */

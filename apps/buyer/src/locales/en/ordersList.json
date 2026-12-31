@@ -1,5 +1,5 @@
 {
-  "title": "My orders",
+  "title": "Order history",
   "current": "Current",
   "past": "Past",
   "line": "Order {{number}}, {{point}}, {{days}}",

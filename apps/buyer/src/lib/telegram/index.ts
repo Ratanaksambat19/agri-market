@@ -8,7 +8,7 @@ interface WebApp {
   /** Signed by Telegram. Only the server can check it. */
   initData: string;
   /** Not checked by anyone. */
-  initDataUnsafe: { start_param?: string; user?: { photo_url?: string } };
+  initDataUnsafe: { start_param?: string; user?: { id: number; photo_url?: string } };
   isVersionAtLeast(version: string): boolean;
   ready(): void;
   expand(): void;
@@ -92,6 +92,9 @@ export function startTelegram(): void {
   // An open sheet closes with Telegram's back button, before the screen below goes back.
   setBackButton(showBackButton);
 }
+
+/** Never changes, unlike a name. Null outside Telegram. Only to keep apart what several buyers save on one phone. */
+export const getTelegramId = (): number | null => webApp()?.initDataUnsafe?.user?.id ?? null;
 
 /** What the server needs to know who the buyer is, exactly as Telegram gives it. Null outside Telegram. */
 export const getInitData = () => webApp()?.initData ?? null;

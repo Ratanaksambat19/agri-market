@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError, type PostPreview, type SaleDetail } from "@agri/api";
-import { atTime, formatDate, formatKg, formatShortDay, formatTime, toMs, useNow } from "@agri/shared";
+import { atTime, formatDate, formatKg, formatTime, toMs, useNow } from "@agri/shared";
 import { ButtonLink, Card, ConfirmSheet, GO_BACK, Notice, PullToRefresh, QueryState, Row, ScreenLayout, showToast } from "@agri/ui";
 import { ActionButton, Can, useAccess } from "@/access";
 import { SaleItems } from "@/components/SaleItems";
@@ -89,8 +89,8 @@ export function CheckStep({ sale }: { sale: SaleDetail }) {
           <SaleItems sale={sale} />
           <Card className="flex flex-col gap-1.5 p-3.5">
             <Row label={t("draftCheck.goods")} value={t("draftCheck.goodsTotal", { count: sale.itemCount, kg: formatKg(sale.offeredKg) })} />
-            <Row label={t("draftCheck.sellingDate")} value={formatShortDay(sale.sellingDate)} />
-            <Row label={t("draftCheck.pickupDate")} value={formatShortDay(sale.pickupDate)} />
+            <Row label={t("draftCheck.sellingDate")} value={formatDate(sale.sellingDate)} />
+            <Row label={t("draftCheck.pickupDate")} value={formatDate(sale.pickupDate)} />
             <Row label={t("draftCheck.closingTime")} value={formatTime(sale.closesAt)} />
           </Card>
           <Notice tone="warning">{t("draftCheck.warning")}</Notice>

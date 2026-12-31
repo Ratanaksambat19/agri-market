@@ -6,7 +6,7 @@
     "packing": "កំពុងវេចខ្ចប់",
     "on_the_way": "កំពុងដឹកមក",
     "arrived": "បានមកដល់",
-    "ready_for_pickup": "អាចមកយកបាន",
+    "ready_for_pickup": "អាចមកទទួលបាន",
     "completed": "បានបញ្ចប់"
   },
   "delivery": {
@@ -14,16 +14,16 @@
     "packing": "កំពុងវេចខ្ចប់",
     "on_the_way": "កំពុងដឹកមក",
     "arrived": "បានមកដល់",
-    "ready_for_pickup": "អាចមកយកបាន",
+    "ready_for_pickup": "អាចមកទទួលបាន",
     "finished": "បានបញ្ចប់",
     "skipped": "គ្មានការបញ្ជាទិញ"
   },
   "order": {
     "ordered": "បានបញ្ជាទិញ",
-    "partly_ready": "អាចមកយកបានខ្លះ",
-    "ready_for_pickup": "អាចមកយកបាន",
+    "partly_ready": "អាចមកទទួលបានខ្លះ",
+    "ready_for_pickup": "អាចមកទទួលបាន",
     "paid": "បានបង់ប្រាក់",
-    "not_collected": "មិនបានមកយក",
+    "not_collected": "មិនបានមកទទួល",
     "past": "ការបញ្ជាទិញកន្លងមក"
   }
 }

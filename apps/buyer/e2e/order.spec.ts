@@ -40,7 +40,7 @@ test("BUYER-6: after ordering it says so, with a close button instead of back", 
 
   // Later it is an order like any other.
   const number = new URL(page.url()).pathname.split("/").at(-1);
-  await page.getByRole("link", { name: "View my orders" }).click();
+  await page.getByRole("link", { name: "View order history" }).click();
   await page.getByRole("link", { name: new RegExp(`Order ${number},`) }).click();
   await expect(page).toHaveURL(new RegExp(`/orders/${number}$`));
   await expect(page.getByRole("heading", { name: `Order ${number}` })).toBeVisible();
@@ -86,7 +86,7 @@ test.describe("partly ready", () => {
     await expect(page.getByText("8 kg, 22,300 ៛")).toBeVisible();
     await control(page, "pay", { orderNumber: "0147", method: "KHQR" });
     await expect(chips(page, "Paid")).toHaveCount(3, { timeout: 15_000 });
-    await expect(step(page, "Paid")).toContainText(/\d+ \w+, \d\d:\d\d, by KHQR/);
+    await expect(step(page, "Paid")).toContainText(/\d\d\/\d\d\/\d{4}, \d\d:\d\d, by KHQR/);
     await expect(page.getByRole("link", { name: "Show pickup code" })).toHaveCount(0);
   });
 });
@@ -97,9 +97,9 @@ test.describe("ready", () => {
   test("BUYER-6: everything is ready", async ({ page }) => {
     await page.goto("/orders/0147");
     await expect(chips(page, "Ready for pickup")).toHaveCount(3);
-    await expect(step(page, "Ready for pickup")).toContainText(/\d+ \w+, \d\d:\d\d/);
+    await expect(step(page, "Ready for pickup")).toContainText(/\d\d\/\d\d\/\d{4}, \d\d:\d\d/);
     await expect(page.getByRole("link", { name: "Show pickup code" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "View my orders" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View order history" })).toBeVisible();
   });
 });
 
@@ -118,7 +118,7 @@ test.describe("with an order that waits for its goods", () => {
     await expect(page.getByRole("heading", { name: "Order 0147" })).toBeVisible();
     await expect(page.getByText("8 kg, 22,300 ៛")).toBeVisible();
     await expect(chips(page, "Ordered")).toHaveCount(3);
-    await expect(step(page, "Ordered")).toContainText(/\d+ \w+, 11:40/);
+    await expect(step(page, "Ordered")).toContainText(/\d\d\/\d\d\/\d{4}, 11:40/);
     await expect(step(page, "Ready for pickup").getByRole("img", { name: "Not yet" })).toBeVisible();
     await expect(step(page, "Paid")).toContainText("Pay when you pick up");
     await expect(page.getByText("Morning glory, 2 kg")).toBeVisible();

@@ -63,7 +63,7 @@ test("choices stay when the buyer looks at another screen, and reach the basket 
   await page.getByRole("link", { name: /Cucumber and pumpkin/ }).click();
   await choose(page, "Pumpkin", 1);
   await back(page);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My orders" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Orders" }).click();
   await expect(page).toHaveURL(/\/orders$/);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Open sales" }).click();
   // The orders also show the names of their sales.
@@ -166,7 +166,7 @@ test("goods of a closed sale in the basket are named as not possible to order", 
   await expect(page.getByText("No other sales are open now.")).toBeVisible();
   await expect(page.getByText("The goods from this sale in your basket can no longer be ordered.")).toBeVisible();
   await expect(page.getByText("The goods from other sales stay in your basket.")).toHaveCount(0);
-  await page.getByRole("link", { name: "View my orders" }).click();
+  await page.getByRole("link", { name: "View order history" }).click();
   await expect(page).toHaveURL(/\/orders$/);
 });
 

@@ -136,7 +136,7 @@ describe("the Excel file", () => {
     const rows = await excel({ type: "PROVINCE_TOTAL" }, "SO-0031", english);
     expect(rows).toEqual(await excel({ type: "PROVINCE_TOTAL" }, "SO-0031", khmer));
     expect(rows.slice(0, 5)).toEqual([
-      ["បរិមាណសរុបសម្រាប់ខេត្ត"], ["ការលក់: SO-0031, បន្លែចម្រុះ"], ["ខេត្ត: កំពង់ធំ"], ["ថ្ងៃលក់: 28 ធ្នូ 2026"], ["ថ្ងៃមកយក: 29 ធ្នូ 2026"],
+      ["បរិមាណសរុបសម្រាប់ខេត្ត"], ["ការលក់: SO-0031, បន្លែចម្រុះ"], ["ខេត្ត: កំពង់ធំ"], ["ថ្ងៃលក់: 28 ធ្នូ 2026"], ["ថ្ងៃមកទទួល: 29 ធ្នូ 2026"],
     ]);
     // Nothing but the number of the sale is in Latin letters.
     expect(JSON.stringify(rows).replaceAll("SO-0031", "")).not.toMatch(/[A-Za-z]/);
@@ -161,7 +161,7 @@ it("the PDF file has a Khmer font in it, and as many pages as it needs", async (
 });
 
 it("a file of an open sale says that the numbers are not final", async () => {
-  const note = ["ការលក់នៅបើក ដូច្នេះចំនួនទាំងនេះមិនទាន់ចុងក្រោយទេ។"];
+  const note = ["ការលក់នៅដំណើរការ ដូច្នេះចំនួនទាំងនេះមិនទាន់ចុងក្រោយទេ។"];
   expect(await excel({ type: "PROVINCE_TOTAL" })).not.toContainEqual(note);
   await load("day1");
   expect(await excel({ type: "PROVINCE_TOTAL" })).toContainEqual(note);

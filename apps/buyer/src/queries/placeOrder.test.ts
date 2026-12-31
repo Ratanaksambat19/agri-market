@@ -24,6 +24,11 @@ const SALES = [
 ];
 
 type Goods = Record<string, number>;
+/** What Telegram calls each buyer, and never changes. */
+const IDS: Record<string, number> = { dara: 1, sokha: 2 };
+/** The names that buyers typed over their own. */
+let names: Record<string, string> = {};
+
 /** What the buyer sends, from the kg of each item. */
 function order(goods: Goods, dropoffPointId = "sen_sok", phone = "012 345 678"): PlaceOrderInput {
   const sales = SALES.map(({ number, items }) => ({
@@ -67,7 +72,7 @@ function answer(call: string, init: RequestInit): Response {
   const body = init.body ? JSON.parse(String(init.body)) : undefined;
   if (call === "POST /session") {
     const name = body.initData.replace("mock:", "");
-    return Response.json({ token: name, expiresAt: "2026-12-29T08:00:00Z", buyer: { name, username: null, phone: null, defaultPointId: null, locale: "km", canMessage: true } });
+    return Response.json({ token: name, expiresAt: "2026-12-29T08:00:00Z", buyer: { name: names[name] ?? name, username: null, phone: null, defaultPointId: null, locale: "km", canMessage: true } });
   }
   if (call === "GET /sales") return Response.json({ sales: SALES });
   if (call.startsWith("GET /sales/")) return Response.json(SALES.find(({ number }) => call.endsWith(number)));
@@ -138,7 +143,7 @@ function leaveAndComeBack() {
   open(h(Form));
 }
 async function signIn(buyer: string) {
-  vi.stubGlobal("Telegram", { WebApp: { platform: "ios", initData: `mock:${buyer}` } });
+  vi.stubGlobal("Telegram", { WebApp: { platform: "ios", initData: `mock:${buyer}`, initDataUnsafe: { user: { id: IDS[buyer] } } } });
   await startSession();
 }
 
@@ -149,6 +154,7 @@ beforeEach(async () => {
   localStorage.clear();
   made = [];
   keys = [];
+  names = {};
   network = good;
   others = (answer) => answer();
   client = newClient();
@@ -389,16 +395,28 @@ describe("on the phone", () => {
     expect(made.map(({ buyer }) => buyer)).toEqual(["dara", "sokha"]);
   });
 
+  it("a buyer who types another name still has the same key", async () => {
+    network = answerLost;
+    await press();
+    names = { dara: "Dara Sok" };
+    reload();
+    await signIn("dara");
+    network = good;
+    await press();
+    expect(new Set(keys).size).toBe(1);
+    expect(made).toHaveLength(1);
+  });
+
   it("a key that another tab has started is not taken away", async () => {
     await press();
     // The other tab saw this order too, left its form and sent the next one.
-    const next = { dara: { key: "next", sent: [serverTime()] } };
+    const next = { "#1": { key: "next", sent: [serverTime()] } };
     localStorage.setItem(KEYS, JSON.stringify(next));
     open(h(Elsewhere));
     expect(JSON.parse(localStorage.getItem(KEYS)!)).toEqual(next);
   });
 
-  it.each(["{", "null", "[null]", '"text"', '{"dara":5}', '{"dara":{"key":"x"}}', '{"dara":{"key":"x","sent":[null]}}'])("works with %s there", async (broken) => {
+  it.each(["{", "null", "[null]", '"text"', '{"#1":5}', '{"#1":{"key":"x"}}', '{"#1":{"key":"x","sent":[null]}}'])("works with %s there", async (broken) => {
     localStorage.setItem(KEYS, broken);
     await press();
     expect(text()).toBe("0201");

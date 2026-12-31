@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { daysBetween, formatShortDay, useNow } from "@agri/shared";
+import { daysBetween, formatDate, useNow } from "@agri/shared";
 import { BoxIcon, CodeIcon, Message, Notice, PullToRefresh, QueryState, ScreenLayout } from "@agri/ui";
 import { ActionButton, useAccess } from "@/access";
 import { ScanSheet } from "@/features/scan/ScanSheet";
@@ -35,7 +35,7 @@ export function DeliveriesScreen() {
   return (
     <ScreenLayout
       title={isOnePoint ? t("deliveries.pointTitle", { point: own[0].name }) : t("deliveries.title")}
-      subtitle={now ? formatShortDay(now) : undefined}
+      subtitle={now ? formatDate(now) : undefined}
       tabs={<StaffTabs current="delivery" />}
     >
       <PullToRefresh onRefresh={() => deliveries.refetch()}>
@@ -75,7 +75,6 @@ export function DeliveriesScreen() {
             }}
           </QueryState>
           {own.length === 0 && deliveries.data && <Notice tone="info">{t("deliveries.lookOnly")}</Notice>}
-          {own.length > 0 && !seesAll && <p className="text-sm/normal text-muted">{t("deliveries.ownOnly", { count: own.length })}</p>}
         </div>
       </PullToRefresh>
       <ScanSheet {...scan} onClose={() => setScan({ ...scan, open: false })} />

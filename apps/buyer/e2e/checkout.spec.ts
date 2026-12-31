@@ -74,6 +74,43 @@ test("BUYER-5: needs a point and a phone number, and keeps them", async ({ page 
   await expect(phone).toHaveValue("012 345 679");
 });
 
+test("the name comes from Telegram, can be changed, and then stays", async ({ page }) => {
+  await openBasket(page);
+  const orders = await watchOrders(page);
+  const name = page.getByLabel("Name");
+  await expect(name).toHaveValue("Dara");
+  await name.fill("  ");
+  await button(page, "Order 22,300 ៛").click();
+  await expect(page.getByText("Enter your name")).toBeInViewport();
+  await expect(name).toBeFocused();
+  expect(orders.sent.count).toBe(0);
+
+  await name.fill("Sok Dara");
+  await expect(page.getByText("Enter your name")).toHaveCount(0);
+  // The tap on the button is also what leaves the field.
+  await button(page, "Order 22,300 ៛").click();
+  await expect(page).toHaveURL(ORDER_PAGE);
+  await page.goto("/profile");
+  await expect(page.getByRole("heading", { name: "Sok Dara" })).toBeVisible();
+});
+
+test.describe("a server that does not take a name yet", () => {
+  test.use({ expectedProblem: /400/ });
+  test("the order is placed all the same, and the typed name stays on screen until then", async ({ page }) => {
+    await openBasket(page);
+    await page.route("**/api/v1/buyer/me", (route) =>
+      route.request().postDataJSON()?.name ? route.fulfill({ status: 400, json: { code: "INVALID_INPUT" } }) : route.fallback(),
+    );
+    const name = page.getByLabel("Name");
+    await name.fill("Sok Dara");
+    await name.blur();
+    await page.waitForTimeout(500);
+    await expect(name).toHaveValue("Sok Dara");
+    await button(page, "Order 22,300 ៛").click();
+    await expect(page).toHaveURL(ORDER_PAGE);
+  });
+});
+
 test("BUYER-5: a new buyer sees both errors, and goes to the first one", async ({ page }) => {
   await page.route("**/api/v1/buyer/{session,me}", async (route) => {
     const response = await route.fetch();
