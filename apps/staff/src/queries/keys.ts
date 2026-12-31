@@ -21,6 +21,7 @@ export const keys = {
   pickupList: (saleNumber?: string, pointId?: string) => compact("pickupList", saleNumber, pointId),
   pickupSummary: (saleNumber?: string, pointId?: string) => compact("pickupSummary", saleNumber, pointId),
   handover: (pointId?: string, orderNumber?: string) => compact("handover", pointId, orderNumber),
+  orderGoods: (pointId?: string, orderNumber?: string) => compact("orderGoods", pointId, orderNumber),
 };
 
 function compact(...parts: (string | undefined)[]) {

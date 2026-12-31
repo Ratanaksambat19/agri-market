@@ -67,6 +67,7 @@ const answersFor = (sale: SaleDetail, delivery: DeliveryDetail): Record<string, 
   pickupList: [],
   pickupSummary: { ordersCollected: 0, money: { cash: 0, khqr: 0, total: 0 }, ordersLeft: [] },
   handover,
+  orderGoods: handover,
 });
 
 const ALL: Permission[] = [

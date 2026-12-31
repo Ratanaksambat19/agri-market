@@ -68,6 +68,17 @@ export function useHandover(pointId: string, orderNumber: string) {
   });
 }
 
+/** The same request, only to look at the goods in the list. Has its own key, so the handover never starts with an old amount. */
+export function useOrderGoods(pointId: string, orderNumber: string) {
+  const api = useApi();
+  const { can } = useAccess();
+  return useQuery({
+    queryKey: keys.orderGoods(pointId, orderNumber),
+    queryFn: ({ signal }) => api.getHandover(pointId, orderNumber, { signal }),
+    enabled: can("pickup.scan", { pointId }),
+  });
+}
+
 type Send = (key: string, signal?: AbortSignal) => Promise<HandoverResult>;
 
 /** A payment that was sent, but the server has not said yes or no. */

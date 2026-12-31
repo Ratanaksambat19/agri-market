@@ -39,7 +39,7 @@ export function useSaleOrders(sale: SaleSummary) {
 }
 
 /** GET /staff/sales/:number/sorting-list. It has every drop-off point with orders, so changing the point asks for nothing. */
-export function useSortingList(sale: SaleSummary) {
+export function useSortingList(sale: { number: string; status: string }) {
   const api = useApi();
   const { can } = useAccess();
   return useQuery({
