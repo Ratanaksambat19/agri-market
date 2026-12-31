@@ -1,5 +1,7 @@
 # Frontend tasks: buyer and staff apps
 
+> **New since 31 December 2026:** buyers pay first. The work for that is in `agri-marketplace-frontend-tasks-v4.md`. The rules in sections 1 to 4 here still count. Do not start BUYER-7, BUYER-10 or QA-2 from this list. Their new versions are V4-9, V4-12 and V4-17.
+
 | | |
 |---|---|
 | **Date** | 28 December 2026 |
