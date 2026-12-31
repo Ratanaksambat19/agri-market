@@ -1,11 +1,11 @@
 {
   "title": "ប្ដូរម៉ោងបិទការបញ្ជាទិញ",
-  "times": "New time",
+  "times": "ម៉ោងថ្មី",
   "note": "ម៉ោងថ្មីនឹងប្ដូរនៅលើផុស Telegram និងទំព័ររបស់អ្នកទិញ។",
-  "noOther": "There is no other time left today.",
+  "noOther": "ថ្ងៃនេះគ្មានម៉ោងផ្សេងទៀតទេ។",
   "save": "រក្សាទុក បិទម៉ោង {{time}}",
   "cancel": "បោះបង់",
-  "saved": "The sale now closes at {{time}}",
-  "justClosed": "This sale has just closed",
-  "passed": "This time has passed. Choose a later one."
+  "saved": "ការលក់នឹងបិទនៅម៉ោង {{time}}",
+  "justClosed": "ការលក់នេះទើបតែបិទ",
+  "passed": "ម៉ោងនេះហួសហើយ។ សូមជ្រើសម៉ោងក្រោយ។"
 }

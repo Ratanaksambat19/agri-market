@@ -156,11 +156,10 @@ export function CheckoutForm({ groups, onSending }: Props) {
               if (problem === "phone") setProblem(null);
             }}
             error={checked.phone && phoneIsWrong ? t("checkout.phoneError") : undefined}
-            help={t("checkout.phoneHelp")}
           />
         </div>
       </fieldset>
-      <p className="mt-3 text-sm/normal text-muted">{t(buyer?.canMessage ? "checkout.message" : "checkout.noMessage")}</p>
+      {buyer && !buyer.canMessage && <p className="mt-3 text-sm/normal text-muted">{t("checkout.noMessage")}</p>}
       <ScreenBottom>
         {/* Next to the button that did not work, wherever the buyer has scrolled to. */}
         {problem && problem !== "phone" && <Notice tone="warning"><p>{problemText(problem)}</p></Notice>}

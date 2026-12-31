@@ -10,9 +10,9 @@
   "cash": "សាច់ប្រាក់",
   "khqr": "KHQR",
   "handOver": "ប្រគល់",
-  "messageFailed": "Message not delivered",
-  "call": "Call",
+  "messageFailed": "ផ្ញើសារមិនបាន",
+  "call": "ទូរស័ព្ទ",
   "finish": "បញ្ចប់ការប្រគល់",
-  "noMatch": "No orders match your search",
+  "noMatch": "រកមិនឃើញការបញ្ជាទិញដែលអ្នកស្វែងរក",
   "empty": "គ្មានការបញ្ជាទិញ"
 }

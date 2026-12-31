@@ -1,12 +1,12 @@
 {
   "posted": "បានផុសលើ Telegram",
-  "posting": "Posting on Telegram",
-  "postFailed": "The Telegram post did not go out. The system is trying again.",
+  "posting": "កំពុងផុសលើ Telegram",
+  "postFailed": "ផុសលើ Telegram មិនបានទេ។ ប្រព័ន្ធកំពុងព្យាយាមម្ដងទៀត។",
   "ofOffered": "ក្នុង {{offered}}",
-  "orderedBar": "Kg ordered",
+  "orderedBar": "ចំនួនគីឡូដែលបានបញ្ជាទិញ",
   "seeOrders": "មើលការបញ្ជាទិញ",
   "closes": "បិទការបញ្ជាទិញ",
-  "closing": "Closing now",
+  "closing": "កំពុងបិទ",
   "changeTime": "ប្ដូរម៉ោង",
   "buyers_one": "អ្នកទិញ",
   "buyers_other": "អ្នកទិញ",
@@ -14,5 +14,5 @@
   "byPoint": "តាមចំណុចទទួលទំនិញ",
   "pointBuyers_one": "{{count}} នាក់",
   "pointBuyers_other": "{{count}} នាក់",
-  "noOrders": "No orders yet"
+  "noOrders": "មិនទាន់មានការបញ្ជាទិញ"
 }

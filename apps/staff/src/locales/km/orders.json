@@ -8,8 +8,8 @@
   "kgOfOffered": "{{ordered}} ក្នុង {{offered}}",
   "placedAt": "{{point}}, បញ្ជាទិញម៉ោង {{time}}",
   "notFinal": "ការលក់នៅបើក។ ចំនួនចុងក្រោយ នឹងមានក្រោយម៉ោង {{time}}។",
-  "emptyOpen": "No orders yet",
-  "emptyOpenText": "New orders show here by themselves.",
+  "emptyOpen": "មិនទាន់មានការបញ្ជាទិញ",
+  "emptyOpenText": "ការបញ្ជាទិញថ្មីនឹងបង្ហាញនៅទីនេះដោយខ្លួនឯង។",
   "emptyClosed": "គ្មានការបញ្ជាទិញ",
   "emptyClosedText": "គ្មានអ្នកបញ្ជាទិញក្នុងការលក់នេះទេ។"
 }

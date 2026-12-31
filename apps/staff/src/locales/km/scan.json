@@ -1,10 +1,10 @@
 {
   "title": "ស្កេនកូដអ្នកទិញ",
-  "type": "Or type the order number",
-  "open": "Open order",
-  "again": "Scan again",
-  "checking": "Checking the code",
-  "noCamera": "The camera is not available. Type the order number.",
-  "notChecked": "The code was not checked. Check your connection, then scan again.",
-  "failed": "The code could not be checked. Scan again, or type the order number."
+  "type": "ឬវាយលេខបញ្ជាទិញ",
+  "open": "បើកការបញ្ជាទិញ",
+  "again": "ស្កេនម្ដងទៀត",
+  "checking": "កំពុងពិនិត្យកូដ",
+  "noCamera": "មិនអាចប្រើកាមេរ៉ាបានទេ។ សូមវាយលេខបញ្ជាទិញ។",
+  "notChecked": "មិនទាន់បានពិនិត្យកូដទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចស្កេនម្ដងទៀត។",
+  "failed": "មិនអាចពិនិត្យកូដបានទេ។ សូមស្កេនម្ដងទៀត ឬវាយលេខបញ្ជាទិញ។"
 }

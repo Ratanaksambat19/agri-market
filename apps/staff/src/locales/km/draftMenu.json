@@ -1,12 +1,12 @@
 {
   "title": "សេចក្ដីព្រាង",
-  "delete": "Delete this draft",
-  "askTitle": "Delete this draft?",
-  "askText": "It cannot be brought back.",
-  "confirm": "Yes, delete it",
-  "cancel": "Keep the draft",
-  "deleted": "Draft deleted",
-  "lost": "We did not get an answer. Check your connection and try again.",
-  "changed": "Someone else changed this draft. Check it before you delete it.",
-  "alreadyOpen": "This sale is already open."
+  "delete": "លុបសេចក្ដីព្រាងនេះ",
+  "askTitle": "លុបសេចក្ដីព្រាងនេះមែនទេ?",
+  "askText": "លុបហើយ មិនអាចយកមកវិញបានទេ។",
+  "confirm": "បាទ/ចាស លុប",
+  "cancel": "ទុកសេចក្ដីព្រាង",
+  "deleted": "បានលុបសេចក្ដីព្រាង",
+  "lost": "យើងមិនទទួលបានចម្លើយទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។",
+  "changed": "មានគេបានកែសេចក្ដីព្រាងនេះ។ សូមពិនិត្យមុនពេលលុប។",
+  "alreadyOpen": "ការលក់នេះបានបើករួចហើយ។"
 }

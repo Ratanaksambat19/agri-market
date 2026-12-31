@@ -6,7 +6,7 @@
   "twoDays": "{{first}} និង {{last}}",
   "toPay": "{{kg}}, បង់ពេលមកយក {{total}}",
   "amounts": "{{kg}}, {{total}}",
-  "moreFailed": "Older orders did not load.",
+  "moreFailed": "មិនអាចបង្ហាញការបញ្ជាទិញចាស់ៗបានទេ។",
   "emptyTitle": "មិនទាន់មានការបញ្ជាទិញទេ",
   "emptyText": "ការបញ្ជាទិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះ បន្ទាប់ពីអ្នកបញ្ជាទិញ។",
   "seeSales": "មើលការលក់ដែលកំពុងបើក"

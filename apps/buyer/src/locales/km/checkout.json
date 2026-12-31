@@ -5,12 +5,10 @@
   "pay": "បង់ប្រាក់ពេលមកយក",
   "payHow": "សាច់ប្រាក់ ឬ KHQR នៅចំណុចទទួលទំនិញ។",
   "phone": "លេខទូរស័ព្ទ",
-  "phoneHelp": "បុគ្គលិកទូរស័ព្ទទៅលេខនេះ តែពេលដែលមិនអាចផ្ញើសារទៅអ្នកបាន។",
   "phoneError": "សូមបញ្ចូលលេខទូរស័ព្ទដែលមាន 8 ដល់ 15 ខ្ទង់។",
-  "message": "យើងផ្ញើសារទៅអ្នក នៅពេលទំនិញអាចមកយកបាន។",
-  "noMessage": "Check My orders to see when your goods are ready.",
+  "noMessage": "សូមមើលក្នុង «ការបញ្ជាទិញរបស់ខ្ញុំ» ដើម្បីដឹងថាទំនិញអាចមកយកបានឬនៅ។",
   "order": "បញ្ជាទិញ {{total}}",
-  "network": "No answer from the server. Check your signal, then press Order again. You will not get two orders.",
-  "wait": "Too many tries. Wait a minute, then press Order again.",
-  "refused": "Your order was not placed. Check your basket, then press Order again."
+  "network": "យើងមិនទទួលបានចម្លើយទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចចុច «បញ្ជាទិញ» ម្ដងទៀត។ អ្នកនឹងមិនបញ្ជាទិញពីរដងទេ។",
+  "wait": "អ្នកបានព្យាយាមច្រើនដងពេក។ សូមរង់ចាំមួយនាទី រួចចុច «បញ្ជាទិញ» ម្ដងទៀត។",
+  "refused": "ការបញ្ជាទិញមិនបានសម្រេចទេ។ សូមពិនិត្យកន្ត្រក រួចចុច «បញ្ជាទិញ» ម្ដងទៀត។"
 }

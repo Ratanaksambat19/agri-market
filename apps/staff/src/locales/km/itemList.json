@@ -4,7 +4,7 @@
   "search": "ស្វែងរកទំនិញ",
   "add": "បន្ថែមទំនិញ",
   "usual": "ធម្មតា {{amount}}",
-  "hidden": "Hidden",
-  "empty": "No items yet",
-  "noMatch": "No items match your search"
+  "hidden": "បានលាក់",
+  "empty": "មិនទាន់មានទំនិញ",
+  "noMatch": "រកមិនឃើញទំនិញដែលអ្នកស្វែងរក"
 }

@@ -21,16 +21,16 @@
   "checkHere": "សូមមើលទំព័រនេះ",
   "someReady": "ការលក់ {{count}} ក្នុង {{all}} រួចហើយ",
   "payOnPickup": "បង់ពេលមកយកទំនិញ",
-  "somePaid": "{{count}} of {{all}} sales paid",
+  "somePaid": "បានបង់ប្រាក់ {{count}} ក្នុង {{all}} ការលក់",
   "paidWith": "{{when}}, តាម {{method}}",
   "cash": "សាច់ប្រាក់",
-  "notCollected": "Not collected",
+  "notCollected": "មិនបានមកយក",
   "line": "{{product}} {{kg}}",
   "partlyReady": "អ្នកអាចមកយកទំនិញដែលរួចមុន ហើយបង់តែទំនិញនោះ ឬរង់ចាំយកទាំងអស់ម្ដង។",
   "showCode": "បង្ហាញកូដទទួលទំនិញ",
   "viewOrders": "មើលការបញ្ជាទិញរបស់ខ្ញុំ",
-  "placedEarlier": "You already placed this order at {{time}}.",
-  "goodsNotSent": "The goods you changed after that were not ordered.",
-  "pointNotSent": "It has the pickup point you chose before.",
-  "phoneNotSent": "It has the phone number you entered before."
+  "placedEarlier": "អ្នកបានបញ្ជាទិញនេះរួចហើយ នៅ{{time}}។",
+  "goodsNotSent": "ទំនិញដែលអ្នកបានប្ដូរក្រោយមក មិនបានបញ្ជាទិញទេ។",
+  "pointNotSent": "ការបញ្ជាទិញនេះប្រើចំណុចទទួលទំនិញដែលអ្នកបានជ្រើសពីមុន។",
+  "phoneNotSent": "ការបញ្ជាទិញនេះប្រើលេខទូរស័ព្ទដែលអ្នកបានបញ្ចូលពីមុន។"
 }

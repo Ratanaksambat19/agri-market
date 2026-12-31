@@ -86,14 +86,14 @@ test("BUYER-5: a new buyer sees both errors, and goes to the first one", async (
   await button(page, "Order 22,300 ៛").click();
   await expect(page.getByText("Choose a pickup point")).toBeInViewport();
   await expect(page.getByText("Enter a phone number with 8 to 15 digits")).toBeAttached();
-  await expect(page.getByLabel("National Bank of Cambodia, Sen Sok")).toBeFocused();
+  await expect(page.getByLabel("National Bank of Cambodia (Sen Sok)")).toBeFocused();
   expect(orders.sent.count).toBe(0);
 });
 
 test("BUYER-5: an order empties the basket, and Back does not return to it", async ({ page }) => {
   await openSale(page);
   await chooseFiveKg(page);
-  await page.getByLabel("National Bank of Cambodia, Sen Sok").check();
+  await page.getByLabel("National Bank of Cambodia (Sen Sok)").check();
   await page.getByLabel("Phone number").fill("012 345 678");
   // Every text that the page shows until the order is open.
   await page.evaluate(() => {

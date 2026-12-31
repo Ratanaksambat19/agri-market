@@ -40,6 +40,9 @@ export function formatRelativeDay(time: Time, now: Time): string {
   return formatShortDay(time);
 }
 
+/** 29/12/2026, in both languages. */
+export const formatDayNumbers = (date: string): string => date.split("-").reverse().join("/");
+
 /** 3 h 20 min left. Rounds up, so the last minute still reads 1 min. */
 export function formatTimeLeft(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 60_000));

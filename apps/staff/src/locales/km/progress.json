@@ -1,6 +1,6 @@
 {
   "title": "វឌ្ឍនភាពដឹកជញ្ជូន",
-  "subtitle": "{{number}}, pickup {{day}}",
+  "subtitle": "{{number}}, មកយក {{day}}",
   "received": "កញ្ចប់បានទទួល",
   "receivedPacks_one": "{{received}} ក្នុង {{count}}",
   "receivedPacks_other": "{{received}} ក្នុង {{count}}",
@@ -20,7 +20,7 @@
   "collected": "បានមកយក",
   "collectedOrders_one": "{{collected}} ក្នុង {{count}}",
   "collectedOrders_other": "{{collected}} ក្នុង {{count}}",
-  "finished": "Pickup finished",
-  "finishedBy": "Finished by",
+  "finished": "ការប្រគល់បានបញ្ចប់",
+  "finishedBy": "អ្នកបញ្ចប់",
   "whenBoth": "ការលក់នេះនឹងបញ្ចប់ ពេលចំណុចទាំងពីរបញ្ចប់ការប្រគល់។"
 }

@@ -108,7 +108,7 @@ const POINTS = [
   {
     id: "sen_sok",
     shortName: text("សែនសុខ", "Sen Sok"),
-    name: text("ធនាគារជាតិនៃកម្ពុជា សែនសុខ", "National Bank of Cambodia, Sen Sok"),
+    name: text("ធនាគារជាតិនៃកម្ពុជា (សែនសុខ)", "National Bank of Cambodia (Sen Sok)"),
     address: PHNOM_PENH,
     hours: HOURS,
     mapUrl: "https://maps.app.goo.gl/joWVpuWPZk8eP8n68",
