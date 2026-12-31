@@ -42,6 +42,7 @@ A person has to do this. Fill in ✔, or write what is wrong. Use an iPhone with
 | Open sales, one sale, + and − | | | | |
 | Basket, phone number, order | | | | |
 | My orders, order page | | | | |
+| Pickup code: staff phone scans it, screen stays on, turns to Paid | | | | |
 | Menu, profile, language | | | | |
 
 ## With a screen reader

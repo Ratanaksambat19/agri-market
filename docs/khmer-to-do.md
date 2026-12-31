@@ -198,6 +198,12 @@ To change one, open `apps/<staff or buyer>/src/locales/km/<file>.json` and chang
 | `order` | `pointNotSent` | It has the pickup point you chose before. | ការបញ្ជាទិញនេះប្រើចំណុចទទួលទំនិញដែលអ្នកបានជ្រើសពីមុន។ |
 | `order` | `phoneNotSent` | It has the phone number you entered before. | ការបញ្ជាទិញនេះប្រើលេខទូរស័ព្ទដែលអ្នកបានបញ្ចូលពីមុន។ |
 | `ordersList` | `moreFailed` | Older orders did not load. | មិនអាចបង្ហាញការបញ្ជាទិញចាស់ៗបានទេ។ |
+| `pickup` | `payNow` | Pay now | បង់ប្រាក់ឥឡូវ |
+| `pickup` | `howToPay` | Cash or KHQR | សាច់ប្រាក់ ឬ KHQR |
+| `pickup` | `later` | Not here yet: {{sales}}. You pay for that when it arrives. | មិនទាន់មកដល់៖ {{sales}}។ អ្នកនឹងបង់ប្រាក់ពេលទំនិញមកដល់។ |
+| `pickup` | `paidTitle` | Paid | បានបង់ប្រាក់ |
+| `pickup` | `paidText` | You paid {{total}} for {{kg}}. | អ្នកបានបង់ {{total}} សម្រាប់ {{kg}}។ |
+| `pickup` | `paidMore` | We are still waiting for your other goods. | ទំនិញផ្សេងទៀតរបស់អ្នកមិនទាន់មកដល់ទេ។ |
 | `profile` | `messagesOn` | Turn on messages | បើកការទទួលសារ |
 | `profile` | `messagesWhy` | We tell you when your goods are ready | យើងនឹងប្រាប់អ្នក ពេលទំនិញអាចមកយកបាន |
 | `profile` | `phoneNotSaved` | Your phone number was not saved. Check your signal, then try again. | លេខទូរស័ព្ទមិនបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។ |

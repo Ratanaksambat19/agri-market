@@ -1,12 +1,17 @@
 {
   "title": "Pickup code",
   "qrLabel": "Pickup QR code",
-  "show": "Show this to the staff",
+  "show": "Show this code to the staff",
   "notReadyTitle": "Not ready for pickup yet",
   "notReadyText": "Your pickup code appears here when the order is ready.",
   "finishedTitle": "This order is finished",
   "finishedText": "The pickup code no longer works.",
   "viewOrder": "View order",
   "openInMaps": "Open in maps",
-  "pointDetails": "{{address}}, {{hours}}"
+  "payNow": "Pay now",
+  "howToPay": "Cash or KHQR",
+  "later": "Not here yet: {{sales}}. You pay for that when it arrives.",
+  "paidTitle": "Paid",
+  "paidText": "You paid {{total}} for {{kg}}.",
+  "paidMore": "We are still waiting for your other goods."
 }
