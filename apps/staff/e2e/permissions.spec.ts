@@ -47,7 +47,7 @@ const ACTIONS: Row[] = [
   row("delivery.view", "DELIVERY.VIEW", "day2", "/account", tab("Delivery"), YES, YES, YES, YES, YES),
   row("delivery.arrive", "DELIVERY.ARRIVE", "day2", "/deliveries/SO-0031/sen_sok", (page) => button(page, "Arrived"), no, YES, YES, YES, no),
   row("pickup.list", "DELIVERY.HANDOVER", "day2", "/deliveries", (page) => link(page, "Continue handing over").first(), no, YES, YES, YES, no),
-  row("pickup.scan", "DELIVERY.HANDOVER", "day2", "/deliveries", (page) => button(page, "Scan buyer code"), no, YES, YES, YES, no),
+  row("pickup.scan", "DELIVERY.HANDOVER", "day2", "/deliveries", (page) => button(page, "Scan buyer code").first(), no, YES, YES, YES, no),
   row("pickup.handover", "DELIVERY.HANDOVER", "day2", "/handover/sen_sok/0147", (page) => page.getByRole("radio", { name: "Cash" }), no, YES, YES, YES, no),
   row("pickup.finish", "DELIVERY.HANDOVER", "day2", "/deliveries/SO-0032/sen_sok", (page) => page.getByRole("link", { name: "Finish pickup" }).or(button(page, "Finish pickup")), no, YES, YES, YES, no),
 ];
