@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { Handover, HandoverResult, PaymentMethod } from "@agri/api";
 import { formatRiel } from "@agri/shared";
-import { AlertIcon, Button, ButtonLink, CheckIcon, GO_BACK, Notice, OptionButtons, ScreenLayout, showToast } from "@agri/ui";
+import { AlertIcon, Button, ButtonLink, CheckIcon, GO_BACK, Notice, OptionButtons, PullToRefresh, ScreenLayout, showToast } from "@agri/ui";
 import { ActionButton } from "@/access";
 import { t } from "@/lib/i18n";
 import { useTakePayment } from "@/queries/pickup";
@@ -127,57 +127,59 @@ export function TakePayment({ pointId, pointName, handover, query }: Props) {
         </>
       }
     >
-      <div className="flex flex-col gap-3">
-        {/* Green would look like "go on" next to the warning. */}
-        <div className={`flex items-center gap-2.5 rounded-button px-3.5 py-3 ${isUnsure ? "bg-waiting-bg text-waiting" : "bg-ready-bg text-ready"}`}>
-          {isUnsure ? <AlertIcon className="size-6 shrink-0" /> : <CheckIcon className="size-6 shrink-0" />}
-          <p className="min-w-0 flex-1 font-semibold">{isUnsure ? t("handover.notYet") : t("status.order.ready_for_pickup")}</p>
-          <p className="min-w-0 text-right font-bold break-words">{orderNumber} {buyerName}</p>
+      <PullToRefresh onRefresh={() => query.refetch()}>
+        <div className="flex flex-col gap-3">
+          {/* Green would look like "go on" next to the warning. */}
+          <div className={`flex items-center gap-2.5 rounded-button px-3.5 py-3 ${isUnsure ? "bg-waiting-bg text-waiting" : "bg-ready-bg text-ready"}`}>
+            {isUnsure ? <AlertIcon className="size-6 shrink-0" /> : <CheckIcon className="size-6 shrink-0" />}
+            <p className="min-w-0 flex-1 font-semibold">{isUnsure ? t("handover.notYet") : t("status.order.ready_for_pickup")}</p>
+            <p className="min-w-0 text-right font-bold break-words">{orderNumber} {buyerName}</p>
+          </div>
+
+          {isOld ? (
+            <Seen><Notice tone="warning" title={t("handover.amountChanged")}>{t("handover.oldAmount")}</Notice></Seen>
+          ) : isChanged && (
+            <Seen>
+              {saved ? (
+                <Notice
+                  tone="warning"
+                  title={t(saved.method === "CASH" ? "handover.alreadyTakenCash" : "handover.alreadyTakenKhqr", { amount: formatRiel(saved.amount) })}
+                >
+                  {t("handover.alreadyTakenText")}
+                </Notice>
+              ) : (
+                <Notice tone="warning" title={t("handover.amountChanged")}>{t("handover.amountChangedText")}</Notice>
+              )}
+            </Seen>
+          )}
+
+          <div
+            className={`flex flex-col items-center rounded-card border p-3.5 text-center ${isChanged ? "border-attention bg-waiting-bg ring-1 ring-attention ring-inset" : "border-line bg-white"}`}
+          >
+            <p className="text-sm leading-5.5 text-muted">{t("handover.toCollect")}</p>
+            <p className={`max-w-full text-4xl leading-13.5 font-bold break-words ${isOld ? "text-muted line-through" : ""}`}>{formatRiel(amount)}</p>
+            <p className="text-sm leading-5.5 text-muted">
+              {t("handover.fromSales", { count: parts.length, packs: t("handover.packs", { count: packs }) })}
+            </p>
+          </div>
+
+          {/* While it is sending, a new choice would not count. */}
+          <fieldset disabled={isBusy || isOld} className="min-w-0">
+            <OptionButtons
+              label={t("handover.paysWith")}
+              columns={2}
+              value={paid?.method ?? method}
+              onChange={(value) => setChoice({ goods, method: value === "CASH" ? "CASH" : "KHQR" })}
+              options={[{ value: "CASH", label: t("handover.cash") }, { value: "KHQR", label: t("handover.khqr") }]}
+            />
+          </fieldset>
+          {(paid?.method ?? method) === "KHQR" && <Notice tone="warning">{t("handover.khqrNote")}</Notice>}
+
+          <ReadyGoods parts={parts} />
+          {laterParts.length > 0 && <LaterGoods parts={laterParts} />}
+          <p className="text-sm/normal text-muted">{t("handover.message")}</p>
         </div>
-
-        {isOld ? (
-          <Seen><Notice tone="warning" title={t("handover.amountChanged")}>{t("handover.oldAmount")}</Notice></Seen>
-        ) : isChanged && (
-          <Seen>
-            {saved ? (
-              <Notice
-                tone="warning"
-                title={t(saved.method === "CASH" ? "handover.alreadyTakenCash" : "handover.alreadyTakenKhqr", { amount: formatRiel(saved.amount) })}
-              >
-                {t("handover.alreadyTakenText")}
-              </Notice>
-            ) : (
-              <Notice tone="warning" title={t("handover.amountChanged")}>{t("handover.amountChangedText")}</Notice>
-            )}
-          </Seen>
-        )}
-
-        <div
-          className={`flex flex-col items-center rounded-card border p-3.5 text-center ${isChanged ? "border-attention bg-waiting-bg ring-1 ring-attention ring-inset" : "border-line bg-white"}`}
-        >
-          <p className="text-sm leading-5.5 text-muted">{t("handover.toCollect")}</p>
-          <p className={`max-w-full text-4xl leading-13.5 font-bold break-words ${isOld ? "text-muted line-through" : ""}`}>{formatRiel(amount)}</p>
-          <p className="text-sm leading-5.5 text-muted">
-            {t("handover.fromSales", { count: parts.length, packs: t("handover.packs", { count: packs }) })}
-          </p>
-        </div>
-
-        {/* While it is sending, a new choice would not count. */}
-        <fieldset disabled={isBusy || isOld} className="min-w-0">
-          <OptionButtons
-            label={t("handover.paysWith")}
-            columns={2}
-            value={paid?.method ?? method}
-            onChange={(value) => setChoice({ goods, method: value === "CASH" ? "CASH" : "KHQR" })}
-            options={[{ value: "CASH", label: t("handover.cash") }, { value: "KHQR", label: t("handover.khqr") }]}
-          />
-        </fieldset>
-        {(paid?.method ?? method) === "KHQR" && <Notice tone="warning">{t("handover.khqrNote")}</Notice>}
-
-        <ReadyGoods parts={parts} />
-        {laterParts.length > 0 && <LaterGoods parts={laterParts} />}
-        <p className="text-sm/normal text-muted">{t("handover.message")}</p>
-      </div>
+      </PullToRefresh>
     </ScreenLayout>
   );
 }

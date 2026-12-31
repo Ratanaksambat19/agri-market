@@ -1,22 +1,24 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import type { BuyerOrder } from "@agri/api";
 import { formatKg, formatRiel } from "@agri/shared";
-import { Button, CheckIcon, ClockIcon, GO_BACK, Message, QueryState } from "@agri/ui";
+import { Button, CheckIcon, ClockIcon, GO_BACK, Message, PullToRefresh, QueryState } from "@agri/ui";
 import { ActionLink, Can, useAccess } from "@/access";
 import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
 import { t } from "@/lib/i18n";
 import { openLink } from "@/lib/telegram";
-import { useOrder } from "@/queries/orders";
+import { orderKey, useOrder } from "@/queries/orders";
 import { PickupCode } from "./PickupCode";
 
 export function PickupScreen() {
   // Only the first one. While Next.js keeps this screen hidden, useParams gives the address of the next page.
   const params = useParams<{ number: string }>();
   const [number] = useState(params.number);
+  const client = useQueryClient();
   const { can } = useAccess();
   const query = useOrder(number);
   const order = query.data;
@@ -34,13 +36,16 @@ export function PickupScreen() {
         )
       }
     >
-      <QueryState query={query} notFound={notFound(t("app.notFound.order"))} skeleton={["h-84", "h-19", "h-19"]}>
-        {(data) => (
-          <Can action="order.pickupCode" status={data.status} fallback={<NoCode order={data} />}>
-            <PickupCode order={data} />
-          </Can>
-        )}
-      </QueryState>
+      {/* The order, and its code. */}
+      <PullToRefresh onRefresh={() => client.invalidateQueries({ queryKey: orderKey(number) })}>
+        <QueryState query={query} notFound={notFound(t("app.notFound.order"))} skeleton={["h-84", "h-19", "h-19"]}>
+          {(data) => (
+            <Can action="order.pickupCode" status={data.status} fallback={<NoCode order={data} />}>
+              <PickupCode order={data} />
+            </Can>
+          )}
+        </QueryState>
+      </PullToRefresh>
     </Screen>
   );
 }

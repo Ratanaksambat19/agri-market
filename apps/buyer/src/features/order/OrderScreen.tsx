@@ -4,7 +4,7 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { BuyerOrder, BuyerOrderPart } from "@agri/api";
 import { formatKg, formatRiel, formatTime } from "@agri/shared";
-import { Card, CheckIcon, GO_BACK, Notice, QueryState, Row, StatusChip } from "@agri/ui";
+import { Card, CheckIcon, GO_BACK, Notice, PullToRefresh, QueryState, Row, StatusChip } from "@agri/ui";
 import { ActionLink } from "@/access";
 import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
@@ -50,18 +50,20 @@ export function OrderScreen() {
         )
       }
     >
-      <QueryState query={query} notFound={notFound(t("app.notFound.order"))} skeleton={["h-15", "h-19", "h-45", "h-36"]}>
-        {(data) => (
-          <div className="flex flex-col gap-3">
-            {isNew && earlier !== null && <Notice tone="warning"><p>{earlierText(data, earlier.split("."))}</p></Notice>}
-            {isNew ? <PlacedHeading order={data} /> : <Heading order={data} />}
-            <PointCard order={data} />
-            <Steps order={data} />
-            {data.parts.map((part) => <PartCard key={part.saleNumber} part={part} />)}
-            {data.status === "partly_ready" && <p className="text-sm/normal text-muted">{t("order.partlyReady")}</p>}
-          </div>
-        )}
-      </QueryState>
+      <PullToRefresh onRefresh={() => query.refetch()}>
+        <QueryState query={query} notFound={notFound(t("app.notFound.order"))} skeleton={["h-15", "h-19", "h-45", "h-36"]}>
+          {(data) => (
+            <div className="flex flex-col gap-3">
+              {isNew && earlier !== null && <Notice tone="warning"><p>{earlierText(data, earlier.split("."))}</p></Notice>}
+              {isNew ? <PlacedHeading order={data} /> : <Heading order={data} />}
+              <PointCard order={data} />
+              <Steps order={data} />
+              {data.parts.map((part) => <PartCard key={part.saleNumber} part={part} />)}
+              {data.status === "partly_ready" && <p className="text-sm/normal text-muted">{t("order.partlyReady")}</p>}
+            </div>
+          )}
+        </QueryState>
+      </PullToRefresh>
     </Screen>
   );
 }

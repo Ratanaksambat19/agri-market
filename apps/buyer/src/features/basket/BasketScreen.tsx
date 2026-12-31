@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { BasketChange } from "@agri/api";
 import { toMs, useNow } from "@agri/shared";
-import { QueryState } from "@agri/ui";
+import { PullToRefresh, QueryState } from "@agri/ui";
 import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
 import { CheckoutForm } from "@/features/checkout/CheckoutForm";
@@ -66,28 +66,30 @@ export function BasketScreen() {
 
   return (
     <Screen title={t("basketGoods.title")} subtitle={subtitle()} back="/sales">
-      <BasketNotice
-        changes={changes}
-        shown={groups.map(({ sale }) => sale.number)}
-        hasUnknown={hasUnknown}
-        orderAgain={refused.length > 0}
-      />
-      {numbers.length === 0 ? (
-        <EmptyBasket />
-      ) : (
-        <QueryState query={sales} notFound={notFound(t("app.notFound.sale"))} skeleton={["h-80", "h-16", "h-16", "h-12"]}>
-          {() =>
-            groups.length === 0 ? (
-              <EmptyBasket />
-            ) : (
-              <>
-                <BasketGoods groups={groups} locked={sent !== null} />
-                <CheckoutForm groups={groups} onSending={(sending) => setSent(sending ? { groups, changes } : null)} />
-              </>
-            )
-          }
-        </QueryState>
-      )}
+      <PullToRefresh onRefresh={() => sales.refetch()}>
+        <BasketNotice
+          changes={changes}
+          shown={groups.map(({ sale }) => sale.number)}
+          hasUnknown={hasUnknown}
+          orderAgain={refused.length > 0}
+        />
+        {numbers.length === 0 ? (
+          <EmptyBasket />
+        ) : (
+          <QueryState query={sales} notFound={notFound(t("app.notFound.sale"))} skeleton={["h-80", "h-16", "h-16", "h-12"]}>
+            {() =>
+              groups.length === 0 ? (
+                <EmptyBasket />
+              ) : (
+                <>
+                  <BasketGoods groups={groups} locked={sent !== null} />
+                  <CheckoutForm groups={groups} onSending={(sending) => setSent(sending ? { groups, changes } : null)} />
+                </>
+              )
+            }
+          </QueryState>
+        )}
+      </PullToRefresh>
     </Screen>
   );
 }

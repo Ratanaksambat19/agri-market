@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { BuyerMe } from "@agri/api";
-import { Card, ChatIcon, oneLine, QueryState, showToast, TextField } from "@agri/ui";
+import { Card, ChatIcon, oneLine, PullToRefresh, QueryState, showToast, TextField } from "@agri/ui";
 import { Can } from "@/access";
 import { Avatar } from "@/components/Avatar";
 import { Screen } from "@/components/Screen";
@@ -17,25 +17,28 @@ import { useBuyer, useDropoffPoints, useSaveBuyer } from "@/queries/session";
 export function ProfileScreen() {
   const from = safePath(useSearchParams().get("from"));
   const query = useBuyer();
+  const points = useDropoffPoints();
   return (
     <Screen title={t("profile.title")} subtitle={t("app.miniService")} back={from}>
-      <QueryState query={query} skeleton={["h-24", "h-20", "h-40"]}>
-        {(buyer) => (
-          <>
-            <Card className="flex items-center gap-3.5 p-3.5">
-              <Avatar buyer={buyer} className="size-16 text-2xl" />
-              <div className="min-w-0">
-                <h2 className={`text-lg leading-7 font-bold ${oneLine}`}>{buyer.name}</h2>
-                <p className="text-sm/normal text-muted">{t("profile.fromTelegram")}</p>
-              </div>
-            </Card>
-            {!buyer.canMessage && <TurnOnMessages />}
-            <div className="mt-3"><Phone buyer={buyer} /></div>
-            <div className="mt-3.5"><DefaultPoint buyer={buyer} /></div>
-            <p className="mt-3 text-sm/normal text-muted">{t("profile.saved")}</p>
-          </>
-        )}
-      </QueryState>
+      <PullToRefresh onRefresh={() => Promise.all([query.refetch(), points.refetch()])}>
+        <QueryState query={query} skeleton={["h-24", "h-20", "h-40"]}>
+          {(buyer) => (
+            <>
+              <Card className="flex items-center gap-3.5 p-3.5">
+                <Avatar buyer={buyer} className="size-16 text-2xl" />
+                <div className="min-w-0">
+                  <h2 className={`text-lg leading-7 font-bold ${oneLine}`}>{buyer.name}</h2>
+                  <p className="text-sm/normal text-muted">{t("profile.fromTelegram")}</p>
+                </div>
+              </Card>
+              {!buyer.canMessage && <TurnOnMessages />}
+              <div className="mt-3"><Phone buyer={buyer} /></div>
+              <div className="mt-3.5"><DefaultPoint buyer={buyer} points={points} /></div>
+              <p className="mt-3 text-sm/normal text-muted">{t("profile.saved")}</p>
+            </>
+          )}
+        </QueryState>
+      </PullToRefresh>
     </Screen>
   );
 }
@@ -73,8 +76,7 @@ function Phone({ buyer }: { buyer: BuyerMe }) {
   );
 }
 
-function DefaultPoint({ buyer }: { buyer: BuyerMe }) {
-  const points = useDropoffPoints();
+function DefaultPoint({ buyer, points }: { buyer: BuyerMe; points: ReturnType<typeof useDropoffPoints> }) {
   const save = useSaveBuyer();
   /** Shown at once, before the server has saved it. */
   const [chosen, setChosen] = useState<string | null>(null);

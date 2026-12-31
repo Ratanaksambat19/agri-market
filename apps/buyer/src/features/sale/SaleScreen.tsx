@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import type { BuyerSale } from "@agri/api";
 import { formatKg, formatRiel, toMs, useNow } from "@agri/shared";
-import { ButtonLink, GO_BACK, Notice, QueryState, showToast } from "@agri/ui";
+import { ButtonLink, GO_BACK, Notice, PullToRefresh, QueryState, showToast } from "@agri/ui";
 import { ActionButton, ActionLink } from "@/access";
 import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
@@ -88,15 +88,17 @@ export function SaleScreen() {
 
   return (
     <Screen title={sale?.name ?? ""} subtitle={sale?.province ?? t("app.miniService")} back="/sales" bottom={bottom}>
-      <QueryState query={query} notFound={notFound(t("app.notFound.sale"))} skeleton={["h-6", "h-56", "h-56"]}>
-        {(data) =>
-          isOpen ? (
-            <Goods sale={data} lines={lines} now={now} onChange={(itemId, next) => choose(number, itemId, next)} />
-          ) : (
-            <ClosedSale sale={data} now={now} hadChosen={Object.values(choices).some((chosen) => chosen > 0)} />
-          )
-        }
-      </QueryState>
+      <PullToRefresh onRefresh={() => query.refetch()}>
+        <QueryState query={query} notFound={notFound(t("app.notFound.sale"))} skeleton={["h-6", "h-56", "h-56"]}>
+          {(data) =>
+            isOpen ? (
+              <Goods sale={data} lines={lines} now={now} onChange={(itemId, next) => choose(number, itemId, next)} />
+            ) : (
+              <ClosedSale sale={data} now={now} hadChosen={Object.values(choices).some((chosen) => chosen > 0)} />
+            )
+          }
+        </QueryState>
+      </PullToRefresh>
     </Screen>
   );
 }

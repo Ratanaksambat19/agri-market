@@ -12,7 +12,8 @@ import { api, useSession } from "./session";
 // a buyer can open the code outside, lose the signal, and wait longer than that in the queue.
 const KEEP = Infinity;
 
-const orderKey = (number: string) => ["orders", number];
+/** The order. Its code has the same start, so refreshing this refreshes both. */
+export const orderKey = (number: string) => ["orders", number];
 
 // ---------- Pickup codes ----------
 

@@ -1,14 +1,16 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError, type PostPreview, type SaleDetail } from "@agri/api";
 import { atTime, formatDate, formatKg, formatShortDay, formatTime, toMs, useNow } from "@agri/shared";
-import { ButtonLink, Card, ConfirmSheet, GO_BACK, Notice, QueryState, Row, ScreenLayout, showToast } from "@agri/ui";
+import { ButtonLink, Card, ConfirmSheet, GO_BACK, Notice, PullToRefresh, QueryState, Row, ScreenLayout, showToast } from "@agri/ui";
 import { ActionButton, Can, useAccess } from "@/access";
 import { SaleItems } from "@/components/SaleItems";
 import { t } from "@/lib/i18n";
+import { keys } from "@/queries/keys";
 import { usePostPreview, usePublishSale } from "@/queries/sales";
 import { DraftMenu } from "./DraftMenu";
 import { readPost } from "./postText";
@@ -16,6 +18,7 @@ import { readPost } from "./postText";
 /** Step 3. */
 export function CheckStep({ sale }: { sale: SaleDetail }) {
   const router = useRouter();
+  const client = useQueryClient();
   const now = useNow(10_000);
   const canEdit = useCanEdit();
   const preview = usePostPreview(sale);
@@ -27,6 +30,9 @@ export function CheckStep({ sale }: { sale: SaleDetail }) {
 
   const { error } = publish;
   const problems = problemsOf(sale, now, fieldsOf(error));
+
+  const refresh = () =>
+    Promise.all([keys.sale(sale.number), keys.postPreview(sale.number)].map((queryKey) => client.invalidateQueries({ queryKey })));
 
   function open() {
     publish.mutate(undefined, {
@@ -74,20 +80,22 @@ export function CheckStep({ sale }: { sale: SaleDetail }) {
         </>
       }
     >
-      <div className="flex flex-col gap-3">
-        <section>
-          <h2 className="mb-2.5 text-[17px] font-semibold">{t("draftCheck.post")}</h2>
-          <QueryState query={preview} skeleton={["h-64"]}>{(post) => <Post post={post} />}</QueryState>
-        </section>
-        <SaleItems sale={sale} />
-        <Card className="flex flex-col gap-1.5 p-3.5">
-          <Row label={t("draftCheck.goods")} value={t("draftCheck.goodsTotal", { count: sale.itemCount, kg: formatKg(sale.offeredKg) })} />
-          <Row label={t("draftCheck.sellingDate")} value={formatShortDay(sale.sellingDate)} />
-          <Row label={t("draftCheck.pickupDate")} value={formatShortDay(sale.pickupDate)} />
-          <Row label={t("draftCheck.closingTime")} value={formatTime(sale.closesAt)} />
-        </Card>
-        <Notice tone="warning">{t("draftCheck.warning")}</Notice>
-      </div>
+      <PullToRefresh onRefresh={refresh}>
+        <div className="flex flex-col gap-3">
+          <section>
+            <h2 className="mb-2.5 text-[17px] font-semibold">{t("draftCheck.post")}</h2>
+            <QueryState query={preview} skeleton={["h-64"]}>{(post) => <Post post={post} />}</QueryState>
+          </section>
+          <SaleItems sale={sale} />
+          <Card className="flex flex-col gap-1.5 p-3.5">
+            <Row label={t("draftCheck.goods")} value={t("draftCheck.goodsTotal", { count: sale.itemCount, kg: formatKg(sale.offeredKg) })} />
+            <Row label={t("draftCheck.sellingDate")} value={formatShortDay(sale.sellingDate)} />
+            <Row label={t("draftCheck.pickupDate")} value={formatShortDay(sale.pickupDate)} />
+            <Row label={t("draftCheck.closingTime")} value={formatTime(sale.closesAt)} />
+          </Card>
+          <Notice tone="warning">{t("draftCheck.warning")}</Notice>
+        </div>
+      </PullToRefresh>
       <ConfirmSheet
         open={asking}
         title={t("draftCheck.askTitle")}

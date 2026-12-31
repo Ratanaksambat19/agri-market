@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { StaffMe } from "@agri/api";
-import { Button, Card, ConfirmSheet, DownloadIcon, OptionButtons, RichText, ScreenLayout, Sheet, UserIcon } from "@agri/ui";
+import { Button, Card, ConfirmSheet, DownloadIcon, OptionButtons, PullToRefresh, RichText, ScreenLayout, Sheet, UserIcon } from "@agri/ui";
 import { signOut } from "@/auth";
 import { getLocale, languages, setLocale, t, type Locale } from "@/lib/i18n";
 import { askToInstall, isApple, useInstalled } from "@/lib/install";
@@ -10,28 +10,30 @@ import { useMe } from "@/queries/me";
 import { StaffTabs } from "@/shell/StaffTabs";
 
 export function AccountScreen() {
-  const { data: me } = useMe();
+  const { data: me, refetch } = useMe();
   return (
     <ScreenLayout title={t("account.title")} tabs={<StaffTabs current="account" />}>
-      <div className="flex flex-col gap-3">
-        {me && <Person me={me} />}
-        <p className="flex gap-2.5 rounded-button bg-neutral-bg px-3.5 py-3 text-sm/normal text-neutral">
-          <UserIcon className="size-5" />
-          <span className="min-w-0 break-words">{t("account.contactIt")}</span>
-        </p>
-        <div className="py-2">
-          <OptionButtons
-            label={t("account.language")}
-            // AppGate draws every screen again in the other language, this one too.
-            value={getLocale()}
-            onChange={(locale) => setLocale(locale as Locale)}
-            options={languages.map(({ locale, name }) => ({ value: locale, label: name }))}
-            columns={2}
-          />
+      <PullToRefresh onRefresh={() => refetch()}>
+        <div className="flex flex-col gap-3">
+          {me && <Person me={me} />}
+          <p className="flex gap-2.5 rounded-button bg-neutral-bg px-3.5 py-3 text-sm/normal text-neutral">
+            <UserIcon className="size-5" />
+            <span className="min-w-0 break-words">{t("account.contactIt")}</span>
+          </p>
+          <div className="py-2">
+            <OptionButtons
+              label={t("account.language")}
+              // AppGate draws every screen again in the other language, this one too.
+              value={getLocale()}
+              onChange={(locale) => setLocale(locale as Locale)}
+              options={languages.map(({ locale, name }) => ({ value: locale, label: name }))}
+              columns={2}
+            />
+          </div>
+          <Install />
+          <SignOut />
         </div>
-        <Install />
-        <SignOut />
-      </div>
+      </PullToRefresh>
     </ScreenLayout>
   );
 }
