@@ -6,8 +6,8 @@ import { Card, PinIcon } from "@agri/ui";
 import { t } from "@/lib/i18n";
 import { openLink } from "@/lib/telegram";
 
-/** Where to pick up, and when. */
-export function PointCard({ order: { dropoffPoint, parts } }: { order: BuyerOrder }) {
+/** Where to pick up, and when. `withMap` is for a screen that has its own button for the map. */
+export function PointCard({ order: { dropoffPoint, parts }, withMap = true }: { order: BuyerOrder; withMap?: boolean }) {
   const { name, address, hours, mapUrl } = dropoffPoint;
   const days = [...new Set(parts.map(({ pickupDate }) => pickupDate))].sort();
   return (
@@ -20,7 +20,7 @@ export function PointCard({ order: { dropoffPoint, parts } }: { order: BuyerOrde
         {days.map((day) => (
           <p key={day} className="text-sm/normal text-muted">{t("order.pickupTime", { day: formatLongDay(day), hours })}</p>
         ))}
-        {mapUrl && (
+        {withMap && mapUrl && (
           <button
             type="button"
             onClick={() => openLink(mapUrl)}

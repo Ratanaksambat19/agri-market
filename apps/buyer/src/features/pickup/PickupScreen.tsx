@@ -1,50 +1,74 @@
 "use client";
 
-import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import type { BuyerOrder } from "@agri/api";
-import { Card, ClockIcon, Message, QueryState } from "@agri/ui";
-import { formatRiel } from "@agri/shared";
-import { Can } from "@/access";
+import { formatKg, formatRiel } from "@agri/shared";
+import { Button, CheckIcon, ClockIcon, GO_BACK, Message, QueryState } from "@agri/ui";
+import { ActionLink, Can, useAccess } from "@/access";
 import { notFound } from "@/components/notFound";
 import { Screen } from "@/components/Screen";
-import { StubNote } from "@/components/StubNote";
 import { t } from "@/lib/i18n";
-import { useOrder, usePickupCode } from "@/queries/orders";
+import { openLink } from "@/lib/telegram";
+import { useOrder } from "@/queries/orders";
+import { PickupCode } from "./PickupCode";
 
-/** BUYER-7 builds this. */
 export function PickupScreen() {
-  const { number } = useParams<{ number: string }>();
+  // Only the first one. While Next.js keeps this screen hidden, useParams gives the address of the next page.
+  const params = useParams<{ number: string }>();
+  const [number] = useState(params.number);
+  const { can } = useAccess();
   const query = useOrder(number);
+  const order = query.data;
+  const mapUrl = order?.dropoffPoint.mapUrl;
+
   return (
-    <Screen title={t("pickup.title")} subtitle={t("app.miniService")} back={`/orders/${number}`}>
-      <QueryState query={query} notFound={notFound(t("app.notFound.order"))} skeleton={["h-72"]}>
-        {(order) => (
-          <Can
-            action="order.pickupCode"
-            status={order.status}
-            fallback={<Message icon={<ClockIcon className="size-14" />} title={t("pickup.notReadyTitle")} text={t("pickup.notReadyText")} />}
-          >
-            <Code order={order} />
+    <Screen
+      title={t("pickup.title")}
+      subtitle={t("order.heading", { number })}
+      back={`/orders/${number}`}
+      bottom={
+        // Not inside <Can>, which would leave an empty white bar when there is no code.
+        mapUrl && can("order.pickupCode", { status: order.status }) && (
+          <Button variant="secondary" onClick={() => openLink(mapUrl)}>{t("pickup.openInMaps")}</Button>
+        )
+      }
+    >
+      <QueryState query={query} notFound={notFound(t("app.notFound.order"))} skeleton={["h-84", "h-19", "h-19"]}>
+        {(data) => (
+          <Can action="order.pickupCode" status={data.status} fallback={<NoCode order={data} />}>
+            <PickupCode order={data} />
           </Can>
         )}
       </QueryState>
-      <StubNote task="BUYER-7" />
     </Screen>
   );
 }
 
-function Code({ order }: { order: BuyerOrder }) {
-  const code = usePickupCode(order);
+/** Too early, or over. Right after paying, this takes the place of the code by itself. */
+function NoCode({ order }: { order: BuyerOrder }) {
+  const { number, parts, status } = order;
+  const paid = parts.filter((part) => part.status === "paid");
+  const link = (
+    <ActionLink action="order.view" href={`/orders/${number}`} {...GO_BACK}>{t("pickup.viewOrder")}</ActionLink>
+  );
+  if (status === "past") {
+    return <Message icon={<ClockIcon className="size-14" />} title={t("pickup.finishedTitle")} text={t("pickup.finishedText")}>{link}</Message>;
+  }
+  if (paid.length === 0) {
+    return <Message icon={<ClockIcon className="size-14" />} title={t("pickup.notReadyTitle")} text={t("pickup.notReadyText")}>{link}</Message>;
+  }
+  const kg = formatKg(paid.reduce((sum, { totalKg }) => sum + totalKg, 0));
+  const total = formatRiel(paid.reduce((sum, { amount }) => sum + amount, 0));
   return (
-    <QueryState query={code} skeleton={["h-72"]}>
-      {({ token, orderNumber, readyAmount }) => (
-        <Card className="flex flex-col items-center p-3.5">
-          <h2 className="mb-3 text-5xl leading-14 font-bold">{orderNumber}</h2>
-          <QRCodeSVG value={token} size={208} marginSize={1} role="img" title={t("pickup.qrLabel")} />
-          <p className="mt-2 font-semibold">{formatRiel(readyAmount)}</p>
-        </Card>
-      )}
-    </QueryState>
+    <div role="status">
+      <Message
+        icon={<span className="flex size-16 items-center justify-center rounded-full bg-ready text-white"><CheckIcon className="size-8" /></span>}
+        title={t("pickup.paidTitle")}
+        text={[t("pickup.paidText", { kg, total }), paid.length < parts.length && t("pickup.paidMore")].filter(Boolean).join(" ")}
+      >
+        {link}
+      </Message>
+    </div>
   );
 }

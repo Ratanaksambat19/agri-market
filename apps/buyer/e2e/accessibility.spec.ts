@@ -18,6 +18,7 @@ const SCREENS: Screen[] = [
   { name: "Profile", scenario: "day1", path: "/profile" },
   { name: "Orders", scenario: "day2", path: "/orders" },
   { name: "Order", scenario: "day2", path: "/orders/0147" },
+  { name: "Pickup code", scenario: "day2", path: "/orders/0147/pickup" },
   { name: "Closed sale", scenario: "day2", path: "/sales/SO-0031" },
 ];
 
