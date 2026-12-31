@@ -123,6 +123,8 @@ The text uses [i18next](https://www.i18next.com). To change it, edit the JSON fi
 3. **Manual step:** in @BotFather, create a mini app for that bot with `/newapp`. Set its URL to your HTTPS address, and choose a short name.
 4. Open `https://t.me/<bot>/<app>?startapp=SO-0031`, using your bot's username and the short name.
 
+"Show pickup code" in the bot's message uses the same link with the order number: `?startapp=pickup_0147` opens the pickup code of order 0147.
+
 **Never put the bot token in this code.** Only the server needs it, to check `initData`. The mock API cannot check it, so inside Telegram everybody is Dara.
 
 **Real channel posts** must use a normal URL button with the `t.me` link above. `web_app` buttons only work in private chats with the bot, not in channels.

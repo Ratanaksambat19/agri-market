@@ -97,7 +97,7 @@ export function startTelegram(): void {
 export const getInitData = () => webApp()?.initData ?? null;
 
 /**
- * The sale in the link that opened the app. Anyone can change a link, so check it before using it.
+ * The sale or order in the link that opened the app. Anyone can change a link, so check it before using it.
  * Telegram gives it in two places: in its data, and in the address.
  */
 export const getStartParam = () =>

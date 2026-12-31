@@ -91,6 +91,7 @@ test("BUYER-5: a new buyer sees both errors, and goes to the first one", async (
 });
 
 test("BUYER-5: an order empties the basket, and Back does not return to it", async ({ page }) => {
+  await page.goto("/sales");
   await openSale(page);
   await chooseFiveKg(page);
   await page.getByLabel("National Bank of Cambodia (Sen Sok)").check();
@@ -107,7 +108,7 @@ test("BUYER-5: an order empties the basket, and Back does not return to it", asy
   await page.waitForTimeout(600);
   await expect(page.locator("html[data-flashed]")).toHaveCount(0);
   await page.goBack();
-  await expect(page).toHaveURL(/\/sales\/SO-0031$/);
+  await expect(page).toHaveURL(/\/sales$/);
   await page.goto("/basket");
   await expect(page.getByText("Your basket is empty")).toBeVisible();
 });

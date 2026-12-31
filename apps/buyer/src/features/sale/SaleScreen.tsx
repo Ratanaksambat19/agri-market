@@ -46,7 +46,8 @@ export function SaleScreen() {
   function save() {
     lines.forEach((line) => setKg(number, line.item.id, line.kg));
     forgetChoices(number);
-    if (kg > 0) router.push("/basket");
+    // In place of this screen, so the phone's own back button goes from the basket to the list, as the one in the header does.
+    if (kg > 0) router.replace("/basket");
     else showToast(t("sale.removed"));
   }
 

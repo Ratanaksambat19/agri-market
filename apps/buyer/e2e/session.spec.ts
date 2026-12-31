@@ -182,8 +182,32 @@ test.describe("later, inside Telegram", () => {
   });
 });
 
-test("a link with anything but a sale number opens all open sales", async ({ page, baseURL }) => {
-  for (const value of ["SO-0031/../../orders", "//example.com", "SO-0031?x=1", "so-0031", "SO-", "SO-0031\n", "basket"]) {
+test.describe("the button in the bot's message", () => {
+  test.use({ scenario: "day2" });
+
+  for (const signedIn of [true, false]) {
+    test.describe(signedIn ? "for a returning buyer" : "for a new buyer", () => {
+      test.use({ signedIn, telegram: telegramApp("ios").replace("SO-0032", "pickup_0147") });
+
+      test("opens the pickup code", async ({ page }) => {
+        await page.goto("/");
+        if (!signedIn) await signIn(page);
+        await expect(page).toHaveURL(/\/orders\/0147\/pickup$/);
+        await expect(page.getByRole("img", { name: /code/i })).toBeVisible();
+      });
+    });
+  }
+
+  test("may have the order number alone, or with another word", async ({ page }) => {
+    for (const value of ["0147", "order-0147", "orders_0147_pickup"]) {
+      await page.goto(`/?startapp=${value}`);
+      await expect(page).toHaveURL(/\/orders\/0147\/pickup$/);
+    }
+  });
+});
+
+test("a link with anything but the number of a sale or an order opens all open sales", async ({ page, baseURL }) => {
+  for (const value of ["SO-0031/../../orders", "//example.com", "SO-0031?x=1", "so-0031", "SO-", "SO-0031\n", "basket", "0147/../../basket", "0147\n", "op_1"]) {
     await page.goto(`/?startapp=${encodeURIComponent(value)}`);
     await expect(page).toHaveURL(`${baseURL}/sales`);
   }

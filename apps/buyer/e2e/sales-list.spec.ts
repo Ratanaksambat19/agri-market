@@ -42,6 +42,15 @@ test("the basket button shows the number of products from all sales", async ({ p
   await expect(page).toHaveURL(/\/basket$/);
 });
 
+test("the phone's own back button goes from the basket to the list, not to the sale", async ({ page }) => {
+  await page.goto("/sales");
+  await page.getByRole("link", { name: /Mixed vegetables/ }).click();
+  await chooseFiveKg(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sales$/);
+  await expect(page.getByRole("link", { name: "Open basket, 5 kg" })).toBeVisible();
+});
+
 test("a card shows what a buyer needs to choose a sale", async ({ page }) => {
   await page.goto("/sales");
   // The one that closes first comes first.
