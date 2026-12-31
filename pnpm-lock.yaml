@@ -51,6 +51,9 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
+      '@axe-core/playwright':
+        specifier: ^4
+        version: 4.14.1(playwright-core@1.66.1)
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -137,6 +140,9 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
+      '@axe-core/playwright':
+        specifier: ^4
+        version: 4.14.1(playwright-core@1.66.1)
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -284,13 +290,23 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@22.20.8)(happy-dom@21.0.4)(vite@8.4.5)
+        version: 5.1.2(happy-dom@21.0.4)(vite@8.4.5)
 
 packages:
 
   /@alloc/quick-lru@5.3.0:
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
     engines: {node: '>=10'}
+    dev: true
+
+  /@axe-core/playwright@4.14.1(playwright-core@1.66.1):
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      playwright-core: '>= 1.0.0'
+    dependencies:
+      axe-core: 4.14.1
+      playwright-core: 1.66.1
     dev: true
 
   /@babel/code-frame@7.29.20:
@@ -4846,6 +4862,66 @@ packages:
     dependencies:
       '@types/chai': 5.2.3
       '@types/node': 22.20.8
+      '@vitest/mocker': 5.1.2(vite@8.4.5)
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      happy-dom: 21.0.4
+      magic-string: 1.5.3
+      obug: 3.0.0
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.6
+      tinyexec: 1.6.0
+      tinyglobby: 0.2.17
+      vite: 8.4.5(@types/node@22.20.8)(tsx@4.23.16)
+      why-is-node-running: 3.2.1
+    transitivePeerDependencies:
+      - msw
+    dev: true
+
+  /vitest@5.1.2(happy-dom@21.0.4)(vite@8.4.5):
+    resolution: {integrity: sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==}
+    engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
+    hasBin: true
+    peerDependencies:
+      '@edge-runtime/vm': '*'
+      '@opentelemetry/api': ^1.9.0
+      '@types/node': ^22.0.0 || >=24.0.0
+      '@vitest/browser-playwright': 5.1.2
+      '@vitest/browser-preview': 5.1.2
+      '@vitest/browser-webdriverio': ^5.0.0-beta.5 || >=5.0.0
+      '@vitest/coverage-istanbul': 5.1.2
+      '@vitest/coverage-v8': 5.1.2
+      '@vitest/ui': 5.1.2
+      happy-dom: '*'
+      jsdom: '*'
+      vite: ^6.4.0 || ^7.0.0 || ^8.0.0
+    peerDependenciesMeta:
+      '@edge-runtime/vm':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@types/node':
+        optional: true
+      '@vitest/browser-playwright':
+        optional: true
+      '@vitest/browser-preview':
+        optional: true
+      '@vitest/browser-webdriverio':
+        optional: true
+      '@vitest/coverage-istanbul':
+        optional: true
+      '@vitest/coverage-v8':
+        optional: true
+      '@vitest/ui':
+        optional: true
+      happy-dom:
+        optional: true
+      jsdom:
+        optional: true
+    dependencies:
+      '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.5)
       chai: 6.3.0
       es-module-lexer: 2.3.2

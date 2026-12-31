@@ -35,9 +35,10 @@ export function OpenSale({ sale }: { sale: SaleDetail }) {
             <ActionLink action="orders.view" status={status} href={`/sales/${number}/orders`}>{t("saleOpen.seeOrders")}</ActionLink>
           </Card>
 
-          <Card className="flex items-center gap-2.5 p-3.5">
+          {/* With very large text, the button goes below. */}
+          <Card className="flex flex-wrap items-center gap-2.5 p-3.5">
             <ClockIcon className="size-5.5 text-muted" />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-auto">
               <p className="text-[15px] leading-6">{t("saleOpen.closes")}</p>
               <p className="text-[17px] leading-6.5 font-bold">
                 {t("time.dayAndTime", { day: formatRelativeDay(closesAt, now), time: formatTime(closesAt) })}

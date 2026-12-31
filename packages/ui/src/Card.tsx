@@ -8,8 +8,9 @@ export function Card({ children, className = "p-3.5" }: { children: ReactNode; c
 export function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span>{label}</span>
-      <span className="shrink-0 font-semibold">{value}</span>
+      {/* When there is no room, the label goes on two lines first. With very large text the value does too. */}
+      <span className="shrink-999">{label}</span>
+      <span className="text-right font-semibold">{value}</span>
     </div>
   );
 }

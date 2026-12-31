@@ -2375,12 +2375,12 @@ Tick a task when its pull request is merged. **Create PR** works once the branch
 
 | Done | Task | Name | Size | Needs | Branch | Pull request |
 |:-:|---|---|:-:|---|---|---|
-| ☐ | QA-1 | Every button follows its permission | M | Wave 2 | `qa-1-permissions` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-1-permissions?quick_pull=1&title=QA-1%3A%20Every%20button%20follows%20its%20permission) |
-| ☐ | QA-2 | Full cycle in both apps | L | Wave 2 | `qa-2-full-cycle` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-2-full-cycle?quick_pull=1&title=QA-2%3A%20Full%20cycle%20in%20both%20apps) |
-| ☐ | QA-3 | Touch and gestures on real phones | M | Wave 2 | `qa-3-device-check` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-3-device-check?quick_pull=1&title=QA-3%3A%20Touch%20and%20gestures%20on%20real%20phones) |
-| ☐ | QA-4 | Slow and lost connections | M | Wave 2 | `qa-4-connection` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-4-connection?quick_pull=1&title=QA-4%3A%20Slow%20and%20lost%20connections) |
-| ☐ | QA-5 | Accessibility and Khmer | M | Wave 2 | `qa-5-accessibility` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-5-accessibility?quick_pull=1&title=QA-5%3A%20Accessibility%20and%20Khmer) |
-| ☐ | QA-6 | Speed | S | Wave 2 | `qa-6-speed` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-6-speed?quick_pull=1&title=QA-6%3A%20Speed) |
+| ☑ | QA-1 | Every button follows its permission | M | Wave 2 | `wave-3-checks` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-3-checks?quick_pull=1&title=QA-1%3A%20Every%20button%20follows%20its%20permission) |
+| ☐ | QA-2 | Full cycle in both apps. Moves to pay first (V4) | L | Wave 2 | `qa-2-full-cycle` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-2-full-cycle?quick_pull=1&title=QA-2%3A%20Full%20cycle%20in%20both%20apps) |
+| ☐ | QA-3 | Touch and gestures on real phones. The list to fill in is `device-check.md` | M | Wave 2 | `qa-3-device-check` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...qa-3-device-check?quick_pull=1&title=QA-3%3A%20Touch%20and%20gestures%20on%20real%20phones) |
+| ☑ | QA-4 | Slow and lost connections | M | Wave 2 | `wave-3-checks` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-3-checks?quick_pull=1&title=QA-4%3A%20Slow%20and%20lost%20connections) |
+| ☐ | QA-5 | Accessibility and Khmer. The automatic check, the largest text and a Khmer draft are done. Left: VoiceOver, TalkBack and a native speaker | M | Wave 2 | `wave-3-checks` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-3-checks?quick_pull=1&title=QA-5%3A%20Accessibility%20and%20Khmer) |
+| ☐ | QA-6 | Speed. Measured by a computer in `performance.md`. Left: a real phone | S | Wave 2 | `wave-3-checks` | [Create PR](https://github.com/Ratanaksambat19/agri-market/compare/main...wave-3-checks?quick_pull=1&title=QA-6%3A%20Speed) |
 
 ---
 

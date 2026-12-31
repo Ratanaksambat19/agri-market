@@ -260,3 +260,15 @@ test("someone who may not hand over has no scanner", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "You cannot open this page" })).toBeVisible();
   await expect(button(page, /^Scan/)).toHaveCount(0);
 });
+
+test("the camera library loads only when the scanner opens", async ({ page }) => {
+  await useCamera(page, "sees nothing");
+  const scripts: string[] = [];
+  page.on("request", (request) => void (request.resourceType() === "script" && scripts.push(request.url())));
+  await page.goto("/deliveries");
+  await expect(button(page, "Scan buyer code")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const before = scripts.length;
+  await button(page, "Scan buyer code").click();
+  await expect.poll(() => scripts.length).toBe(before + 1);
+});

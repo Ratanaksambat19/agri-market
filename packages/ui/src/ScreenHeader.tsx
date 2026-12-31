@@ -10,7 +10,7 @@ import { GO_BACK } from "./ScreenTransition";
 export const headerButton = "flex size-11 items-center justify-center rounded-button text-muted";
 
 export function HeaderBar({ children }: { children: ReactNode }) {
-  return <div className="flex h-full items-center gap-2 px-2 pt-(--safe-top)">{children}</div>;
+  return <div className="flex min-h-(--header) items-center gap-2 px-2 pt-(--safe-top)">{children}</div>;
 }
 
 /** Room for one button. Leave it empty on one side to keep the title in the middle. */

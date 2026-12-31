@@ -85,7 +85,7 @@ export function ScreenLayout({
         className={`mx-auto flex max-w-[430px] flex-col in-data-keyboard:[--safe-bottom:0px] ${background}`}
         style={{ height: `min(${height}, var(--visible-height, ${height}))`, marginTop: "var(--visible-top, 0px)" }}
       >
-        <header className="box-content h-(--header) shrink-0 border-b border-line bg-white">
+        <header className="box-content min-h-(--header) shrink-0 border-b border-line bg-white">
           {header ?? (
             <HeaderBar>
               <HeaderSlot>{back && <BackLink href={back} icon={backIcon} onBack={onBack} />}</HeaderSlot>

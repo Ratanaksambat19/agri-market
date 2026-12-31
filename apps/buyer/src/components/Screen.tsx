@@ -103,7 +103,7 @@ export function Screen({
 
   const header = telegramHeader ? (
     // The side space is for Telegram's own buttons.
-    <div className="flex h-full items-center justify-center px-24 pt-(--header-top)">
+    <div className="flex min-h-(--header) items-center justify-center px-24 pt-(--header-top)">
       {heading}
       {!chat && <AppMenu />}
     </div>

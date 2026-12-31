@@ -19,8 +19,9 @@ export function SaleCard({ sale }: { sale: BuyerSale }) {
   return (
     // A tap anywhere on the card opens the sale: the link at the bottom reaches over all of it.
     <Card className="relative flex flex-col gap-3 p-3.5 [&>a]:after:absolute [&>a]:after:inset-0 [&>a]:after:rounded-card">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 break-words">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        {/* With very large text, the time goes below the name. */}
+        <div className="min-w-0 flex-1 basis-36 break-words">
           <h2 className="text-lg leading-6 font-bold">{name}</h2>
           <p className="text-[15px] leading-5 text-muted">{t("salesList.fromProvince", { province })}</p>
         </div>

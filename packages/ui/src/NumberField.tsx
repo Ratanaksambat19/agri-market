@@ -52,6 +52,10 @@ interface Props {
   ref?: Ref<HTMLElement>;
 }
 
+/** 80 px, less in a narrow row, but never narrower than the number itself. Large text would cut 45 to 4 otherwise. */
+const fits =
+  "supports-[field-sizing:content]:w-20 supports-[field-sizing:content]:max-w-none supports-[field-sizing:content]:min-w-min supports-[field-sizing:content]:[field-sizing:content]";
+
 export function NumberField({ label, value, onChange, error, suffix, max = Number.MAX_SAFE_INTEGER, compact = false, plain = false, ref }: Props) {
   const id = useId();
   const inner = useRef<HTMLInputElement>(null);
@@ -102,7 +106,7 @@ export function NumberField({ label, value, onChange, error, suffix, max = Numbe
         aria-label={compact ? label : undefined}
         aria-invalid={Boolean(error)}
         aria-describedby={[suffix && `${id}-suffix`, describedBy(id, error)].filter(Boolean).join(" ") || undefined}
-        className={`tabular-nums ${fieldBox} ${compact ? "h-11 max-w-20 pr-1.5 pl-1.5 text-center" : "h-12"}`}
+        className={`tabular-nums ${fieldBox} ${compact ? `h-11 max-w-20 pr-1.5 pl-1.5 text-center ${fits}` : "h-12"}`}
       />
       {suffix && <span id={`${id}-suffix`} className="shrink-0 text-muted">{suffix}</span>}
     </span>
