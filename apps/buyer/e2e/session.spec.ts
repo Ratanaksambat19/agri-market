@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, failNext, signIn, telegramApp, test } from "./fixtures";
+import { button, expect, failNext, pressInTelegram, signIn, telegramApp, test } from "./fixtures";
 
 // BUYER-1. Other tasks build the screens that open after signing in, so these tests look at the address.
 
@@ -72,6 +72,36 @@ test.describe("the first time", () => {
       await signIn(page);
       await expect(button(page, "Continue with Telegram")).toBeDisabled();
       await expect(page).toHaveURL(/\/sales\/SO-0032$/);
+    });
+
+    test.describe("when Telegram never answers the question about messages", () => {
+      test.use({ telegram: telegramApp("ios").replace("(done) => done(false)", "() => {}") });
+
+      test("opens the sale from the post anyway", async ({ page }) => {
+        await page.goto("/");
+        await signIn(page);
+        await expect(page).toHaveURL(/\/sales\/SO-0032$/);
+      });
+    });
+
+    test("opens the sale from the post, also when the language changes while signing in", async ({ page }) => {
+      await slowStart(page, telegramApp("ios"));
+      await page.goto("/");
+      await signIn(page);
+      await pressInTelegram(page, "openMenu");
+      await page.getByRole("dialog").getByText("ភាសាខ្មែរ").click();
+      await expect(page.locator("html")).toHaveAttribute("lang", "km");
+      await expect(page).toHaveURL(/\/sales\/SO-0032$/);
+    });
+
+    test.describe("when only the address has the sale", () => {
+      test.use({ telegram: telegramApp("ios").replace('{ start_param: "SO-0032" }', "{}") });
+
+      test("opens that sale", async ({ page }) => {
+        await page.goto("/?tgWebAppStartParam=SO-0031");
+        await signIn(page);
+        await expect(page).toHaveURL(/\/sales\/SO-0031$/);
+      });
     });
 
     test.describe("when signing in fails", () => {

@@ -96,8 +96,12 @@ export function startTelegram(): void {
 /** What the server needs to know who the buyer is, exactly as Telegram gives it. Null outside Telegram. */
 export const getInitData = () => webApp()?.initData ?? null;
 
-/** The sale in the link that opened the app. Anyone can change a link, so check it before using it. */
-export const getStartParam = () => webApp()?.initDataUnsafe.start_param ?? null;
+/**
+ * The sale in the link that opened the app. Anyone can change a link, so check it before using it.
+ * Telegram gives it in two places: in its data, and in the address.
+ */
+export const getStartParam = () =>
+  webApp()?.initDataUnsafe.start_param ?? new URLSearchParams(window.location.search).get("tgWebAppStartParam");
 
 /** Asks to let the bot message the buyer. True when it cannot be asked. */
 export function requestWriteAccess(): Promise<boolean> {

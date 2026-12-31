@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Card, ChatIcon, ProductPicture, showToast, UserIcon } from "@agri/ui";
 import { ActionButton } from "@/access";
 import { Screen } from "@/components/Screen";
@@ -16,7 +16,7 @@ import morningGlory from "./products/morning-glory.webp";
 import { rememberBuyer } from "./returning";
 import { SessionErrorScreen } from "./SessionErrorScreen";
 
-/** Only the first time on a phone. Signs in, asks Telegram whether the bot may write, then opens the page the buyer wanted. */
+/** Only the first time on a phone. Signs in, opens the page the buyer wanted, and asks Telegram whether the bot may write. */
 export function WelcomeScreen() {
   const router = useRouter();
   // Read again each time, not kept in a state. Next.js shows this same screen again, and then for another page.
@@ -24,16 +24,15 @@ export function WelcomeScreen() {
   const session = useStartSession();
   const messages = useSaveBuyer();
   const language = useSaveBuyer();
-  const [isAsking, setAsking] = useState(false);
   const [isLeaving, startLeaving] = useTransition();
   usePreload(false);
 
-  async function askAndLeave() {
+  async function leaveAndAsk() {
     // From here the buyer is signed in, and does not need this screen again if they close the app now.
     rememberBuyer();
-    setAsking(true);
+    // Before the question, because Telegram may never answer it. The buyer would stay here and lose the sale from the link.
+    startLeaving(() => router.replace(next));
     const canMessage = await requestWriteAccess();
-    setAsking(false);
     // The buyer does not wait for the answers. They also come when this screen is gone, unlike the callbacks of mutate().
     messages.mutateAsync({ canMessage }).catch(() => {
       if (canMessage) showToast(t("session.messagesNotSaved"), "warning");
@@ -41,10 +40,11 @@ export function WelcomeScreen() {
     // The menu here can change the language before anybody is signed in. It sends nothing when the server has the same.
     language.mutate({ locale: getLocale() });
     if (!canMessage) showToast(t("session.noMessages"), "warning");
-    startLeaving(() => router.replace(next));
   }
 
-  const start = () => session.mutate(undefined, { onSuccess: () => void askAndLeave() });
+  // Not the callbacks of mutate(): a change of language draws this screen again, and they would never come.
+  // An error shows below.
+  const start = () => void session.mutateAsync().then(leaveAndAsk, () => {});
 
   if (session.isError) return <SessionErrorScreen error={session.error} onRetry={start} />;
   return (
@@ -55,7 +55,7 @@ export function WelcomeScreen() {
       back={process.env.NEXT_PUBLIC_DEMO === "true" ? "/demo/channel" : undefined}
       backIcon="close"
       bottom={
-        <ActionButton action="session.start" loading={session.isPending || isAsking || isLeaving} onClick={start}>
+        <ActionButton action="session.start" loading={session.isPending || isLeaving} onClick={start}>
           {t("session.button")}
         </ActionButton>
       }
