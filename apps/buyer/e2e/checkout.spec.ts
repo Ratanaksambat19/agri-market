@@ -103,7 +103,7 @@ test("BUYER-5: an order empties the basket, and Back does not return to it", asy
   });
   await button(page, "Order 15,500 ៛").click();
   await expect(page).toHaveURL(ORDER_PAGE);
-  await expect(page.getByText("15,500 ៛")).toBeVisible();
+  await expect(page.getByText("Pay 15,500 ៛ on pickup")).toBeVisible();
   await page.waitForTimeout(600);
   await expect(page.locator("html[data-flashed]")).toHaveCount(0);
   await page.goBack();

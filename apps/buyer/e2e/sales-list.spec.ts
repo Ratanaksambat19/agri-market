@@ -49,7 +49,7 @@ test("a card shows what a buyer needs to choose a sale", async ({ page }) => {
   await expect(cards(page).first()).toContainText("From Kampong Thom");
   await expect(cards(page).first()).toContainText("Closes 15:00");
   await expect(cards(page).first()).toContainText("3 h 20 min left");
-  await expect(cards(page).first()).toContainText(/Pickup\w{3} \d+ \w+/);
+  await expect(cards(page).first()).toContainText(/Pickup\d{2}\/\d{2}\/\d{4}/);
   await expect(cards(page).first()).toContainText("170 kg");
   await expect(cards(page).first().getByRole("img")).toHaveAccessibleName("Morning glory, Long beans, Cucumber, Eggplant, Pumpkin");
   await expect(cards(page)).toHaveCount(2);
